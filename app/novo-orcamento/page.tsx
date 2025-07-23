@@ -6,11 +6,12 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { DollarSign, PhoneIcon as WhatsappIcon } from "lucide-react"
+import { DollarSign, PhoneIcon as WhatsappIcon, ArrowLeft } from "lucide-react" // Import ArrowLeft
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useRouter } from "next/navigation" // Import useRouter for navigation
 
 // Dummy data for categories and products
 interface Product {
@@ -56,6 +57,7 @@ const categories: Category[] = [
 
 export default function NovoOrcamentoPage() {
   const isMobile = useIsMobile()
+  const router = useRouter() // Initialize useRouter
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(undefined)
   const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined)
 
@@ -104,16 +106,18 @@ Entre em contato para mais detalhes!
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-gray-100">
-      <TopHeader />
+      <TopHeader
+        title="Novo Orçamento" // Set a title for this page
+        leftContent={<ArrowLeft className="h-5 w-5" />} // Pass the ArrowLeft icon
+        onLeftContentClick={() => router.back()} // Handle back navigation
+      />
       <div className="flex flex-1">
         {!isMobile && <Sidebar activeTab="novo-orcamento" />} {/* Assuming a new activeTab for this page */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center justify-between mb-6">
               <h1 className="text-3xl font-bold text-gray-900">Simulação de Orçamento</h1>
-              <Button onClick={() => window.history.back()} variant="outline">
-                Voltar
-              </Button>
+              {/* Removed the redundant "Voltar" button as it's now in the TopHeader */}
             </div>
 
             <Card className="shadow-sm mb-6">
