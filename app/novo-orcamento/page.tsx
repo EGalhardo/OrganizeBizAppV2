@@ -104,7 +104,7 @@ Entre em contato para mais detalhes!
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-gray-100">
-      <TopHeader />
+      <TopHeader title="Novo Orçamento" showBackButton={true} /> {/* Updated title and showBackButton prop */}
       <div className="flex flex-1">
         {!isMobile && <Sidebar activeTab="novo-orcamento" />} {/* Assuming a new activeTab for this page */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">

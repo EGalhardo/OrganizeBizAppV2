@@ -22,10 +22,10 @@ import {
   Globe,
   Settings,
   Mic,
+  ArrowLeft,
 } from "lucide-react"
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
-
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -39,16 +39,24 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { cn } from "@/lib/utils" // Import cn for conditional class names
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sidebar } from "./sidebar"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { useRouter } from "next/navigation" // Import useRouter
 
 interface TopHeaderProps {
   title?: string
   leftContent?: React.ReactNode
   onLeftContentClick?: () => void
+  showBackButton?: boolean // New prop to control back button visibility
 }
 
-export function TopHeader({ title, leftContent, onLeftContentClick }: TopHeaderProps) {
+export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
   const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false) // Novo estado para o comando de voz
   const { toast } = useToast()
+  const isMobile = useIsMobile()
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const router = useRouter()
 
   const handleMenuItemClick = (itemName: string) => {
     toast({
@@ -80,23 +88,25 @@ export function TopHeader({ title, leftContent, onLeftContentClick }: TopHeaderP
         <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
           {/* Left side */}
           <div className="flex items-center">
-            {leftContent ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-10 w-10 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
-                    onClick={onLeftContentClick}
-                  >
-                    {leftContent}
-                    <span className="sr-only">Voltar</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Voltar à página anterior</p>
-                </TooltipContent>
-              </Tooltip>
+            {isMobile ? (
+              showBackButton ? (
+                <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                  <ArrowLeft className="h-6 w-6" />
+                  <span className="sr-only">Voltar</span>
+                </Button>
+              ) : (
+                <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                  <SheetTrigger asChild>
+                    <Button variant="ghost" size="icon" className="lg:hidden">
+                      <Menu className="h-6 w-6" />
+                      <span className="sr-only">Toggle navigation menu</span>
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="p-0">
+                    <Sidebar />
+                  </SheetContent>
+                </Sheet>
+              )
             ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

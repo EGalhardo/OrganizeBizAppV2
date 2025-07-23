@@ -47,7 +47,7 @@ export function TarefasAgendadasDialog({ isOpen, onClose, tasks, date }: Tarefas
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[475px] p-6 bg-white/95 backdrop-blur-sm rounded-lg shadow-xl">
+      <DialogContent className="sm:max-w-[475px] p-6 bg-white rounded-lg shadow-xl">
         <DialogHeader className="border-b pb-4 mb-4">
           <DialogTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             <User className="h-6 w-6 text-blue-600" />

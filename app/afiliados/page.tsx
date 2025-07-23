@@ -161,7 +161,7 @@ export default function AfiliadosPage() {
               <CardContent className="flex justify-center">
                 <Button
                   size="lg"
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold w-full sm:w-auto px-10 py-5" // Increased padding
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold w-full sm:w-auto px-10 py-5" // Changed w-[80%] to w-full
                 >
                   Ver Detalhes do Programa
                 </Button>

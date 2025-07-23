@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { CreditCard, Lock, Shield, ArrowLeft } from "lucide-react"
+import { CreditCard, Lock, Shield } from "lucide-react"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
@@ -57,8 +57,7 @@ export default function PagamentoPage() {
       {/* Header with Arrow Back icon */}
       <TopHeader
         title="Pagamento"
-        leftContent={<ArrowLeft className="h-5 w-5" />}
-        onLeftContentClick={() => router.back()}
+        showBackButton={true} // This prop will make the TopHeader display the Arrow Back icon
       />
 
       <div className="flex flex-1">

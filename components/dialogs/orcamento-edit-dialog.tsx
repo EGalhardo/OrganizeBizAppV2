@@ -18,11 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { CalendarIcon, PlusCircle, Trash2 } from "lucide-react"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Calendar } from "@/components/ui/calendar"
-import { format } from "date-fns"
-import { cn } from "@/lib/utils"
+import { PlusCircle, Trash2 } from "lucide-react"
 import type { Orcamento, OrcamentoItem } from "@/lib/types"
 
 interface OrcamentoEditDialogProps {
@@ -39,15 +35,43 @@ export function OrcamentoEditDialog({ isOpen, onClose, orcamento, onSave }: Orca
     setEditedOrcamento(orcamento)
   }, [orcamento])
 
+  const getFormattedDate = (date: Date | undefined) => {
+    if (!date) return ""
+    return date.toISOString().split("T")[0] // YYYY-MM-DD
+  }
+
+  const getFormattedTime = (date: Date | undefined) => {
+    if (!date) return ""
+    return date.toTimeString().split(" ")[0].substring(0, 5) // HH:MM
+  }
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target
     setEditedOrcamento((prev) => ({ ...prev, [id]: value }))
   }
 
-  const handleDateChange = (date: Date | undefined, field: "dataCriacao" | "validade") => {
-    if (date) {
-      setEditedOrcamento((prev) => ({ ...prev, [field]: date }))
-    }
+  const handleDatePartChange = (e: React.ChangeEvent<HTMLInputElement>, field: "dataCriacao" | "validade") => {
+    const newDateString = e.target.value
+    setEditedOrcamento((prev) => {
+      const currentDateTime = prev[field] ? new Date(prev[field]) : new Date()
+      if (newDateString) {
+        const [year, month, day] = newDateString.split("-").map(Number)
+        currentDateTime.setFullYear(year, month - 1, day)
+      }
+      return { ...prev, [field]: currentDateTime }
+    })
+  }
+
+  const handleTimePartChange = (e: React.ChangeEvent<HTMLInputElement>, field: "dataCriacao" | "validade") => {
+    const newTimeString = e.target.value
+    setEditedOrcamento((prev) => {
+      const currentDateTime = prev[field] ? new Date(prev[field]) : new Date()
+      if (newTimeString) {
+        const [hours, minutes] = newTimeString.split(":").map(Number)
+        currentDateTime.setHours(hours, minutes, 0, 0)
+      }
+      return { ...prev, [field]: currentDateTime }
+    })
   }
 
   const handleStatusChange = (value: Orcamento["status"]) => {
@@ -117,59 +141,39 @@ export function OrcamentoEditDialog({ isOpen, onClose, orcamento, onSave }: Orca
             <Label htmlFor="dataCriacao" className="col-span-1">
               Data de Criação
             </Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={cn(
-                    "col-span-3 justify-start text-left font-normal",
-                    !editedOrcamento.dataCriacao && "text-muted-foreground",
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {editedOrcamento.dataCriacao ? (
-                    format(editedOrcamento.dataCriacao, "PPP")
-                  ) : (
-                    <span>Selecione uma data</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={editedOrcamento.dataCriacao}
-                  onSelect={(date) => handleDateChange(date, "dataCriacao")}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
+            <div className="col-span-3 grid grid-cols-2 gap-2">
+              <Input
+                type="date"
+                value={getFormattedDate(editedOrcamento.dataCriacao)}
+                onChange={(e) => handleDatePartChange(e, "dataCriacao")}
+                className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+              />
+              <Input
+                type="time"
+                value={getFormattedTime(editedOrcamento.dataCriacao)}
+                onChange={(e) => handleTimePartChange(e, "dataCriacao")}
+                className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+              />
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
             <Label htmlFor="validade" className="col-span-1">
               Validade
             </Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={cn(
-                    "col-span-3 justify-start text-left font-normal",
-                    !editedOrcamento.validade && "text-muted-foreground",
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {editedOrcamento.validade ? format(editedOrcamento.validade, "PPP") : <span>Selecione uma data</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={editedOrcamento.validade}
-                  onSelect={(date) => handleDateChange(date, "validade")}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
+            <div className="col-span-3 grid grid-cols-2 gap-2">
+              <Input
+                type="date"
+                value={getFormattedDate(editedOrcamento.validade)}
+                onChange={(e) => handleDatePartChange(e, "validade")}
+                className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+              />
+              <Input
+                type="time"
+                value={getFormattedTime(editedOrcamento.validade)}
+                onChange={(e) => handleTimePartChange(e, "validade")}
+                className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+              />
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
             <Label htmlFor="status" className="col-span-1">
