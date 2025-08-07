@@ -1,7 +1,28 @@
 "use client"
 
-import { useState, useEffect } from "react" // Import useEffect
-import { Menu, LogOut, UserCircle, CreditCard, Crown, Users, FileText, Calendar, CheckSquare, Bell, Bot, HelpCircle, FileCheck, Building, MessageCircle, Globe, Mic, ArrowLeft, MessageSquare, Wallet } from 'lucide-react'
+import { useState } from "react"
+import {
+  Menu,
+  LogOut,
+  UserCircle,
+  CreditCard,
+  Crown,
+  Users,
+  FileText,
+  Calendar,
+  CheckSquare,
+  Bell,
+  Bot,
+  HelpCircle,
+  FileCheck,
+  Building,
+  MessageCircle,
+  Globe,
+  Mic,
+  ArrowLeft,
+  MessageSquare,
+  Wallet,
+} from "lucide-react"
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
@@ -22,7 +43,6 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
 import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
 import Image from "next/image" // Import the Image component
-import { createClient } from "@/utils/supabase/client" // Import Supabase client
 
 interface TopHeaderProps {
   title?: string
@@ -39,52 +59,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
   const router = useRouter()
   const pathname = usePathname() // Get the current pathname
-
-  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null) // Estado para a URL da imagem de perfil
-  const [loadingProfileImage, setLoadingProfileImage] = useState(true) // Estado de carregamento
-
-  useEffect(() => {
-    const fetchProfileImage = async () => {
-      setLoadingProfileImage(true)
-      const supabase = createClient()
-      const { data: { session } } = await supabase.auth.getSession()
-
-      if (session?.user) {
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('profile_image_url')
-          .eq('id', session.user.id)
-          .single()
-
-        if (error) {
-          console.error('Erro ao buscar imagem de perfil:', error.message)
-          setProfileImageUrl(null)
-        } else if (profile?.profile_image_url) {
-          setProfileImageUrl(profile.profile_image_url)
-        } else {
-          setProfileImageUrl(null)
-        }
-      } else {
-        setProfileImageUrl(null)
-      }
-      setLoadingProfileImage(false)
-    }
-
-    fetchProfileImage()
-
-    // Opcional: Escutar mudanças de autenticação para atualizar a imagem em tempo real
-    const { data: authListener } = createClient().auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        fetchProfileImage()
-      } else {
-        setProfileImageUrl(null)
-      }
-    })
-
-    return () => {
-      authListener.subscription.unsubscribe()
-    }
-  }, []) // Executa apenas uma vez ao montar o componente
 
   const handleMenuItemClick = (itemName: string) => {
     toast({
@@ -873,33 +847,18 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               </Tooltip>
             </div>
 
-            {/* User Info - Foto de Perfil */}
+            {/* User Info */}
             <Link
               href="/mensagens"
               className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
               {" "}
               {/* Adicione 'relative' aqui */}
-              <div className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-300"> {/* Adicionado border-2 e border-gray-300 aqui */}
-                {loadingProfileImage ? (
-                  <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" /> // Placeholder de carregamento
-                ) : profileImageUrl ? (
-                  <Image
-                    src={profileImageUrl || "/placeholder.svg"}
-                    alt="Foto de Perfil"
-                    width={36} // Ajuste o tamanho conforme necessário
-                    height={36} // Ajuste o tamanho conforme necessário
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                    <UserCircle className="h-6 w-6 text-white" /> {/* Ícone padrão se não houver imagem */}
-                  </div>
-                )}
-              </div>
-              {/* Sinal de notificação */}
-              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                5 {/* Número de notificações */}
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+                {/* Sinal de notificação */}
+                <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
+                  5 {/* Número de notificações */}
+                </div>
               </div>
             </Link>
           </div>

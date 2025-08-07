@@ -3,7 +3,7 @@
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
+  AlertDialogCancel, // Importar AlertDialogCancel
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,

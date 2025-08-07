@@ -9,13 +9,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, Copy, Eye, EyeOff } from 'lucide-react'
+import { Upload, Copy, Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { TopHeader } from "@/components/top-header"
-import { createClient } from "@/utils/supabase/client" // Import Supabase client
-import { useToast } from "@/components/ui/use-toast" // Import useToast
 
 export default function InformacoesPessoaisPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -23,185 +21,35 @@ export default function InformacoesPessoaisPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [profileImage, setProfileImage] = useState<string | null>(null)
   const [companyLogo, setCompanyLogo] = useState<string | null>(null)
-  const [userId, setUserId] = useState<string | null>(null)
-  const [isUploadingProfile, setIsUploadingProfile] = useState(false)
-  const [isUploadingCompanyLogo, setIsUploadingCompanyLogo] = useState(false)
-
-  const supabase = createClient()
-  const { toast } = useToast()
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
-    const getSessionAndProfile = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session) {
-        setUserId(session.user.id)
-        // Fetch existing profile data including profile_image_url and company_logo_url
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('profile_image_url, company_logo_url') // Changed to profile_image_url
-          .eq('id', session.user.id)
-          .single()
+  }, [])
 
-        if (error && error.code !== 'PGRST116') { // PGRST116 means no rows found (new user)
-          console.error("Error fetching profile:", error)
-          toast({
-            title: "Erro ao carregar perfil",
-            description: error.message,
-            variant: "destructive",
-          })
-          setProfileImage(null) // Ensure state is null on error
-          setCompanyLogo(null) // Ensure state is null on error
-        } else if (profile) {
-          if (profile.profile_image_url) { // Changed to profile_image_url
-            const { data: publicUrl } = supabase.storage.from('profile-image').getPublicUrl(profile.profile_image_url) // Changed bucket name and column
-            setProfileImage(publicUrl.publicUrl)
-          } else {
-            setProfileImage(null) // Explicitly set to null if no URL in DB
-          }
-          if (profile.company_logo_url) {
-            const { data: publicUrl } = supabase.storage.from('company-logos').getPublicUrl(profile.company_logo_url)
-            setCompanyLogo(publicUrl.publicUrl)
-          } else {
-            setCompanyLogo(null) // Explicitly set to null if no URL in DB
-          }
-        } else {
-          // If no profile found (e.g., new user), ensure image states are null
-          setProfileImage(null)
-          setCompanyLogo(null)
-        }
-      } else {
-        toast({
-          title: "Sessão não encontrada",
-          description: "Por favor, faça login novamente.",
-          variant: "destructive",
-        })
-        setUserId(null) // Clear userId if no session
-        setProfileImage(null) // Ensure state is null if no session
-        setCompanyLogo(null) // Ensure state is null if no session
-      }
-    }
-    getSessionAndProfile()
-  }, [supabase, toast])
-
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file) return
-
-    if (!userId) {
-      toast({
-        title: "Erro de autenticação",
-        description: "Usuário não logado. Por favor, faça login.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsUploadingProfile(true)
-    const filePath = `${userId}/profile.${file.name.split('.').pop()}` // Unique path for each user's profile image
-
-    const { data, error } = await supabase.storage
-      .from('profile-image') // Changed bucket name
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: true, // Overwrite if file exists
-      })
-
-    if (error) {
-      toast({
-        title: "Erro ao carregar foto de perfil",
-        description: error.message,
-        variant: "destructive",
-      })
-    } else {
-      const { data: publicUrlData } = supabase.storage.from('profile-image').getPublicUrl(data.path) // Changed bucket name
-      setProfileImage(publicUrlData.publicUrl)
-
-      // Update profile in database
-      const { error: dbError } = await supabase
-        .from('profiles')
-        .upsert({ id: userId, profile_image_url: data.path }) // Changed to profile_image_url
-        .eq('id', userId)
-
-      if (dbError) {
-        toast({
-          title: "Erro ao atualizar perfil",
-          description: dbError.message,
-          variant: "destructive",
-        })
-      } else {
-        toast({
-          title: "Sucesso!",
-          description: "Foto de perfil carregada e atualizada.",
-          variant: "success",
-        })
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setProfileImage(e.target?.result as string)
       }
+      reader.readAsDataURL(file)
     }
-    setIsUploadingProfile(false)
   }
 
-  const handleCompanyLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCompanyLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file) return
-
-    if (!userId) {
-      toast({
-        title: "Erro de autenticação",
-        description: "Usuário não logado. Por favor, faça login.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsUploadingCompanyLogo(true)
-    const filePath = `${userId}/company-logo.${file.name.split('.').pop()}` // Unique path for each user's company logo
-
-    const { data, error } = await supabase.storage
-      .from('company-logos')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: true, // Overwrite if file exists
-      })
-
-    if (error) {
-      toast({
-        title: "Erro ao carregar logotipo da empresa",
-        description: error.message,
-        variant: "destructive",
-      })
-    } else {
-      const { data: publicUrlData } = supabase.storage.from('company-logos').getPublicUrl(data.path)
-      setCompanyLogo(publicUrlData.publicUrl)
-
-      // Update profile in database
-      const { error: dbError } = await supabase
-        .from('profiles')
-        .upsert({ id: userId, company_logo_url: data.path })
-        .eq('id', userId)
-
-      if (dbError) {
-        toast({
-          title: "Erro ao atualizar perfil",
-          description: dbError.message,
-          variant: "destructive",
-        })
-      } else {
-        toast({
-          title: "Sucesso!",
-          description: "Logotipo da empresa carregado e atualizado.",
-          variant: "success",
-        })
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        setCompanyLogo(e.target?.result as string)
       }
+      reader.readAsDataURL(file)
     }
-    setIsUploadingCompanyLogo(false)
   }
 
   const copyAffiliateLink = () => {
     navigator.clipboard.writeText("https://organizebiz.com/ref/user123")
-    toast({
-      title: "Link copiado!",
-      description: "O link de afiliado foi copiado para a área de transferência.",
-    })
   }
 
   return (
@@ -239,16 +87,10 @@ export default function InformacoesPessoaisPage() {
                     </div>
                     <label className="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700 transition-colors">
                       <Upload className="w-4 h-4" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                        className="hidden"
-                        disabled={isUploadingProfile}
-                      />
+                      <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                     </label>
                   </div>
-                  <Label className="text-sm font-medium">Foto de Perfil {isUploadingProfile && "(Carregando...)"}</Label>
+                  <Label className="text-sm font-medium">Foto de Perfil</Label>
                 </div>
 
                 {/* Name Fields */}
@@ -307,12 +149,10 @@ export default function InformacoesPessoaisPage() {
                             onChange={handleCompanyLogoUpload}
                             className="hidden"
                             id="companyLogo"
-                            disabled={isUploadingCompanyLogo}
                           />
                         </label>
                       </div>
                     </div>
-                    <p className="text-xs text-gray-500">{isUploadingCompanyLogo && "(Carregando...)"}</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="dateOfBirth">Data de Nascimento</Label>
