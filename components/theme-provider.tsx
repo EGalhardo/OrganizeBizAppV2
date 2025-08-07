@@ -8,8 +8,8 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="light" // Força o tema claro como padrão
-      forcedTheme="light" // Força o tema claro, desativando o modo escuro
+      defaultTheme="light" // Define o tema padrão como claro
+      forcedTheme="light"  // Força o tema para claro, desativando o modo escuro
       enableSystem={false} // Desabilita a detecção do tema do sistema
       {...props}
     >
