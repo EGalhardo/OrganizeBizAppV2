@@ -16,9 +16,9 @@ export function createClient() {
           try {
             cookieStore.set({ name, value, ...options })
           } catch (error) {
-            // The `cookies().set()` method can only be called from a Server Component or Server Action.
-            // This error can be ignored if you are processing a form on a client component
-            // that has a server action
+            // O método `cookies().set()` só pode ser chamado de um Server Component ou Server Action.
+            // Este erro pode ser ignorado se você estiver a processar um formulário num componente cliente
+            // que tem uma server action
             console.warn('Could not set cookie from server component:', error)
           }
         },
@@ -26,9 +26,9 @@ export function createClient() {
           try {
             cookieStore.set({ name, value: '', ...options })
           } catch (error) {
-            // The `cookies().set()` method can only be called from a Server Component or Server Action.
-            // This error can be ignored if you are processing a form on a client component
-            // that has a server action
+            // O método `cookies().set()` só pode ser chamado de um Server Component ou Server Action.
+            // Este erro pode ser ignorado se você estiver a processar um formulário num componente cliente
+            // que tem uma server action
             console.warn('Could not remove cookie from server component:', error)
           }
         },
