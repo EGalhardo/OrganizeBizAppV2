@@ -1,15 +1,17 @@
 -- Tabela para armazenar as assinaturas dos usuários
 CREATE TABLE IF NOT EXISTS subscriptions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
-    plan_id UUID REFERENCES plans(id) ON DELETE RESTRICT, -- Não permite deletar um plano se houver assinaturas ativas
-    start_date TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
-    end_date TIMESTAMP WITH TIME ZONE, -- Data de término da assinatura (se cancelada ou expirada)
-    next_renewal_date TIMESTAMP WITH TIME ZONE,
-    status TEXT DEFAULT 'active' NOT NULL CHECK (status IN ('active', 'cancelled', 'expired', 'pending', 'trial')),
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    plan_id UUID REFERENCES plans(id) ON DELETE CASCADE,
+    start_date DATE NOT NULL DEFAULT now(),
+    end_date DATE NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'cancelled', 'expired', 'pending')),
     price_at_subscription NUMERIC(18, 2) NOT NULL, -- Preço do plano no momento da assinatura
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    auto_renew BOOLEAN DEFAULT TRUE,
+    last_billed_at TIMESTAMPTZ,
+    next_billing_at TIMESTAMPTZ
 );
 
 -- Adiciona um trigger para atualizar 'updated_at' automaticamente

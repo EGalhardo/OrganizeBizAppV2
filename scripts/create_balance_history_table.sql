@@ -1,23 +1,18 @@
--- Tabela para registrar o histórico de alterações de saldo
 CREATE TABLE IF NOT EXISTS balance_history (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
-    user_name TEXT NOT NULL, -- Nome do usuário que fez a alteração
-    timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
-    old_balance NUMERIC(18, 2) NOT NULL,
-    new_balance NUMERIC(18, 2) NOT NULL,
-    description TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  balance_id UUID REFERENCES balances(id) ON DELETE CASCADE,
+  amount_change NUMERIC NOT NULL,
+  new_balance NUMERIC NOT NULL,
+  description TEXT,
+  transaction_type TEXT NOT NULL -- e.g., 'deposit', 'withdrawal', 'payment'
 );
 
--- Habilita Row Level Security (RLS)
 ALTER TABLE balance_history ENABLE ROW LEVEL SECURITY;
 
--- Políticas de RLS
-DROP POLICY IF EXISTS "Users can view their own balance history." ON balance_history;
 CREATE POLICY "Users can view their own balance history." ON balance_history
-FOR SELECT USING (auth.uid() = user_id);
+  FOR SELECT USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can insert their own balance history." ON balance_history;
 CREATE POLICY "Users can insert their own balance history." ON balance_history
-FOR INSERT WITH CHECK (auth.uid() = user_id);
+  FOR INSERT WITH CHECK (auth.uid() = user_id);

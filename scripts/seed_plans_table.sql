@@ -1,7 +1,6 @@
--- Seed data for the plans table
-TRUNCATE TABLE plans RESTART IDENTITY CASCADE;
-
-INSERT INTO plans (id, name, description, price_per_month, currency, features, is_popular) VALUES
-('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', 'Básico', 'Ideal para começar', 5000.00, 'Kz', ARRAY['Até 50 transações/mês', '1 usuário', 'Relatórios básicos', 'Suporte por email'], FALSE),
-('b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12', 'Profissional', 'Para pequenas empresas', 10000.00, 'Kz', ARRAY['Transações ilimitadas', 'Até 5 usuários', 'Relatórios avançados', 'Integração bancária', 'Suporte prioritário'], TRUE),
-('c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a13', 'Empresarial', 'Para grandes empresas', 20000.00, 'Kz', ARRAY['Tudo do Profissional', 'Usuários ilimitados', 'IA personalizada', 'API completa', 'Suporte 24/7'], FALSE);
+INSERT INTO plans (name, description, price, duration_days, features)
+VALUES
+  ('Plano Básico', 'Acesso a funcionalidades essenciais.', 1000.00, 30, '{"users": 1, "storage": "1GB", "support": "email"}'),
+  ('Plano Padrão', 'Funcionalidades completas para pequenas empresas.', 2500.00, 30, '{"users": 5, "storage": "10GB", "support": "chat"}'),
+  ('Plano Premium', 'Todas as funcionalidades e suporte prioritário.', 5000.00, 30, '{"users": 20, "storage": "100GB", "support": "phone"}')
+ON CONFLICT (name) DO NOTHING;

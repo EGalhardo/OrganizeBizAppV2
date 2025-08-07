@@ -1,14 +1,12 @@
--- Tabela para armazenar os motivos de cancelamento predefinidos
 CREATE TABLE IF NOT EXISTS cancellation_reasons (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    reason_text TEXT NOT NULL UNIQUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reason TEXT NOT NULL UNIQUE,
+  description TEXT,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Habilita Row Level Security (RLS)
 ALTER TABLE cancellation_reasons ENABLE ROW LEVEL SECURITY;
 
--- Políticas de RLS (motivos de cancelamento são públicos para visualização)
-DROP POLICY IF EXISTS "Everyone can view cancellation reasons." ON cancellation_reasons;
-CREATE POLICY "Everyone can view cancellation reasons." ON cancellation_reasons
-FOR SELECT USING (TRUE);
+CREATE POLICY "Allow public read access to cancellation reasons." ON cancellation_reasons
+  FOR SELECT USING (TRUE);
