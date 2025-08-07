@@ -1,145 +1,128 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { Search, X, Loader2 } from 'lucide-react'
+import type React from "react"
+
+import { useState } from "react"
+import { Search, X, Filter, ChevronDown } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
-interface SearchResult {
-  id: string
-  title: string
-  description: string
-  url: string
-  category: string
-}
-
 interface EnhancedSearchProps {
+  onSearch: (query: string, filters: Record<string, string[]>) => void
   placeholder?: string
-  onSearch?: (query: string) => Promise<SearchResult[]>
-  debounceTime?: number
+  filterOptions?: {
+    label: string
+    key: string
+    options: { value: string; label: string }[]
+  }[]
+  className?: string
 }
 
-export function EnhancedSearch({
-  placeholder = "Pesquisar...",
-  onSearch,
-  debounceTime = 300,
-}: EnhancedSearchProps) {
-  const [query, setQuery] = useState("")
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [loading, setLoading] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
-  const debounceRef = useRef<NodeJS.Timeout | null>(null)
+export function EnhancedSearch({ onSearch, placeholder = "Buscar...", filterOptions, className }: EnhancedSearchProps) {
+  const [searchQuery, setSearchQuery] = useState("")
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({})
+  const [isFilterOpen, setIsFilterOpen] = useState(false)
 
-  useEffect(() => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current)
-    }
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value)
+    onSearch(e.target.value, activeFilters)
+  }
 
-    if (query.trim() === "") {
-      setResults([])
-      setLoading(false)
-      return
-    }
+  const handleClearSearch = () => {
+    setSearchQuery("")
+    onSearch("", activeFilters)
+  }
 
-    if (onSearch) {
-      setLoading(true)
-      debounceRef.current = setTimeout(async () => {
-        try {
-          const fetchedResults = await onSearch(query)
-          setResults(fetchedResults)
-        } catch (error) {
-          console.error("Erro ao buscar resultados da pesquisa:", error)
-          setResults([])
-        } finally {
-          setLoading(false)
+  const handleFilterChange = (key: string, value: string, checked: boolean) => {
+    setActiveFilters((prevFilters) => {
+      const newFilters = { ...prevFilters }
+      if (checked) {
+        newFilters[key] = [...(newFilters[key] || []), value]
+      } else {
+        newFilters[key] = (newFilters[key] || []).filter((item) => item !== value)
+        if (newFilters[key].length === 0) {
+          delete newFilters[key]
         }
-      }, debounceTime)
-    }
-
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current)
       }
-    }
-  }, [query, debounceTime, onSearch])
-
-  const handleClear = () => {
-    setQuery("")
-    setResults([])
-    setLoading(false)
+      onSearch(searchQuery, newFilters)
+      return newFilters
+    })
   }
 
-  const handleSelectResult = (url: string) => {
-    window.location.href = url // Or use Next.js router.push
-    setIsOpen(false)
-  }
+  const hasActiveFilters = Object.keys(activeFilters).some((key) => activeFilters[key].length > 0)
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="relative w-full justify-start text-left font-normal text-muted-foreground sm:pr-12 md:w-40 lg:w-64"
-        >
-          <Search className="mr-2 h-4 w-4" />
-          <span>{placeholder}</span>
-          <kbd className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
-            <span className="text-xs">⌘</span>K
-          </kbd>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="p-0">
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
-          <div className="flex items-center border-b px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-            <CommandInput
-              placeholder={placeholder}
-              value={query}
-              onValueChange={setQuery}
-              className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            />
-            {query && (
-              <Button variant="ghost" size="icon" onClick={handleClear} className="h-8 w-8">
-                <X className="h-4 w-4" />
-                <span className="sr-only">Limpar pesquisa</span>
-              </Button>
-            )}
-          </div>
-          <CommandList>
-            {loading && (
-              <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            )}
-            {!loading && results.length === 0 && query.trim() !== "" && (
-              <CommandEmpty>Nenhum resultado encontrado para "{query}".</CommandEmpty>
-            )}
-            {!loading && results.length > 0 && (
-              <CommandGroup heading="Resultados">
-                {results.map((result) => (
-                  <CommandItem
-                    key={result.id}
-                    value={result.title}
-                    onSelect={() => handleSelectResult(result.url)}
-                    className="cursor-pointer"
-                  >
-                    <div className="flex flex-col">
-                      <span>{result.title}</span>
-                      <span className="text-xs text-muted-foreground">{result.description}</span>
+    <div className={cn("flex items-center gap-2", className)}>
+      <div className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          type="text"
+          placeholder={placeholder}
+          value={searchQuery}
+          onChange={handleSearchChange}
+          className="pl-9 pr-8"
+        />
+        {searchQuery && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:bg-transparent"
+            onClick={handleClearSearch}
+          >
+            <X className="h-4 w-4" />
+            <span className="sr-only">Limpar busca</span>
+          </Button>
+        )}
+      </div>
+
+      {filterOptions && filterOptions.length > 0 && (
+        <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="relative bg-transparent">
+              <Filter className="h-4 w-4 mr-2" />
+              Filtros
+              {hasActiveFilters && (
+                <span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
+                </span>
+              )}
+              <ChevronDown className={cn("ml-2 h-4 w-4 transition-transform", isFilterOpen && "rotate-180")} />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-4">
+            <div className="grid gap-4">
+              <h4 className="font-medium text-lg">Filtrar por</h4>
+              <Separator />
+              {filterOptions.map((filterGroup) => (
+                <div key={filterGroup.key} className="grid gap-2">
+                  <Label className="font-semibold text-base">{filterGroup.label}</Label>
+                  {filterGroup.options.map((option) => (
+                    <div key={option.value} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`${filterGroup.key}-${option.value}`}
+                        checked={activeFilters[filterGroup.key]?.includes(option.value) || false}
+                        onCheckedChange={(checked) => handleFilterChange(filterGroup.key, option.value, !!checked)}
+                      />
+                      <label
+                        htmlFor={`${filterGroup.key}-${option.value}`}
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        {option.label}
+                      </label>
                     </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {!loading && query.trim() === "" && (
-              <CommandEmpty>Comece a digitar para pesquisar...</CommandEmpty>
-            )}
-          </CommandList>
-        </Command>
-      </DialogContent>
-    </Dialog>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
   )
 }

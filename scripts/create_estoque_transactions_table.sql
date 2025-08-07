@@ -1,14 +1,23 @@
 CREATE TABLE IF NOT EXISTS estoque_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  data DATE NOT NULL,
-  tipo TEXT NOT NULL, -- 'EntradaStock' | 'SaidaStock'
-  nome TEXT NOT NULL,
-  quantidade INTEGER NOT NULL,
-  valor_total NUMERIC(10, 2) NOT NULL,
-  anexo TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT now(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  estoque_item_id UUID REFERENCES estoque_items(id) ON DELETE CASCADE,
+  type TEXT NOT NULL, -- 'entrada' or 'saida'
+  quantity INTEGER NOT NULL,
+  transaction_date DATE NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_estoque_transactions_data ON estoque_transactions (data);
-CREATE INDEX IF NOT EXISTS idx_estoque_transactions_tipo ON estoque_transactions (tipo);
+ALTER TABLE estoque_transactions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own estoque transactions." ON estoque_transactions
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own estoque transactions." ON estoque_transactions
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own estoque transactions." ON estoque_transactions
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own estoque transactions." ON estoque_transactions
+  FOR DELETE USING (auth.uid() = user_id);

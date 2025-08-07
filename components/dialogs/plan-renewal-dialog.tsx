@@ -1,33 +1,24 @@
 "use client"
 
 import { useState } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { Crown, CreditCard, Building2, Check, DollarSign, Shield, Sparkles } from 'lucide-react'
+import { Crown, CreditCard, Building2, Check, DollarSign, Shield, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
 
 interface PlanRenewalDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  currentPlan: string
-  renewalOptions: { id: string; name: string; price: number; duration: string }[]
 }
 
-export function PlanRenewalDialog({ open, onOpenChange, currentPlan, renewalOptions }: PlanRenewalDialogProps) {
-  const [selectedPlan, setSelectedPlan] = useState(currentPlan)
-  const [paymentMethod, setPaymentMethod] = useState("")
-
-  const handleSubmit = () => {
-    console.log(`Renovando plano para: ${selectedPlan} com método de pagamento: ${paymentMethod}`)
-    // Lógica para processar a renovação
-    onOpenChange(false) // Fecha o diálogo após a submissão
-  }
+export function PlanRenewalDialog({ open, onOpenChange }: PlanRenewalDialogProps) {
+  const [selectedPlan, setSelectedPlan] = useState("quarterly")
+  const [selectedPayment, setSelectedPayment] = useState("credit-card")
+  const [isProcessing, setIsProcessing] = useState(false)
 
   const plans = [
     {
@@ -82,6 +73,14 @@ export function PlanRenewalDialog({ open, onOpenChange, currentPlan, renewalOpti
     "Relatórios avançados",
     "Backup automático",
   ]
+
+  const handleRenewal = async () => {
+    setIsProcessing(true)
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    setIsProcessing(false)
+    onOpenChange(false)
+    alert("Renovação processada com sucesso!")
+  }
 
   const selectedPlanData = plans.find((plan) => plan.id === selectedPlan)
 
@@ -175,7 +174,7 @@ export function PlanRenewalDialog({ open, onOpenChange, currentPlan, renewalOpti
                   <h3 className="text-xl md:text-2xl font-bold text-gray-900">Método de pagamento</h3>
                 </div>
 
-                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
+                <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
                   <div className="grid gap-4">
                     {paymentMethods.map((method) => {
                       const Icon = method.icon
@@ -186,7 +185,7 @@ export function PlanRenewalDialog({ open, onOpenChange, currentPlan, renewalOpti
                           className={cn(
                             "flex items-center gap-6 p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all duration-300",
                             "shadow-sm hover:shadow-xl hover:scale-[1.02]",
-                            paymentMethod === method.id
+                            selectedPayment === method.id
                               ? "border-green-500 bg-gradient-to-r from-green-50 to-emerald-50 shadow-xl ring-2 ring-green-200"
                               : "border-gray-200 hover:border-green-300 bg-white",
                           )}
@@ -304,13 +303,21 @@ export function PlanRenewalDialog({ open, onOpenChange, currentPlan, renewalOpti
               {/* Action Buttons */}
               <div className="space-y-4 pt-4">
                 <Button
-                  onClick={handleSubmit}
+                  onClick={handleRenewal}
+                  disabled={isProcessing}
                   className="w-full bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 hover:from-blue-700 hover:via-purple-700 hover:to-indigo-700 text-white py-4 text-lg font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
                 >
-                  <div className="flex items-center justify-center gap-2">
-                    <Crown className="w-5 h-5" />
-                    <span>Renovar por {selectedPlanData?.total}</span>
-                  </div>
+                  {isProcessing ? (
+                    <div className="flex items-center justify-center gap-3">
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Processando...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2">
+                      <Crown className="w-5 h-5" />
+                      <span>Renovar por {selectedPlanData?.total}</span>
+                    </div>
+                  )}
                 </Button>
 
                 <Button

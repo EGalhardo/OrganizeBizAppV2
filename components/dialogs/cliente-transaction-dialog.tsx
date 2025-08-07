@@ -2,13 +2,12 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { Upload, X, Users, Target, Hash, CreditCard, CheckCircle, User, FileText } from 'lucide-react'
+import { Upload, X, Users, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import type { ClienteTransaction } from "@/lib/types"
 
 interface ClienteTransactionDialogProps {
@@ -18,11 +17,6 @@ interface ClienteTransactionDialogProps {
 }
 
 export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: ClienteTransactionDialogProps) {
-  const [clientId, setClientId] = useState("")
-  const [interactionType, setInteractionType] = useState("")
-  const [interactionDate, setInteractionDate] = useState("")
-  const [notes, setNotes] = useState("")
-  const [value, setValue] = useState("")
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -91,12 +85,6 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
-        <DialogHeader>
-          <DialogTitle>Registrar Transação - Cliente</DialogTitle>
-          <DialogDescription>
-            Adicione uma nova transação com cliente
-          </DialogDescription>
-        </DialogHeader>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-purple-500 to-pink-600 p-6 text-white relative overflow-hidden">
@@ -354,79 +342,6 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                       Arquivo selecionado
                     </div>
                   )}
-                </div>
-
-                {/* ID do Cliente */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="clientId" className="text-right">
-                    ID do Cliente
-                  </Label>
-                  <Input
-                    id="clientId"
-                    value={clientId}
-                    onChange={(e) => setClientId(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Tipo de Interação */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="interactionType" className="text-right">
-                    Tipo de Interação
-                  </Label>
-                  <Select onValueChange={setInteractionType} value={interactionType}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Selecione o tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="venda">Venda</SelectItem>
-                      <SelectItem value="suporte">Suporte</SelectItem>
-                      <SelectItem value="orcamento">Orçamento</SelectItem>
-                      <SelectItem value="reclamacao">Reclamação</SelectItem>
-                      <SelectItem value="outros">Outros</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Data */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="interactionDate" className="text-right">
-                    Data
-                  </Label>
-                  <Input
-                    id="interactionDate"
-                    type="date"
-                    value={interactionDate}
-                    onChange={(e) => setInteractionDate(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Valor Associado */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="value" className="text-right">
-                    Valor Associado (R$)
-                  </Label>
-                  <Input
-                    id="value"
-                    type="number"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Observações */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="notes" className="text-right">
-                    Observações
-                  </Label>
-                  <Textarea
-                    id="notes"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="col-span-3"
-                  />
                 </div>
               </div>
             </form>

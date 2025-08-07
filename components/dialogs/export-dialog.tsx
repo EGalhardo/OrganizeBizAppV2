@@ -1,30 +1,27 @@
 "use client"
 
 import React from "react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { FileSpreadsheet, FileText, X, Download, CheckCircle, Table, MessageCircle, Mail } from 'lucide-react'
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useState } from "react"
+import { FileSpreadsheet, FileText, X, Download, CheckCircle, Table, MessageCircle, Mail } from "lucide-react"
 
 interface ExportDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  moduleName: string // e.g., "Caixa", "Estoque", "Clientes"
+  onExport: (format: "excel" | "pdf" | "csv" | "whatsapp" | "email") => void
 }
 
-export function ExportDialog({ open, onOpenChange, moduleName }: ExportDialogProps) {
-  const [exportFormat, setExportFormat] = useState("csv")
-  const [dateRange, setDateRange] = useState("all")
+export function ExportDialog({ open, onOpenChange, onExport }: ExportDialogProps) {
   const [selectedFormat, setSelectedFormat] = React.useState<"excel" | "pdf" | "csv" | "whatsapp" | "email" | null>(
     null,
   )
 
   const handleExport = () => {
-    console.log(`Exportando ${moduleName} em formato ${exportFormat} para o período ${dateRange}`)
-    // Lógica para iniciar o download do arquivo
-    onOpenChange(false) // Fecha o diálogo após a exportação
+    if (selectedFormat) {
+      onExport(selectedFormat)
+      onOpenChange(false)
+      setSelectedFormat(null)
+    }
   }
 
   const handleCancel = () => {
@@ -125,12 +122,6 @@ export function ExportDialog({ open, onOpenChange, moduleName }: ExportDialogPro
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-[600px] md:max-w-[700px] lg:max-w-[800px] p-0 overflow-hidden border-0 shadow-2xl mx-auto">
-        <DialogHeader>
-          <DialogTitle>Exportar Dados de {moduleName}</DialogTitle>
-          <DialogDescription>
-            Selecione o formato e o período para exportar os dados de {moduleName}.
-          </DialogDescription>
-        </DialogHeader>
         <div className="flex flex-col max-h-[95vh] sm:max-h-[90vh]">
           {/* Header com Gradient - Responsive */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 sm:p-6 text-white relative overflow-hidden">
@@ -239,29 +230,6 @@ export function ExportDialog({ open, onOpenChange, moduleName }: ExportDialogPro
                   </div>
                 </div>
               )}
-
-              {/* Date Range Selection */}
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="dateRange" className="text-right">
-                    Período
-                  </Label>
-                  <Select onValueChange={setDateRange} value={dateRange}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Selecione o período" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todo o Período</SelectItem>
-                      <SelectItem value="today">Hoje</SelectItem>
-                      <SelectItem value="last7days">Últimos 7 Dias</SelectItem>
-                      <SelectItem value="last30days">Últimos 30 Dias</SelectItem>
-                      <SelectItem value="thisMonth">Este Mês</SelectItem>
-                      <SelectItem value="lastMonth">Mês Passado</SelectItem>
-                      <SelectItem value="thisYear">Este Ano</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
             </div>
           </div>
 

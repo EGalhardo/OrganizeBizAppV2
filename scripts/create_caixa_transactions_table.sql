@@ -1,17 +1,24 @@
 CREATE TABLE IF NOT EXISTS caixa_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  data DATE NOT NULL,
-  tipo TEXT NOT NULL, -- 'Receita' | 'Despesa'
-  nome TEXT NOT NULL,
-  quantidade INTEGER NOT NULL,
-  valor_total NUMERIC(10, 2) NOT NULL,
-  metodo_pagamento TEXT NOT NULL, -- 'Dinheiro' | 'Cartão' | 'Digital'
-  status_pagamento TEXT NOT NULL, -- 'Pago' | 'Não Pago'
-  entidade_devedora TEXT,
-  anexo TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT now(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  caixa_item_id UUID REFERENCES caixa_items(id) ON DELETE CASCADE,
+  type TEXT NOT NULL, -- 'entrada' or 'saida'
+  amount NUMERIC NOT NULL,
+  description TEXT,
+  transaction_date DATE NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_caixa_transactions_data ON caixa_transactions (data);
-CREATE INDEX IF NOT EXISTS idx_caixa_transactions_tipo ON caixa_transactions (tipo);
+ALTER TABLE caixa_transactions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own caixa transactions." ON caixa_transactions
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own caixa transactions." ON caixa_transactions
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own caixa transactions." ON caixa_transactions
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own caixa transactions." ON caixa_transactions
+  FOR DELETE USING (auth.uid() = user_id);

@@ -1,41 +1,43 @@
-"use client"
-
+import { Home, BarChart3, FileText, Target } from "lucide-react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { cn } from "@/lib/utils"
-import { Home, DollarSign, Package, Users, FileText, Settings } from 'lucide-react'
 
-export function BottomNav() {
-  const pathname = usePathname()
+interface BottomNavProps {
+  activeTab: string
+}
 
-  const navItems = [
-    { href: "/inicio", icon: Home, label: "Início" },
-    { href: "/caixa", icon: DollarSign, label: "Caixa" },
-    { href: "/estoque", icon: Package, label: "Estoque" },
-    { href: "/clientes", icon: Users, label: "Clientes" },
-    { href: "/orcamento", icon: FileText, label: "Orçamento" },
-    { href: "/configuracao", icon: Settings, label: "Config." },
+export function BottomNav({ activeTab }: BottomNavProps) {
+  const tabs = [
+    { id: "inicio", label: "Início", icon: Home, href: "/inicio" },
+    { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
+    { id: "relatorio", label: "Relatório", icon: FileText, href: "/relatorio" },
+    { id: "metas", label: "Metas", icon: Target, href: "/metas" },
   ]
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center justify-around border-t bg-white shadow-lg dark:bg-gray-900 md:hidden">
-      {navItems.map((item) => {
-        const isActive = pathname === item.href
-        const Icon = item.icon
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              "flex flex-col items-center gap-1 text-xs font-medium transition-colors",
-              isActive ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Icon className="h-5 w-5" />
-            {item.label}
-          </Link>
-        )
-      })}
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t lg:hidden z-50">
+      <div className="flex">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              className={`flex-1 flex flex-col items-center py-2 sm:py-3 px-1 transition-all duration-300 hover:scale-110 hover:bg-gray-50 rounded-lg max-w-[200px] ${
+                isActive ? "text-blue-600" : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <Icon
+                className={`w-5 h-5 sm:w-6 sm:h-6 mb-1 transition-transform duration-300 ${
+                  isActive ? "scale-125 animate-pulse" : ""
+                }`}
+              />
+              <span className="text-xs sm:text-sm">{tab.label}</span>
+            </Link>
+          )
+        })}
+      </div>
     </nav>
   )
 }

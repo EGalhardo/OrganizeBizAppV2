@@ -1,75 +1,56 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Tag, Percent, Lightbulb, BookOpen, Info } from 'lucide-react'
+"use client"
+
+import { Card, CardContent } from "@/components/ui/card"
+import { Sidebar } from "@/components/sidebar"
+import { TopHeader } from "@/components/top-header"
+import { BottomNav } from "@/components/bottom-nav"
+import { useRouter } from "next/navigation"
+import { ChevronRight, DollarSign, Factory, Gamepad2 } from "lucide-react"
+import Link from "next/link"
 
 export default function TributacaoEspecialPage() {
-  const specialTaxationTopics = [
+  const router = useRouter()
+
+  const services = [
     {
-      title: "Regimes Simplificados",
-      description: "Informações sobre regimes fiscais simplificados para pequenos negócios.",
-      icon: Tag,
+      title: "Regime Fiscal do Sector Petrolífero",
+      icon: <DollarSign className="h-8 w-8 text-white" />,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/tributacao-especial//regime-petrolifero",
     },
     {
-      title: "Incentivos Fiscais",
-      description: "Benefícios e incentivos fiscais para investimentos em setores específicos.",
-      icon: Percent,
+      title: "Regime Fiscal do Sector Mineiro",
+      icon: <Factory className="h-8 w-8 text-white" />,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/tributacao-especial//regime-mineiro",
     },
     {
-      title: "Tributação de Setores Específicos",
-      description: "Regras fiscais aplicáveis a indústrias como petróleo, diamantes, etc.",
-      icon: Lightbulb,
-    },
-    {
-      title: "Acordos de Dupla Tributação",
-      description: "Entenda como funcionam os acordos para evitar a dupla tributação internacional.",
-      icon: BookOpen,
-    },
-    {
-      title: "Consultoria em Tributação Especial",
-      description: "Aconselhamento especializado sobre regimes fiscais complexos e específicos.",
-      icon: Info,
+      title: "Regime Fiscal da Actividade dos Jogos de Fortuna ou Azar",
+      icon: <Gamepad2 className="h-8 w-8 text-white" />,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/tributacao-especial//regime-fiscal-da-actividade-dos-jogos",
     },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Tributação Especial</CardTitle>
-              <CardDescription>
-                Explore regimes fiscais específicos, incentivos e acordos de dupla tributação.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {specialTaxationTopics.map((topic, index) => {
-                const Icon = topic.icon
-                return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-red-100 text-red-600">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{topic.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {topic.description}
-                    </CardContent>
-                    <div className="p-4 border-t">
-                      <Button className="w-full">
-                        Saiba Mais
-                      </Button>
-                    </div>
-                  </Card>
-                )
-              })}
-            </CardContent>
-          </Card>
+    <div className="flex min-h-screen w-full flex-col">
+      <TopHeader title="Tributação Especial" onBackClick={() => router.back()} showBackButton={true} />
+      <div className="flex flex-1">
+        <Sidebar />
+        <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6 bg-white">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {services.map((service, index) => (
+              <Link href={service.href} key={index} target="_blank" rel="noopener noreferrer">
+                <Card className="flex flex-col items-center justify-center p-6 text-center bg-[#2e70f0] text-white shadow-lg transition-transform transform hover:scale-105 min-h-[180px]">
+                  <CardContent className="flex flex-col items-center justify-center p-0">
+                    <div className="mb-4">{service.icon}</div>
+                    <h2 className="text-xl font-semibold mb-2">{service.title}</h2>
+                    <ChevronRight className="h-6 w-6 text-white" />
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </main>
       </div>
+      <BottomNav />
     </div>
   )
 }

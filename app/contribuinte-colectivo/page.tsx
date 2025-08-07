@@ -1,75 +1,65 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Building2, FileText, DollarSign, Receipt, Info } from 'lucide-react'
+"use client"
+
+import Link from "next/link"
+import { Card, CardContent } from "@/components/ui/card"
+import { TopHeader } from "@/components/top-header"
+import { Sidebar } from "@/components/sidebar"
+import { BottomNav } from "@/components/bottom-nav"
+import { useRouter } from "next/navigation"
+import { Building, Search, ReceiptText, ScrollText, FileIcon as FileInvoice } from "lucide-react"
 
 export default function ContribuinteColectivoPage() {
-  const collectiveServices = [
+  const router = useRouter()
+
+  const services = [
     {
-      title: "Registo e Constituição de Empresas",
-      description: "Suporte completo no processo de formalização e registo da sua empresa.",
-      icon: Building2,
+      title: "Cadastro no Portal do Contribuinte",
+      icon: <Building className="h-8 w-8 text-white" />,
+      href: "https://portaldocontribuinte.minfin.gov.ao/",
     },
     {
-      title: "Declarações Fiscais Empresariais",
-      description: "Auxílio no preenchimento e envio de declarações de Imposto Industrial, IVA, etc.",
-      icon: FileText,
+      title: "Consultar NIF",
+      icon: <Search className="h-8 w-8 text-white" />,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos/consultar-nif",
     },
     {
-      title: "Planeamento e Otimização Fiscal",
-      description: "Estratégias para otimizar a carga tributária da sua empresa dentro da legalidade.",
-      icon: DollarSign,
+      title: "Obter Nota de Liquidação e Recibo de Pagamento",
+      icon: <ReceiptText className="h-8 w-8 text-white" />,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos/consultar-dli-dar",
     },
     {
-      title: "Certidões para Empresas",
-      description: "Emissão de certidões de regularidade fiscal e outras para pessoas coletivas.",
-      icon: Receipt,
+      title: "Solicitar Declaração de Não Devedor",
+      icon: <ScrollText className="h-8 w-8 text-white" />,
+      href: "https://portaldocontribuinte.minfin.gov.ao/",
     },
     {
-      title: "Consultoria Fiscal Empresarial",
-      description: "Aconselhamento especializado para questões tributárias complexas de empresas.",
-      icon: Info,
+      title: "Emitir Faturas",
+      icon: <FileInvoice className="h-8 w-8 text-white" />,
+      href: "https://portaldocontribuinte.minfin.gov.ao/",
     },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Contribuinte Colectivo</CardTitle>
-              <CardDescription>
-                Serviços e informações fiscais para pessoas coletivas (empresas e outras organizações).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {collectiveServices.map((service, index) => {
-                const Icon = service.icon
-                return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-purple-100 text-purple-600">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{service.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {service.description}
-                    </CardContent>
-                    <div className="p-4 border-t">
-                      <Button className="w-full">
-                        Saiba Mais
-                      </Button>
-                    </div>
-                  </Card>
-                )
-              })}
-            </CardContent>
-          </Card>
+    <div className="flex flex-col min-h-screen">
+      <TopHeader title="Contribuinte Colectivo" showBackButton={true} onBackClick={() => router.back()} />
+      <div className="flex flex-1">
+        <Sidebar />
+        <main className="flex-1 p-4 md:p-6 bg-white overflow-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {services.map((service, index) => (
+              <Link key={index} href={service.href} target="_blank" rel="noopener noreferrer" className="block">
+                <Card className="bg-[#2e70f0] text-white shadow-lg hover:shadow-xl transition-shadow duration-300">
+                  <CardContent className="flex flex-col items-center justify-center p-6 text-center h-full">
+                    {service.icon}
+                    <h2 className="mt-4 text-lg font-semibold">{service.title}</h2>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
         </main>
       </div>
+      <BottomNav />
     </div>
   )
 }

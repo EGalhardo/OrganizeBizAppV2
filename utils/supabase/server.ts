@@ -16,20 +16,22 @@ export function createClient() {
           try {
             cookieStore.set({ name, value, ...options })
           } catch (error) {
-            // O método `cookies().set()` só pode ser chamado de um Server Component ou Server Action.
-            // Este erro pode ser ignorado se você estiver a processar um formulário num componente cliente
-            // que tem uma server action
-            console.warn('Could not set cookie from server component:', error)
+            // The `cookies().set()` method can only be called in a Server Action or Route Handler
+            // This error is typically caused by an attempt to set a cookie from a Server Component
+            // that is not a Server Action or Route Handler.
+            // For more information, see https://nextjs.org/docs/app/api-reference/functions/cookies#cookiessetname-value-options
+            console.warn('Could not set cookie from Server Component:', error)
           }
         },
         remove(name: string, options: CookieOptions) {
           try {
             cookieStore.set({ name, value: '', ...options })
           } catch (error) {
-            // O método `cookies().set()` só pode ser chamado de um Server Component ou Server Action.
-            // Este erro pode ser ignorado se você estiver a processar um formulário num componente cliente
-            // que tem uma server action
-            console.warn('Could not remove cookie from server component:', error)
+            // The `cookies().set()` method can only be called in a Server Action or Route Handler
+            // This error is typically caused by an attempt to set a cookie from a Server Component
+            // that is not a Server Action or Route Handler.
+            // For more information, see https://nextjs.org/docs/app/api-reference/functions/cookies#cookiessetname-value-options
+            console.warn('Could not remove cookie from Server Component:', error)
           }
         },
       },

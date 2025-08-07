@@ -2,13 +2,12 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, Building2, Target, Hash, CreditCard, CheckCircle, User, FileText } from 'lucide-react'
-import { Textarea } from "react"
+import { Upload, X, Building2, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import type { FornecedorTransaction } from "@/lib/types"
 
 interface FornecedorTransactionDialogProps {
@@ -18,11 +17,6 @@ interface FornecedorTransactionDialogProps {
 }
 
 export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: FornecedorTransactionDialogProps) {
-  const [fornecedorId, setFornecedorId] = useState("")
-  const [transactionType, setTransactionType] = useState("")
-  const [transactionDate, setTransactionDate] = useState("")
-  const [value, setValue] = useState("")
-  const [description, setDescription] = useState("")
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -91,12 +85,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
-        <DialogHeader>
-          <DialogTitle>Registrar Transação com Fornecedor</DialogTitle>
-          <DialogDescription>
-            Preencha os detalhes da transação com o fornecedor.
-          </DialogDescription>
-        </DialogHeader>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-orange-500 to-red-600 p-6 text-white relative overflow-hidden">
@@ -348,100 +336,30 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     </div>
                   )}
                 </div>
-
-                {/* ID do Fornecedor */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="fornecedorId" className="text-right">
-                    ID do Fornecedor
-                  </Label>
-                  <Input
-                    id="fornecedorId"
-                    value={fornecedorId}
-                    onChange={(e) => setFornecedorId(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Tipo de Transação */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="transactionType" className="text-right">
-                    Tipo de Transação
-                  </Label>
-                  <Select onValueChange={setTransactionType} value={transactionType}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Selecione o tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="compra">Compra</SelectItem>
-                      <SelectItem value="servico">Serviço</SelectItem>
-                      <SelectItem value="pagamento">Pagamento</SelectItem>
-                      <SelectItem value="outros">Outros</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Data */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="transactionDate" className="text-right">
-                    Data
-                  </Label>
-                  <Input
-                    id="transactionDate"
-                    type="date"
-                    value={transactionDate}
-                    onChange={(e) => setTransactionDate(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Valor (R$) */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="value" className="text-right">
-                    Valor (R$)
-                  </Label>
-                  <Input
-                    id="value"
-                    type="number"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-
-                {/* Descrição */}
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="description" className="text-right">
-                    Descrição
-                  </Label>
-                  <Textarea
-                    id="description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
               </div>
             </form>
           </div>
 
           {/* Footer com Botões Modernos */}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
-              className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              onClick={handleSubmit}
-              className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
-            >
-              🏢 Registrar Transação
-            </Button>
-          </DialogFooter>
+          <div className="p-6 bg-gray-50/50 border-t border-gray-100">
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancel}
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                onClick={handleSubmit}
+                className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+              >
+                🏢 Registrar Transação
+              </Button>
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

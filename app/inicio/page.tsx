@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, DollarSign, ArrowRight, Calendar, FileText } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from 'lucide-react'
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -11,8 +11,6 @@ import { VideoTutorials } from "@/components/video-tutorials"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { AnalysisChart } from "@/components/analysis-chart"
-import Link from "next/link"
 
 // Import new dialogs
 import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
@@ -25,6 +23,9 @@ import { FornecedorItemDialog } from "@/components/dialogs/fornecedor-item-dialo
 import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-transaction-dialog"
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
+
+// Import the Supabase client
+import { createClient } from "@/utils/supabase/client"
 
 import type {
   CaixaItem,
@@ -41,6 +42,7 @@ import type {
 
 export default function HomePage() {
   const { toast } = useToast()
+  const supabase = createClient() // Initialize Supabase client
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -53,7 +55,29 @@ export default function HomePage() {
       })
       localStorage.setItem("organizebiz-visited", "true")
     }
-  }, [toast])
+
+    // Fetch Caixa Items from Supabase
+    const fetchCaixaItems = async () => {
+      const { data, error } = await supabase.from('caixa_items').select('*')
+      if (error) {
+        console.error('Error fetching caixa items:', error)
+        toast({
+          title: "Erro ao carregar itens de caixa",
+          description: error.message,
+          variant: "destructive",
+        })
+      } else {
+        setCaixaItems(data as CaixaItem[])
+        toast({
+          title: "Itens de caixa carregados!",
+          description: `Foram encontrados ${data.length} itens de caixa.`,
+          variant: "success",
+        })
+      }
+    }
+
+    fetchCaixaItems()
+  }, [toast, supabase])
 
   // Estados para controlar os dialogs de itens
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
@@ -81,20 +105,24 @@ export default function HomePage() {
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
-  // Mostrar toast de boas-vindas na primeira visita
-
   // Handlers para submissão dos formulários de itens
-  const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
-    const newItem: CaixaItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleCaixaItemSubmit = async (data: Omit<CaixaItem, "id">) => {
+    const { data: newItem, error } = await supabase.from('caixa_items').insert(data).select().single()
+    if (error) {
+      console.error('Error adding caixa item:', error)
+      toast({
+        title: "Erro ao adicionar item de caixa",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setCaixaItems([...caixaItems, newItem])
+      toast({
+        title: "Item de caixa adicionado!",
+        description: `${newItem.nome} foi adicionado com sucesso.`,
+        variant: "success",
+      })
     }
-    setCaixaItems([...caixaItems, newItem])
-    toast({
-      title: "Item de caixa adicionado!",
-      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
-      variant: "success",
-    })
   }
 
   const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
@@ -141,7 +169,7 @@ export default function HomePage() {
     const newTransaction: CaixaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(), // Convert Date to ISO string for consistency
     }
     setCaixaTransactions([...caixaTransactions, newTransaction])
     toast({
@@ -155,7 +183,7 @@ export default function HomePage() {
     const newTransaction: EstoqueTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(),
     }
     setEstoqueTransactions([...estoqueTransactions, newTransaction])
     toast({
@@ -169,7 +197,7 @@ export default function HomePage() {
     const newTransaction: ClienteTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(),
     }
     setClienteTransactions([...clienteTransactions, newTransaction])
     toast({
@@ -183,7 +211,7 @@ export default function HomePage() {
     const newTransaction: FornecedorTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(),
     }
     setFornecedorTransactions([...fornecedorTransactions, newTransaction])
     toast({
@@ -197,7 +225,7 @@ export default function HomePage() {
     const newTransaction: PagamentoTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(),
     }
     setPagamentoTransactions([...pagamentoTransactions, newTransaction])
     toast({
@@ -211,7 +239,7 @@ export default function HomePage() {
     const newTransaction: TransferenciaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date(),
+      data: new Date().toISOString(),
     }
     setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
     toast({
@@ -307,195 +335,446 @@ export default function HomePage() {
     sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
   const saldoTransferencias = transferenciasRecebidas - transferenciasEnviadas
 
-  const salesData = [
-    { name: "Jan", vendas: 4000, despesas: 2400 },
-    { name: "Fev", vendas: 3000, despesas: 1398 },
-    { name: "Mar", vendas: 2000, despesas: 9800 },
-    { name: "Abr", vendas: 2780, despesas: 3908 },
-    { name: "Mai", vendas: 1890, despesas: 4800 },
-    { name: "Jun", vendas: 2390, despesas: 3800 },
-    { name: "Jul", vendas: 3490, despesas: 4300 },
-  ]
-
-  const productSalesData = [
-    { name: "Produto A", vendas: 120 },
-    { name: "Produto B", vendas: 90 },
-    { name: "Produto C", vendas: 75 },
-    { name: "Produto D", vendas: 50 },
+  const dashboardCards = [
+    {
+      title: "Caixa",
+      icon: TrendingUp,
+      color: "from-emerald-500 to-emerald-600",
+      bgColor: "bg-emerald-50",
+      textColor: "text-emerald-600",
+      hoverColor: "hover:bg-emerald-100",
+      description: "Gerencie receitas e despesas do seu negócio",
+      stats: [
+        {
+          label: "Receitas",
+          value: totalReceitas,
+          color: "text-emerald-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Despesas",
+          value: totalDespesas,
+          color: "text-red-500",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Saldo Total",
+          value: saldoAtual, // Changed from totalRegistrosCaixa to saldoAtual
+          color: "text-gray-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+      ],
+      onPlusClick: () => setShowCaixaItemDialog(true),
+      onRegisterClick: () => setShowCaixaTransactionDialog(true),
+    },
+    {
+      title: "Estoque",
+      icon: Package,
+      color: "from-blue-500 to-blue-600",
+      bgColor: "bg-blue-50",
+      textColor: "text-blue-600",
+      hoverColor: "hover:bg-blue-100",
+      description: "Controle entradas e saídas de produtos",
+      stats: [
+        {
+          label: "EntradaStock",
+          value: entradaStock,
+          color: "text-emerald-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "SaidaStock",
+          value: saidaStock,
+          color: "text-red-500",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "TotalStock",
+          value: totalStock,
+          color: "text-blue-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+      ],
+      onPlusClick: () => setShowEstoqueItemDialog(true),
+      onRegisterClick: () => setShowEstoqueTransactionDialog(true),
+    },
+    {
+      title: "Clientes",
+      icon: Users,
+      color: "from-purple-500 to-purple-600",
+      bgColor: "bg-purple-50",
+      textColor: "text-purple-600",
+      hoverColor: "hover:bg-purple-100",
+      description: "Gerencie relacionamento com clientes",
+      stats: [
+        {
+          label: "Pagos",
+          value: clientesPagos,
+          color: "text-emerald-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "Devedores",
+          value: clientesDevedores,
+          color: "text-red-500",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "Total Geral",
+          value: totalGeralClientes,
+          color: "text-purple-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+      ],
+      onPlusClick: () => setShowClienteItemDialog(true),
+      onRegisterClick: () => setShowClienteTransactionDialog(true),
+    },
+    {
+      title: "Fornecedores",
+      icon: TrendingDown,
+      color: "from-orange-500 to-orange-600",
+      bgColor: "bg-orange-50",
+      textColor: "text-orange-600",
+      hoverColor: "hover:bg-orange-100",
+      description: "Controle pagamentos a fornecedores",
+      stats: [
+        {
+          label: "Pagos",
+          value: fornecedoresPagos,
+          color: "text-emerald-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "Não Pagos",
+          value: fornecedoresNaoPagos,
+          color: "text-red-500",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+        {
+          label: "Total Geral",
+          value: totalGeralFornecedores,
+          color: "text-orange-600",
+          isAnimated: true,
+          formatAsUnits: true,
+        },
+      ],
+      onPlusClick: () => setShowFornecedorItemDialog(true),
+      onRegisterClick: () => setShowFornecedorTransactionDialog(true),
+    },
+    {
+      title: "Transferências",
+      icon: ArrowUpDown,
+      color: "from-indigo-500 to-indigo-600",
+      bgColor: "bg-indigo-50",
+      textColor: "text-indigo-600",
+      hoverColor: "hover:bg-indigo-100",
+      description: "Monitore transferências bancárias",
+      stats: [
+        {
+          label: "Enviadas",
+          value: transferenciasEnviadas,
+          color: "text-red-500",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Recebidas",
+          value: transferenciasRecebidas,
+          color: "text-emerald-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Saldo",
+          value: saldoTransferencias,
+          color: "text-indigo-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+      ],
+      onPlusClick: null, // Sem ação no ícone +
+      onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
+    },
+    {
+      title: "Pagamentos",
+      icon: CreditCard,
+      color: "from-teal-500 to-teal-600",
+      bgColor: "bg-teal-50",
+      textColor: "text-teal-600",
+      hoverColor: "hover:bg-teal-100",
+      description: "Acompanhe métodos de pagamento",
+      stats: [
+        {
+          label: "Dinheiro",
+          value: pagamentosDinheiro,
+          color: "text-yellow-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Cartão",
+          value: pagamentosCartao,
+          color: "text-blue-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+        {
+          label: "Digitais",
+          value: pagamentosDigitais,
+          color: "text-emerald-600",
+          prefix: "Kz ",
+          isAnimated: true,
+        },
+      ],
+      onPlusClick: null, // Sem ação no ícone +
+      onRegisterClick: () => setShowPagamentoTransactionDialog(true),
+    },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
-          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
-              <Card className="sm:col-span-2">
-                <CardHeader className="pb-3">
-                  <CardTitle>Visão Geral do Negócio</CardTitle>
-                  <CardDescription className="max-w-lg text-balance leading-relaxed">
-                    Um resumo rápido das métricas mais importantes do seu negócio.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Link href="/analise">
-                    <Button>
-                      Ver Análises Completas <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Receita Total</CardDescription>
-                  <CardTitle className="text-4xl">
-                    <AnimatedCounter from={0} to={15000} prefix="Kz " decimals={2} />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs text-muted-foreground">
-                    +10% do mês passado
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <TrendingUp className="h-4 w-4 text-green-500" />
-                </CardFooter>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Despesas Totais</CardDescription>
-                  <CardTitle className="text-4xl">
-                    <AnimatedCounter from={0} to={7500} prefix="Kz " decimals={2} />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs text-muted-foreground">
-                    -5% do mês passado
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <TrendingDown className="h-4 w-4 text-red-500" />
-                </CardFooter>
-              </Card>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50/30 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900/30 flex flex-col">
+      <TopHeader />
+
+      <div className="flex flex-1">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block" data-tour="sidebar">
+          <Sidebar activeTab="inicio" />
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-8 overflow-y-auto bg-white dark:bg-gray-900">
+          <div className="max-w-8xl mx-auto space-y-8">
+            {/* Video Tutorial Section */}
+            <div className="mb-8">
+              <VideoTutorials />
             </div>
 
-            <AnalysisChart
-              title="Vendas vs. Despesas Mensais"
-              description="Comparativo de vendas e despesas ao longo do tempo."
-              data={salesData}
-              dataKeys={[
-                { name: "vendas", color: "hsl(var(--chart-1))", type: "line" },
-                { name: "despesas", color: "hsl(var(--chart-2))", type: "line" },
-              ]}
-              xAxisKey="name"
-            />
+            {/* Main Content Grid */}
+            <div className="grid grid-cols-1 2xl:grid-cols-5 gap-8">
+              {/* Left Column - Balance Card */}
+              <div className="2xl:col-span-2">
+                <Card
+                  className="h-full shadow-2xl border-0 text-white overflow-hidden relative min-h-[400px] lg:min-h-[450px]"
+                  style={{
+                    background: "linear-gradient(135deg, #1e40af 0%, #1d4ed8 25%, #2563eb 50%, #3b82f6 100%)",
+                  }}
+                >
+                  {/* Decorative Elements */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
+                  <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+                  <div className="absolute top-1/2 right-0 w-16 h-16 bg-white/5 rounded-full translate-x-8"></div>
 
-            <Card>
-              <CardHeader className="px-7">
-                <CardTitle>Transações Recentes</CardTitle>
-                <CardDescription>
-                  Últimas movimentações de caixa e estoque.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4">
-                  <div className="flex items-center gap-4">
-                    <DollarSign className="h-5 w-5 text-green-500" />
-                    <div>
-                      <div className="font-medium">Venda de Serviço (Cliente A)</div>
-                      <div className="text-sm text-muted-foreground">Kz 1.200,00 - 25/10/2023</div>
+                  <CardContent className="p-8 lg:p-10 h-full flex flex-col justify-center relative z-10">
+                    <div className="text-center mb-8">
+                      <div className="w-20 h-20 lg:w-24 lg:h-24 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm mx-auto mb-6 shadow-lg">
+                        <TrendingUp className="w-10 h-10 lg:w-12 lg:h-12 text-white" />
+                      </div>
+                      <p className="text-blue-100 text-lg font-medium mb-4">Saldo Atual</p>
+                      <div className="text-4xl lg:text-5xl xl:text-6xl font-bold mb-8 leading-tight">
+                        <AnimatedCounter value={saldoAtual} prefix="Kz " duration={2500} className="text-white" />
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Package className="h-5 w-5 text-blue-500" />
-                    <div>
-                      <div className="font-medium">Entrada de Estoque (Produto X)</div>
-                      <div className="text-sm text-muted-foreground">50 unidades - 24/10/2023</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Users className="h-5 w-5 text-purple-500" />
-                    <div>
-                      <div className="font-medium">Novo Cliente Cadastrado (Maria S.)</div>
-                      <div className="text-sm text-muted-foreground">23/10/2023</div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
 
-          <div className="grid gap-4 md:gap-8">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Clientes Ativos</CardDescription>
-                <CardTitle className="text-4xl">
-                  <AnimatedCounter from={0} to={450} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-xs text-muted-foreground">
-                  Clientes que interagiram este mês
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Users className="h-4 w-4 text-blue-500" />
-              </CardFooter>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Próximos Agendamentos</CardDescription>
-                <CardTitle className="text-4xl">
-                  <AnimatedCounter from={0} to={5} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-xs text-muted-foreground">
-                  Agendamentos para os próximos 7 dias
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Calendar className="h-4 w-4 text-orange-500" />
-              </CardFooter>
-            </Card>
-
-            <AnalysisChart
-              title="Vendas por Produto"
-              description="Distribuição das vendas pelos principais produtos."
-              data={productSalesData}
-              dataKeys={[{ name: "vendas", color: "hsl(var(--chart-3))", type: "bar" }]}
-              xAxisKey="name"
-            />
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Tarefas Pendentes</CardTitle>
-                <CardDescription>
-                  Tarefas importantes que precisam da sua atenção.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4">
-                  <div className="flex items-center gap-4">
-                    <Clock className="h-5 w-5 text-red-500" />
-                    <div>
-                      <div className="font-medium">Revisar Orçamento Anual</div>
-                      <div className="text-sm text-muted-foreground">Vencimento: 30/11/2023</div>
+                    <div className="grid grid-cols-1 gap-6 pt-8 border-t border-white/20">
+                      <div className="flex justify-between items-center p-4 bg-white/10 rounded-xl backdrop-blur-sm">
+                        <span className="text-blue-100 text-base font-medium">Receitas</span>
+                        <span className="text-white font-bold text-lg">
+                          <AnimatedCounter value={totalReceitas} prefix="Kz " duration={2000} className="text-white" />
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center p-4 bg-white/10 rounded-xl backdrop-blur-sm">
+                        <span className="text-blue-100 text-base font-medium">Despesas</span>
+                        <span className="text-white font-bold text-lg">
+                          <AnimatedCounter value={totalDespesas} prefix="Kz " duration={2000} className="text-white" />
+                        </span>
+                      </div>
                     </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Right Column - Dashboard Cards */}
+              <div className="2xl:col-span-3" data-tour="dashboard-cards">
+                <TooltipProvider>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {dashboardCards.map((card, index) => {
+                      const Icon = card.icon
+                      return (
+                        <Card
+                          key={index}
+                          className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[420px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
+                        >
+                          {/* Decorative Background Elements */}
+                          <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12"></div>
+                          <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8"></div>
+
+                          <CardHeader className="pb-4 relative z-10">
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="flex items-center gap-4">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div
+                                      className={`w-14 h-14 bg-gradient-to-br ${card.color} rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 cursor-help`}
+                                    >
+                                      <Icon className="w-7 h-7 lg:w-12 lg:h-12 text-white" />
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>{card.description}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                                <CardTitle
+                                  className={`text-lg font-bold ${card.textColor} group-hover:scale-105 transition-transform duration-300`}
+                                >
+                                  {card.title}
+                                </CardTitle>
+                              </div>
+                              {card.onPlusClick && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      className={`rounded-full w-12 h-12 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl`}
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        card.onPlusClick?.()
+                                      }}
+                                    >
+                                      <Plus className="w-6 h-6 text-white" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Adicionar novo item</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
+                          </CardHeader>
+
+                          <CardContent className="pt-0 pb-6 relative z-10 flex-1 flex flex-col">
+                            <div className="grid grid-cols-1 gap-5 mb-8 flex-1">
+                              {card.stats.map((stat, statIndex) => (
+                                <div
+                                  key={statIndex}
+                                  className="flex justify-between items-center p-5 bg-white/70 dark:bg-gray-700/70 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 hover:bg-white/90 dark:hover:bg-gray-700/90"
+                                >
+                                  <span className="text-sm text-gray-700 dark:text-gray-300 font-semibold">
+                                    {stat.label}
+                                  </span>
+                                  <span className={`text-base font-bold ${stat.color}`}>
+                                    {stat.isAnimated ? (
+                                      <AnimatedCounter
+                                        value={stat.value}
+                                        prefix={stat.prefix || ""}
+                                        duration={1800 + statIndex * 200} // Staggered animation
+                                        formatAsUnits={stat.formatAsUnits}
+                                        className={stat.color}
+                                      />
+                                    ) : (
+                                      `${stat.prefix || ""}${stat.formatAsUnits ? stat.value.toLocaleString() : stat.value}`
+                                    )}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  className={`w-full bg-gradient-to-r ${card.color} hover:shadow-xl transition-all duration-500 text-white border-0 group-hover:scale-105 py-5 font-bold text-base rounded-xl hover:rounded-2xl`}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    card.onRegisterClick()
+                                  }}
+                                >
+                                  Registrar
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Registrar nova transação</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </CardContent>
+                        </Card>
+                      )
+                    })}
                   </div>
-                  <div className="flex items-center gap-4">
-                    <FileText className="h-5 w-5 text-orange-500" />
-                    <div>
-                      <div className="font-medium">Enviar Fatura ao Cliente B</div>
-                      <div className="text-sm text-muted-foreground">Pendente desde: 20/10/2023</div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </TooltipProvider>
+              </div>
+            </div>
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="inicio" />
+      </div>
+
+      {/* Item Dialogs */}
+      <CaixaItemDialog
+        open={showCaixaItemDialog}
+        onOpenChange={setShowCaixaItemDialog}
+        onSubmit={handleCaixaItemSubmit}
+      />
+      <EstoqueItemDialog
+        open={showEstoqueItemDialog}
+        onOpenChange={setShowEstoqueItemDialog}
+        onSubmit={handleEstoqueItemSubmit}
+      />
+      <ClienteItemDialog
+        open={showClienteItemDialog}
+        onOpenChange={setShowClienteItemDialog}
+        onSubmit={handleClienteItemSubmit}
+      />
+      <FornecedorItemDialog
+        open={showFornecedorItemDialog}
+        onOpenChange={setShowFornecedorItemDialog}
+        onSubmit={handleFornecedorItemSubmit}
+      />
+
+      {/* Transaction Dialogs */}
+      <CaixaTransactionDialog
+        open={showCaixaTransactionDialog}
+        onOpenChange={setShowCaixaTransactionDialog}
+        onSubmit={handleCaixaTransactionSubmit}
+      />
+      <EstoqueTransactionDialog
+        open={showEstoqueTransactionDialog}
+        onOpenChange={setShowEstoqueTransactionDialog}
+        onSubmit={handleEstoqueTransactionSubmit}
+      />
+      <ClienteTransactionDialog
+        open={showClienteTransactionDialog}
+        onOpenChange={setShowClienteTransactionDialog}
+        onSubmit={handleClienteTransactionSubmit}
+      />
+      <FornecedorTransactionDialog
+        open={showFornecedorTransactionDialog}
+        onOpenChange={setShowFornecedorTransactionDialog}
+        onSubmit={handleFornecedorTransactionSubmit}
+      />
+      <PagamentoTransactionDialog
+        open={showPagamentoTransactionDialog}
+        onOpenChange={setShowPagamentoTransactionDialog}
+        onSubmit={handlePagamentoTransactionSubmit}
+      />
+      <TransferenciaTransactionDialog
+        open={showTransferenciaTransactionDialog}
+        onOpenChange={setShowTransferenciaTransactionDialog}
+        onSubmit={handleTransferenciaTransactionSubmit}
+      />
     </div>
   )
 }

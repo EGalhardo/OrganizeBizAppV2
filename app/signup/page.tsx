@@ -5,146 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { User, Smartphone, CreditCard, Building, ImageIcon, Calendar, MapPin, Mail, Lock } from 'lucide-react'
-import { createClient } from '@/utils/supabase/client'
-import {
-  Alert,
-  AlertDescription
-} from "@/components/ui/alert"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { v4 as uuidv4 } from 'uuid'; // Importar uuid para nomes de arquivo únicos
+import { User, Smartphone, CreditCard, Building, ImageIcon, Calendar, MapPin, Mail, Lock } from "lucide-react"
 
 export default function SignUpPage() {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null)
-  const [companyLogoFile, setCompanyLogoFile] = useState<File | null>(null)
-  const router = useRouter()
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
-    setMessage(null)
-
-    const form = e.currentTarget as HTMLFormElement;
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
-    
-    const firstName = (form.elements.namedItem('first-name') as HTMLInputElement).value;
-    const lastName = (form.elements.namedItem('last-name') as HTMLInputElement).value;
-    const whatsappContact = (form.elements.namedItem('whatsapp-contact') as HTMLInputElement).value;
-    const nif = (form.elements.namedItem('nif') as HTMLInputElement).value;
-    const dob = (form.elements.namedItem('dob') as HTMLInputElement).value; // Date of Birth
-    const companyName = (form.elements.namedItem('company') as HTMLInputElement).value;
-    const address = (form.elements.namedItem('address') as HTMLTextAreaElement).value;
-
-    const supabase = createClient()
-
-    // 1. Registro de Credenciais de Acesso
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${location.origin}/auth/callback`,
-      },
-    })
-
-    if (authError) {
-      setError(authError.message)
-      setLoading(false)
-      return
-    }
-
-    // Se o usuário foi criado (mesmo que precise de verificação de e-mail)
-    if (authData.user) {
-      const userId = authData.user.id;
-      let profileImageUrl: string | null = null; // Changed to profileImageUrl
-      let companyLogoUrl: string | null = null;
-
-      // 2. Upload da Foto de Perfil (se selecionada)
-      if (profilePictureFile) {
-        const fileExt = profilePictureFile.name.split('.').pop();
-        const filePath = `${userId}/${uuidv4()}.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('profile-image') // Nome do bucket para fotos de perfil
-          .upload(filePath, profilePictureFile, {
-            cacheControl: '3600',
-            upsert: false, // Não sobrescrever se já existir
-          });
-
-        if (uploadError) {
-          console.error("Error uploading profile picture:", uploadError);
-          setError(`Erro ao carregar foto de perfil: ${uploadError.message}`);
-          setLoading(false);
-          return;
-        }
-        // Obter a URL pública da imagem carregada
-        const { data: publicUrlData } = supabase.storage
-          .from('profile-image')
-          .getPublicUrl(filePath);
-        profileImageUrl = publicUrlData.publicUrl; // Changed to profileImageUrl
-      }
-
-      // 3. Upload do Logotipo da Empresa (se selecionado)
-      if (companyLogoFile) {
-        const fileExt = companyLogoFile.name.split('.').pop();
-        const filePath = `${userId}/${uuidv4()}.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('company-logos') // Nome do bucket para logotipos de empresa
-          .upload(filePath, companyLogoFile, {
-            cacheControl: '3600',
-            upsert: false,
-          });
-
-        if (uploadError) {
-          console.error("Error uploading company logo:", uploadError);
-          setError(`Erro ao carregar logotipo da empresa: ${uploadError.message}`);
-          setLoading(false);
-          return;
-        }
-        // Obter a URL pública da imagem carregada
-        const { data: publicUrlData } = supabase.storage
-          .from('company-logos')
-          .getPublicUrl(filePath);
-        companyLogoUrl = publicUrlData.publicUrl;
-      }
-
-      // 4. Atualizar informações adicionais na tabela 'profiles'
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          first_name: firstName,
-          last_name: lastName,
-          whatsapp_contact: whatsappContact,
-          nif: nif || null,
-          date_of_birth: dob || null,
-          company_name: companyName,
-          address: address || null,
-          profile_image_url: profileImageUrl, // Changed to profile_image_url
-          company_logo_url: companyLogoUrl, // Adiciona a URL do logotipo da empresa
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      if (profileError) {
-        console.error("Error updating profile data:", profileError);
-        setError(`Conta criada, mas houve um erro ao salvar suas informações adicionais: ${profileError.message}`);
-        setLoading(false);
-        return;
-      }
-      setMessage('Conta criada com sucesso e informações salvas! Verifique seu e-mail para confirmar sua conta. Você será redirecionado para a página de login.')
-      setTimeout(() => {
-        router.push('/login')
-      }, 3000)
-    } else {
-      setError('Ocorreu um erro inesperado ao criar a conta. Tente novamente.')
-    }
-    setLoading(false)
-  }
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-xl space-y-6">
@@ -154,7 +17,7 @@ export default function SignUpPage() {
           <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Criar Conta</h2>{" "}
           {/* Adjusted text size */}
         </div>
-        <form className="mt-6 space-y-5" onSubmit={handleSignUp}>
+        <form className="mt-6 space-y-5">
           {" "}
           {/* Adjusted space-y */}
           {/* Seção de Informações Pessoais */}
@@ -170,13 +33,8 @@ export default function SignUpPage() {
                 <Label htmlFor="profile-picture">Foto de Perfil</Label>
                 <div className="relative mt-1">
                   <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input
-                    id="profile-picture"
-                    name="profile-picture"
-                    type="file"
-                    className="pl-10 text-sm"
-                    onChange={(e) => setProfilePictureFile(e.target.files ? e.target.files[0] : null)}
-                  />
+                  <Input id="profile-picture" name="profile-picture" type="file" className="pl-10 text-sm" />{" "}
+                  {/* Added text-sm */}
                 </div>
               </div>
               {/* Primeiro Nome */}
@@ -271,13 +129,8 @@ export default function SignUpPage() {
                 <Label htmlFor="company-logo">Logotipo da Empresa</Label>
                 <div className="relative mt-1">
                   <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input
-                    id="company-logo"
-                    name="company-logo"
-                    type="file"
-                    className="pl-10 text-sm"
-                    onChange={(e) => setCompanyLogoFile(e.target.files ? e.target.files[0] : null)}
-                  />
+                  <Input id="company-logo" name="company-logo" type="file" className="pl-10 text-sm" />{" "}
+                  {/* Added text-sm */}
                 </div>
               </div>
             </div>
@@ -341,23 +194,12 @@ export default function SignUpPage() {
           <div>
             <Button
               type="submit"
-              disabled={loading}
               className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
-              {loading ? 'A Criar Conta...' : 'Criar Conta'}
+              Criar Conta
             </Button>
           </div>
         </form>
-        {error && (
-          <Alert variant="destructive" className="mt-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {message && (
-          <Alert className="mt-4">
-            <AlertDescription>{message}</AlertDescription>
-          </Alert>
-        )}
         {/* Link para Login */}
         <div className="text-center text-sm text-gray-600">
           Já tem conta?{" "}

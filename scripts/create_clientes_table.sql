@@ -1,12 +1,24 @@
 CREATE TABLE IF NOT EXISTS clientes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  nome TEXT NOT NULL,
-  contacto TEXT,
-  nif TEXT,
-  foto TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMPTZ DEFAULT now(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  address TEXT,
+  nif TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_clientes_nome ON clientes (nome);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_clientes_nif ON clientes (nif) WHERE nif IS NOT NULL;
+ALTER TABLE clientes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own clients." ON clientes
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own clients." ON clientes
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own clients." ON clientes
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own clients." ON clientes
+  FOR DELETE USING (auth.uid() = user_id);

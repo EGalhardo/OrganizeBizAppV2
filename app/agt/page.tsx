@@ -1,75 +1,157 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { ExternalLink, BookOpen, FileText, Info } from 'lucide-react'
+"use client"
 
-export default function AgtPage() {
-  const agtServices = [
-    {
-      title: "Portal do Contribuinte",
-      description: "Acesse seus dados fiscais, emita guias e consulte sua situação tributária.",
-      link: "https://portaldocontribuinte.minfin.gov.ao/",
-      icon: FileText,
-    },
-    {
-      title: "Legislação Tributária",
-      description: "Consulte a legislação atualizada sobre impostos e taxas em Angola.",
-      link: "https://www.agt.minfin.gov.ao/PortalAGT/#!/legislacao",
-      icon: BookOpen,
-    },
-    {
-      title: "Serviços Online",
-      description: "Realize diversos serviços fiscais sem sair de casa, de forma rápida e segura.",
-      link: "https://www.agt.minfin.gov.ao/PortalAGT/#!/servicos-online",
-      icon: ExternalLink,
-    },
-    {
-      title: "Perguntas Frequentes (FAQ)",
-      description: "Encontre respostas para as dúvidas mais comuns sobre os serviços da AGT.",
-      link: "https://www.agt.minfin.gov.ao/PortalAGT/#!/perguntas-frequentes",
-      icon: Info,
-    },
-  ]
+import { TopHeader } from "@/components/top-header"
+import { Sidebar } from "@/components/sidebar"
+import { BottomNav } from "@/components/bottom-nav"
+import { Card, CardContent } from "@/components/ui/card"
+import { FileText, HelpCircle, ExternalLink, Search, Shield, Users, Award } from "lucide-react"
+import Link from "next/link"
 
+export default function AGTPage() {
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Administração Geral Tributária (AGT)</CardTitle>
-              <CardDescription>
-                Acesse os principais serviços e informações da AGT para gerenciar suas obrigações fiscais.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {agtServices.map((service, index) => {
-                const Icon = service.icon
-                return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-blue-100 text-blue-600">
-                        <Icon className="h-6 w-6" />
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <TopHeader title="AGT" />
+
+      <div className="flex">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          <div className="space-y-6">
+            {/* Header Principal */}
+            <Card className="bg-gradient-to-r from-blue-600 to-blue-700 border-0 shadow-lg">
+              <CardContent className="p-6 sm:p-8 text-center">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
+                  Gestão Fiscal Simplificada para o seu Negócio
+                </h1>
+              </CardContent>
+            </Card>
+
+            {/* Grid de Serviços */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+              {/* Serviços Fiscais */}
+              <Link href="/servicos-fiscais">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <FileText className="w-6 h-6" />
                       </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{service.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {service.description}
-                    </CardContent>
-                    <div className="p-4 border-t">
-                      <Button asChild className="w-full">
-                        <a href={service.link} target="_blank" rel="noopener noreferrer">
-                          Acessar <ExternalLink className="h-4 w-4 ml-2" />
-                        </a>
-                      </Button>
                     </div>
-                  </Card>
-                )
-              })}
-            </CardContent>
-          </Card>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Fiscais</h3>
+                    <p className="text-sm opacity-90">Gerais</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Serviços Aduaneiros */}
+              <Link href="/servicos-aduaneiros">
+                {" "}
+                {/* Updated href here */}
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <HelpCircle className="w-6 h-6" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Aduaneiros</h3>
+                    <p className="text-sm opacity-90">Importação/Exportação</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Serviços Electrónicos */}
+              <Link href="/servicos-electronicos">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <ExternalLink className="w-6 h-6" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Electrónicos</h3>
+                    <p className="text-sm opacity-90">Online</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Contribuinte Singular */}
+              <Link href="/contribuinte-singular">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <Search className="w-6 h-6" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Contribuinte Singular</h3>
+                    <p className="text-sm opacity-90">Pessoa Física</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Contribuinte Colectivo */}
+              <Link href="/contribuinte-colectivo">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <Users className="w-6 h-6" /> {/* Using Users icon for collective */}
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Contribuinte Colectivo</h3>
+                    <p className="text-sm opacity-90">Pessoa Jurídica</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Tributação Especial */}
+              <Link href="/tributacao-especial">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <Award className="w-6 h-6" /> {/* Using Award icon for special taxation */}
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Tributação Especial</h3>
+                    <p className="text-sm opacity-90">Regimes Específicos</p>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+
+            {/* Seção de Segurança e Conformidade */}
+            <Card className="bg-gradient-to-r from-blue-600 to-blue-700 border-0 shadow-lg">
+              <CardContent className="p-6 sm:p-8">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  <div className="flex-shrink-0">
+                    <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                      <Shield className="w-6 h-6 text-white" />
+                    </div>
+                  </div>
+                  <div className="text-white">
+                    <h3 className="text-lg sm:text-xl font-bold mb-2">Segurança e Conformidade</h3>
+                    <p className="text-sm sm:text-base opacity-90 leading-relaxed">
+                      Todos os dados são tratados com segurança, incentivando a conformidade fiscal para fortalecer o
+                      crescimento dos empreendedores angolanos.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="" />
       </div>
     </div>
   )

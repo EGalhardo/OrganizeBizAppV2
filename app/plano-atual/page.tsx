@@ -1,153 +1,173 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+"use client"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, XCircle, Crown, DollarSign, Calendar, Users } from 'lucide-react'
-import { Progress } from "@/components/ui/progress"
-import { PlanRenewalDialog } from "@/components/dialogs/plan-renewal-dialog"
-import { useState } from "react"
+import { Badge } from "@/components/ui/badge"
+import { CreditCard, Check, Calendar, DollarSign, Download, Shield, Headphones, Ban } from "lucide-react"
+import { TopHeader } from "@/components/top-header"
+import { BottomNav } from "@/components/bottom-nav"
+import { Sidebar } from "@/components/sidebar"
 import Link from "next/link"
+import { useEffect } from "react" // Ensure useEffect is imported
 
 export default function PlanoAtualPage() {
-  const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false)
-
-  const currentPlan = {
-    name: "Plano Premium",
-    price: 10000, // Kz
-    billingCycle: "Mensal",
-    nextBillingDate: "2023-11-15",
-    features: [
-      "Gestão de Caixa Ilimitada",
-      "Gestão de Estoque Avançada",
-      "Gestão de Clientes e Fornecedores",
-      "Relatórios e Análises Completas",
-      "Suporte Prioritário",
-      "5 Usuários Adicionais",
-      "Acesso a Guias e Modelos Premium",
-    ],
-    usage: {
-      users: { current: 3, limit: 5 },
-      storage: { current: 1.5, limit: 10, unit: "GB" },
-      reports: { current: 25, limit: 50, unit: "relatórios" },
-    },
-  }
-
-  const renewalOptions = [
-    { id: "premium_monthly", name: "Plano Premium", price: 10000, duration: "mês" },
-    { id: "premium_quarterly", name: "Plano Premium (Trimestral)", price: 27000, duration: "3 meses" }, // 10% off
-    { id: "premium_annual", name: "Plano Premium (Anual)", price: 108000, duration: "ano" }, // 10% off
-    { id: "enterprise", name: "Plano Enterprise", price: 25000, duration: "mês" }, // Exemplo de upgrade
-  ]
-
-  const handleOpenRenewalDialog = () => setIsRenewalDialogOpen(true)
-  const handleCloseRenewalDialog = () => setIsRenewalDialogOpen(false)
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Seu Plano Atual</CardTitle>
-              <CardDescription>
-                Visualize os detalhes do seu plano de assinatura e gerencie sua renovação.
-              </CardDescription>
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <TopHeader title="Plano Atual" />
+
+      <div className="flex">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          {/* Plan Details */}
+          <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl">Detalhes do Plano</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <CardContent className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
-                    <Crown className="h-5 w-5 text-yellow-500" />
-                    Detalhes do Plano
-                  </h3>
-                  <p className="text-2xl font-bold text-blue-600 mb-2">{currentPlan.name}</p>
-                  <p className="text-lg text-muted-foreground mb-1">
-                    Preço: Kz {currentPlan.price.toFixed(2)} / {currentPlan.billingCycle}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Próxima Cobrança: {currentPlan.nextBillingDate}
-                  </p>
-                  <Button onClick={handleOpenRenewalDialog} className="mt-4">
-                    Renovar / Mudar Plano
-                  </Button>
+                  <h3 className="text-xl sm:text-2xl font-bold">Plano Profissional</h3>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                    Recursos Inclusos
-                  </h3>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    {currentPlan.features.map((feature, index) => (
-                      <li key={index} className="flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <Badge className="bg-blue-600 hover:bg-blue-700 text-white w-fit">Ativo</Badge>
               </div>
 
-              <div className="grid gap-4">
-                <h3 className="text-lg font-semibold mt-4 flex items-center gap-2">
-                  <Users className="h-5 w-5 text-purple-500" />
-                  Uso do Plano
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Card className="p-4">
-                    <CardTitle className="text-md mb-2">Usuários</CardTitle>
-                    <Progress value={(currentPlan.usage.users.current / currentPlan.usage.users.limit) * 100} className="h-2 mb-2" />
-                    <CardDescription className="text-sm">
-                      {currentPlan.usage.users.current} de {currentPlan.usage.users.limit} usuários
-                    </CardDescription>
-                  </Card>
-                  <Card className="p-4">
-                    <CardTitle className="text-md mb-2">Armazenamento</CardTitle>
-                    <Progress value={(currentPlan.usage.storage.current / currentPlan.usage.storage.limit) * 100} className="h-2 mb-2" />
-                    <CardDescription className="text-sm">
-                      {currentPlan.usage.storage.current} {currentPlan.usage.storage.unit} de {currentPlan.usage.storage.limit} {currentPlan.usage.storage.unit}
-                    </CardDescription>
-                  </Card>
-                  <Card className="p-4">
-                    <CardTitle className="text-md mb-2">Relatórios Gerados</CardTitle>
-                    <Progress value={(currentPlan.usage.reports.current / currentPlan.usage.reports.limit) * 100} className="h-2 mb-2" />
-                    <CardDescription className="text-sm">
-                      {currentPlan.usage.reports.current} de {currentPlan.usage.reports.limit} {currentPlan.usage.reports.unit}
-                    </CardDescription>
-                  </Card>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="flex items-center gap-3 p-3 bg-[#2563eb] border border-[#2563eb] rounded-lg text-white">
+                  <Calendar className="w-5 h-5 text-white" />
+                  <div>
+                    <p className="text-sm text-white">Data de Início</p>
+                    <p className="font-medium">15/05/2025</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid gap-4 mt-4">
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <DollarSign className="h-5 w-5 text-green-500" />
-                  Gerenciar Assinatura
-                </h3>
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <Link href="/metodo-de-pagamento" className="flex-1">
-                    <Button variant="outline" className="w-full">
-                      Método de Pagamento
-                    </Button>
-                  </Link>
-                  <Link href="/historico-cobranca" className="flex-1">
-                    <Button variant="outline" className="w-full">
-                      Histórico de Cobrança
-                    </Button>
-                  </Link>
-                  <Link href="/cancelar-assinatura" className="flex-1">
-                    <Button variant="destructive" className="w-full">
-                      Cancelar Assinatura
-                    </Button>
-                  </Link>
+                <div className="flex items-center gap-3 p-3 bg-[#16a34a] border border-[#16a34a] rounded-lg text-white">
+                  <Calendar className="w-5 h-5 text-white" />
+                  <div>
+                    <p className="text-sm text-white">Próxima Renovação</p>
+                    <p className="font-medium">15/12/2025</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-3 bg-[#9333ea] border border-[#9333ea] rounded-lg sm:col-span-2 lg:col-span-1 text-white">
+                  <DollarSign className="w-5 h-5 text-white" />
+                  <div>
+                    <p className="text-sm text-white">Valor</p>
+                    <p className="font-medium">Kz 10,000/mês</p>
+                  </div>
                 </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Plan Benefits */}
+          <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl">Benefícios do Plano</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Check className="w-5 h-5 text-green-600" />
+                  <span className="text-sm sm:text-base">Acesso ilimitado a todo o conteúdo</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Download className="w-5 h-5 text-green-600" />
+                  <span className="text-sm sm:text-base">Downloads para uso offline</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Ban className="w-5 h-5 text-green-600" />
+                  <span className="text-sm sm:text-base">Sem anúncios</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Headphones className="w-5 h-5 text-green-600" />
+                  <span className="text-sm sm:text-base">Suporte prioritário</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Payment Method */}
+          <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl">Método de Pagamento</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <CreditCard className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <span className="text-sm sm:text-base font-medium">Cartão de Crédito</span>
+                </div>
+                <Link href="/metodo-de-pagamento">
+                  {" "}
+                  {/* Updated Link href */}
+                  <Button
+                    variant="outline"
+                    className="border-blue-600 text-blue-600 hover:bg-blue-50 w-fit bg-transparent"
+                  >
+                    Alterar Método de Pagamento
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Subscription Actions */}
+          <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl">Ações da Assinatura</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Link href="/renovar-assinatura" className="flex-1">
+                  <Button className="bg-blue-600 hover:bg-blue-700 w-full">Renovar Assinatura</Button>
+                </Link>
+                <Link href="/cancelar-assinatura" className="flex-1">
+                  <Button variant="destructive" className="bg-red-600 hover:bg-red-700 w-full">
+                    Cancelar Assinatura
+                  </Button>
+                </Link>
+                <Link href="/historico-cobranca" className="flex-1">
+                  <Button variant="outline" className="bg-[#16a34a] hover:bg-[#148a3e] text-white w-full">
+                    Histórico de Cobrança
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Informational Message */}
+          <Card className="hover:shadow-lg transition-shadow duration-200">
+            <CardContent className="pt-6">
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-3">
+                  <Shield className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm sm:text-base text-amber-800">
+                    Após o cancelamento, você terá acesso até o final do período pago. Sua assinatura não será renovada
+                    automaticamente.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          {/* Removido o componente PlanRenewalDialog */}
+          {/* <PlanRenewalDialog open={showRenewalDialog} onOpenChange={setShowRenewalDialog} /> */}
         </main>
       </div>
-      <PlanRenewalDialog
-        open={isRenewalDialogOpen}
-        onOpenChange={setIsRenewalDialogOpen}
-        currentPlan={currentPlan.name}
-        renewalOptions={renewalOptions}
-      />
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="" />
+      </div>
     </div>
   )
 }

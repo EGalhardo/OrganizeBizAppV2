@@ -1,14 +1,25 @@
 CREATE TABLE IF NOT EXISTS metas (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    modulo TEXT NOT NULL,
-    tipo TEXT NOT NULL,
-    periodo TEXT NOT NULL,
-    titulo TEXT NOT NULL,
-    descricao TEXT,
-    valor_meta NUMERIC NOT NULL,
-    valor_atual NUMERIC DEFAULT 0,
-    data_inicio TIMESTAMP WITH TIME ZONE NOT NULL,
-    data_fim TIMESTAMP WITH TIME ZONE NOT NULL,
-    status TEXT NOT NULL DEFAULT 'Em Progresso',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  target_amount NUMERIC NOT NULL,
+  current_amount NUMERIC DEFAULT 0.00,
+  due_date DATE,
+  status TEXT DEFAULT 'pending' -- 'pending', 'achieved', 'failed'
 );
+
+ALTER TABLE metas ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own goals." ON metas
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own goals." ON metas
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own goals." ON metas
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own goals." ON metas
+  FOR DELETE USING (auth.uid() = user_id);

@@ -1,50 +1,28 @@
 "use client"
 
 import type React from "react"
-import { createClient } from '@/utils/supabase/client'
-import {
-  Alert,
-  AlertTitle,
-  AlertDescription
-} from "@/components/ui/alert"
+
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from "lucide-react"
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword)
   }
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null) // Clear previous errors
-
-    const email = (e.currentTarget.elements.namedItem('email') as HTMLInputElement).value
-    const password = (e.currentTarget.elements.namedItem('password') as HTMLInputElement).value
-
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-
-    if (error) {
-      setError("Os dados inseridos estão incorretos. Por favor, tente novamente.")
-    } else {
-      router.push("/inicio")
-    }
-    setLoading(false)
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault() // Prevent default form submission
+    // Here you would typically handle authentication logic
+    // For now, we just navigate
+    router.push("/inicio") // Navigate to the /inicio page
   }
 
   return (
@@ -105,12 +83,6 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-          {error && (
-            <Alert variant="destructive" className="mt-4">
-              <AlertTitle>Erro de Login</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
           <div className="flex items-center justify-end">
             <div className="text-xs">
               {" "}
@@ -123,10 +95,9 @@ export default function LoginPage() {
           <div>
             <Button
               type="submit"
-              disabled={loading}
               className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             >
-              {loading ? 'A Entrar...' : 'Login'}
+              Login
             </Button>
           </div>
         </form>

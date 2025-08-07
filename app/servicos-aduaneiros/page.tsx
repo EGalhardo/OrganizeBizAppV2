@@ -1,73 +1,99 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Package, Truck, Ship, Plane, FileText, Info } from 'lucide-react'
+import { Sidebar } from "@/components/sidebar"
+import { TopHeader } from "@/components/top-header"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Plane, Package, Scale, ShieldCheck, Mail, Truck, Building, UserCog, ScrollText } from "lucide-react"
+import Link from "next/link"
 
 export default function ServicosAduaneirosPage() {
-  const customsServices = [
+  const serviceItems = [
     {
-      title: "Desembaraço Aduaneiro",
-      description: "Processamento rápido e eficiente de importações e exportações.",
+      title: "Informação para Viajantes",
+      description: "Orientações e regulamentos para viajantes.",
+      icon: Plane,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//viajantes",
+    },
+    {
+      title: "Informação Sobre Importação e Exportação",
+      description: "Detalhes sobre processos de importação e exportação.",
       icon: Package,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//importacao-e-exportacao",
     },
     {
-      title: "Classificação Pautal",
-      description: "Determinação correta do código pautal para seus produtos.",
-      icon: FileText,
+      title: "Pauta Aduaneira",
+      description: "Consulta da pauta aduaneira e tarifas.",
+      icon: Scale,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//pauta-aduaneira",
     },
     {
-      title: "Regimes Aduaneiros Especiais",
-      description: "Orientação sobre regimes como entreposto aduaneiro, admissão temporária, etc.",
-      icon: Info,
+      title: "Operador Económico Autorizado",
+      description: "Informações sobre o estatuto de OEA.",
+      icon: ShieldCheck,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//operador-economico-autorizado",
     },
     {
-      title: "Logística Internacional",
-      description: "Coordenação de transporte marítimo, aéreo e terrestre.",
+      title: "Correios e Encomendas Postais",
+      description: "Regulamentos para envios postais.",
+      icon: Mail,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//correios-e-encomendas-postais",
+    },
+    {
+      title: "Trânsito de Mercadorias",
+      description: "Normas para o trânsito de mercadorias.",
       icon: Truck,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//transito-de-mercadorias",
     },
     {
-      title: "Consultoria Aduaneira",
-      description: "Esclarecimento de dúvidas e otimização de processos aduaneiros.",
-      icon: Ship,
+      title: "Informações Sobre Delegações e Postos Aduaneiros",
+      description: "Localização e contactos de delegações.",
+      icon: Building,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//delegacoes-e-postos-aduaneiros",
+    },
+    {
+      title: "Informações Sobre Despachantes e Caixeiros",
+      description: "Lista e contactos de profissionais.",
+      icon: UserCog,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//despachantes-e-caixeiros",
+    },
+    {
+      title: "Coletânea dos Pareceres de Classificação Pautal",
+      description: "Documentos e pareceres oficiais.",
+      icon: ScrollText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-aduaneiros//colectanea-dos-pareceres-de-classificacao-pautal",
     },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Serviços Aduaneiros</CardTitle>
-              <CardDescription>
-                Oferecemos soluções completas para suas operações de comércio internacional.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {customsServices.map((service, index) => {
-                const Icon = service.icon
+    <div className="flex flex-col min-h-screen w-full">
+      <TopHeader title="Serviços Aduaneiros" showBackButton={true} />
+      <div className="flex flex-1">
+        <Sidebar activeTab="" />
+        <main className="flex-1 p-4 md:p-6 bg-white dark:bg-white">
+          {" "}
+          {/* Fundo da tela alterado para branco */}
+          <div className="max-w-6xl mx-auto bg-white dark:bg-gray-900 rounded-lg shadow-md p-6">
+            <h1 className="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-50">Serviços Aduaneiros</h1>
+            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+              Explore os diversos serviços e informações disponibilizados pela Alfândega.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {serviceItems.map((item, index) => {
+                const Icon = item.icon
                 return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-orange-100 text-orange-600">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{service.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {service.description}
-                    </CardContent>
-                    <div className="p-4 border-t">
-                      <Button className="w-full">
-                        Saiba Mais
-                      </Button>
-                    </div>
-                  </Card>
+                  <Link href={item.href} key={index} className="block" target="_blank" rel="noopener noreferrer">
+                    <Card className="h-full flex flex-col justify-between bg-[#2e70f0] hover:shadow-lg transition-shadow duration-200 ease-in-out cursor-pointer">
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-lg font-medium text-white">{item.title}</CardTitle>
+                        <Icon className="h-6 w-6 text-white" />
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-sm text-white">{item.description}</p>
+                      </CardContent>
+                    </Card>
+                  </Link>
                 )
               })}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </main>
       </div>
     </div>

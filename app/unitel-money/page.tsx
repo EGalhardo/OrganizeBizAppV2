@@ -1,141 +1,124 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+"use client"
+
+import { useRouter } from "next/navigation"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Check, Shield } from "lucide-react"
+import { TopHeader } from "@/components/top-header"
+import { BottomNav } from "@/components/bottom-nav"
+import { Sidebar } from "@/components/sidebar"
 import Image from "next/image"
-import { CheckCircle, XCircle, Info } from 'lucide-react'
 import { useState } from "react"
 
 export default function UnitelMoneyPage() {
-  const [phoneNumber, setPhoneNumber] = useState("")
-  const [amount, setAmount] = useState("")
-  const [transactionResult, setTransactionResult] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
+  const [paymentAmount] = useState("10.000,00 Kz")
 
-  const handleSendMoney = async () => {
-    setLoading(true)
-    setError(null)
-    setTransactionResult(null)
-
-    // Simulação de uma chamada de API para Unitel Money
-    await new Promise(resolve => setTimeout(resolve, 2000))
-
-    if (phoneNumber.startsWith("93") && parseFloat(amount) > 0) {
-      setTransactionResult({
-        status: "success",
-        message: `Transferência de Kz ${parseFloat(amount).toFixed(2)} para ${phoneNumber} realizada com sucesso!`,
-        transactionId: "UM" + Date.now(),
-      })
-    } else {
-      setError("Número de telefone ou valor inválido. Certifique-se de que o número começa com '93' e o valor é positivo.")
-    }
-    setLoading(false)
+  const handleConfirmPayment = () => {
+    console.log("Pagamento com Unitel Money confirmado!")
+    // In a real application, you might redirect to a success page or trigger a payment process
+    // router.push("/pagamento-confirmado");
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-4">
-                <Image src="/images/unitel-money-header.jpg" alt="Unitel Money Logo" width={120} height={40} className="object-contain" />
-                <CardTitle>Pagamentos via Unitel Money</CardTitle>
+    <div className="min-h-screen bg-white flex flex-col">
+      <TopHeader title="Unitel Money" showBackButton={true} />
+
+      <div className="flex flex-1">
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8 max-w-7xl mx-auto w-full">
+          <div className="max-w-md mx-auto space-y-6 w-full">
+            <div className="text-center space-y-3">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 flex items-center justify-center gap-2">
+                <Image
+                  src="/images/unitel-money-header.jpg"
+                  alt="Unitel Money Logo"
+                  width={40}
+                  height={40}
+                  className="object-contain"
+                />
+                Unitel Money
+              </h1>
+              <p className="text-lg text-gray-700">Pague com Unitel Money de forma rápida e segura.</p>
+            </div>
+
+            <div className="relative">
+              <div className="bg-white border border-[#D1D5DB] rounded-2xl p-8 text-gray-700 shadow-2xl transform hover:scale-105 transition-transform duration-300 flex flex-col items-center justify-center text-center">
+                <div className="text-xl md:text-2xl font-bold mb-2">Valor: {paymentAmount}</div>
+                <div className="relative w-full max-w-[200px] h-[200px] mx-auto mb-4">
+                  <Image
+                    src="/images/QR_code.png" // Using the new QR code image
+                    alt="QR Code Unitel Money"
+                    width={200}
+                    height={200}
+                    layout="responsive"
+                    objectFit="contain"
+                    className="rounded-lg"
+                  />
+                </div>
+                <p className="text-lg opacity-90 text-center">
+                  Escaneie o QR Code no seu aplicativo Unitel Money para pagar.
+                </p>
               </div>
-              <CardDescription>
-                Realize pagamentos e transferências de forma rápida e segura usando Unitel Money.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="phoneNumber" className="text-right">
-                    Número Unitel Money
-                  </Label>
-                  <Input
-                    id="phoneNumber"
-                    type="tel"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="col-span-3"
-                    placeholder="Ex: 93xxxxxxx"
-                  />
+            </div>
+
+            <Card className="shadow-xl border border-[#D1D5DB]">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-2 text-xl">
+                  <Check className="w-6 h-6 text-green-600" />
+                  Instruções de Pagamento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="space-y-3 text-gray-700">
+                  <p className="flex items-center gap-2">
+                    <Check className="w-5 h-5 text-green-500" />
+                    1. Abra o aplicativo Unitel Money no seu celular.
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Check className="w-5 h-5 text-green-500" />
+                    2. Selecione a opção de pagamento por referência ou QR Code.
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Check className="w-5 h-5 text-green-500" />
+                    3. Insira o código de referência que será gerado ou escaneie o QR Code.
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Check className="w-5 h-5 text-green-500" />
+                    4. Confirme o valor e finalize a transação.
+                  </p>
                 </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="amount" className="text-right">
-                    Valor (Kz)
-                  </Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="col-span-3"
-                    placeholder="0.00"
-                  />
+
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-5">
+                  <div className="flex items-center gap-2 text-green-800">
+                    <Shield className="w-5 h-5" />
+                    <span className="text-sm font-medium">Sua transação é segura e criptografada.</span>
+                  </div>
                 </div>
-                <Button onClick={handleSendMoney} disabled={loading || !phoneNumber || !amount}>
-                  {loading ? "Processando..." : "Enviar Dinheiro"}
-                  {loading ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Send className="ml-2 h-4 w-4" />}
+
+                <Button
+                  className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 mt-8"
+                  onClick={handleConfirmPayment}
+                >
+                  <Check className="w-5 h-5 mr-2" />
+                  Confirmar Pagamento
                 </Button>
-              </div>
+              </CardContent>
+            </Card>
 
-              {error && (
-                <div className="mt-4 flex items-center gap-2 text-red-500">
-                  <XCircle className="h-5 w-5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {transactionResult && (
-                <Card className="mt-6 border-2 border-blue-200 dark:border-blue-800">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-lg font-medium">Resultado da Transação</CardTitle>
-                    {transactionResult.status === "success" ? (
-                      <CheckCircle className="h-6 w-6 text-green-500" />
-                    ) : (
-                      <XCircle className="h-6 w-6 text-red-500" />
-                    )}
-                  </CardHeader>
-                  <CardContent>
-                    <p className={`text-lg font-semibold ${transactionResult.status === "success" ? "text-green-600" : "text-red-600"}`}>
-                      {transactionResult.message}
-                    </p>
-                    {transactionResult.transactionId && (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        ID da Transação: {transactionResult.transactionId}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle>Informações Importantes</CardTitle>
-                  <CardDescription>
-                    Orientações sobre o uso do Unitel Money.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  <p className="flex items-start gap-2 mb-2">
-                    <Info className="h-4 w-4 shrink-0 mt-1" />
-                    <span>Certifique-se de que o número de telefone do destinatário está correto para evitar perdas.</span>
-                  </p>
-                  <p className="flex items-start gap-2 mb-2">
-                    <Info className="h-4 w-4 shrink-0 mt-1" />
-                    <span>As transações são geralmente instantâneas, mas podem levar alguns minutos para serem processadas.</span>
-                  </p>
-                  <p className="flex items-start gap-2">
-                    <Info className="h-4 w-4 shrink-0 mt-1" />
-                    <span>Mantenha seu saldo Unitel Money suficiente para a transação e taxas aplicáveis.</span>
-                  </p>
-                </CardContent>
-              </Card>
-            </CardContent>
-          </Card>
+            <div className="text-center text-sm text-gray-500 space-y-1">
+              <p>Pagamento processado via Unitel Money.</p>
+              <p>Transação 100% segura e criptografada.</p>
+            </div>
+          </div>
         </main>
+      </div>
+
+      <div className="lg:hidden">
+        <BottomNav activeTab="configuracao" />
       </div>
     </div>
   )

@@ -1,303 +1,352 @@
+"use client"
+
+import { useState, useEffect } from "react" // Ensure useEffect is imported
+import { useRouter } from "next/navigation"
+import Image from "next/image"
+import { TopHeader } from "@/components/top-header"
+import { BottomNav } from "@/components/bottom-nav"
+import { Sidebar } from "@/components/sidebar"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Label } from "@/components/ui/label"
-import { Crown, CreditCard, Building2, Check, DollarSign, Shield, Sparkles } from 'lucide-react'
-import { cn } from "@/lib/utils"
-import { useState } from "react"
-import { PlanRenewalDialog } from "@/components/dialogs/plan-renewal-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import {
+  Check,
+  Calendar,
+  CreditCard,
+  Star,
+  Crown,
+  Zap,
+  Shield,
+  Clock,
+  Headphones,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react"
 
 export default function RenovarAssinaturaPage() {
-  const [selectedPlan, setSelectedPlan] = useState("quarterly")
-  const [isRenewalDialogOpen, setIsRenewalDialogOpen] = useState(false)
+  const router = useRouter()
+  const [selectedPlan, setSelectedPlan] = useState("basico")
+  const [paymentMethod, setPaymentMethod] = useState("multicaixa")
 
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
+
+  // Current plan info
+  const currentPlan = {
+    name: "Básico",
+    expiryDate: "20/07/2025",
+    features: ["Orçamentos", "Relatórios", "Tarefas Básicas"],
+    price: "Kz 5.000",
+  }
+
+  // Available plans for renewal
   const plans = [
     {
-      id: "monthly",
-      name: "Mensal",
-      price: "Kz 10,000",
+      id: "basico",
+      name: "Básico",
+      price: "Kz 5.000",
       period: "/mês",
-      total: "Kz 10,000",
-      discount: null,
+      description: "Ideal para começar",
+      icon: <Star className="h-5 w-5" />,
+      color: "bg-green-500",
+      borderColor: "border-green-500",
+      features: ["Até 50 transações/mês", "1 usuário", "Relatórios básicos", "Suporte por email"],
       popular: false,
     },
     {
-      id: "quarterly",
-      name: "Trimestral",
-      price: "Kz 8,500",
+      id: "profissional",
+      name: "Profissional",
+      price: "Kz 10.000",
       period: "/mês",
-      total: "Kz 25,500",
-      discount: "15% OFF",
+      description: "Para pequenas empresas",
+      icon: <Crown className="h-5 w-5" />,
+      color: "bg-blue-500",
+      borderColor: "border-blue-500",
+      features: [
+        "Transações ilimitadas",
+        "Até 5 usuários",
+        "Relatórios avançados",
+        "Integração bancária",
+        "Suporte prioritário",
+      ],
       popular: true,
     },
     {
-      id: "annual",
-      name: "Anual",
-      price: "Kz 7,000",
+      id: "premium",
+      name: "Empresarial",
+      price: "Kz 20.000",
       period: "/mês",
-      total: "Kz 84,000",
-      discount: "30% OFF",
+      description: "Para grandes empresas",
+      icon: <Zap className="h-5 w-5" />,
+      color: "bg-purple-500",
+      borderColor: "border-purple-500",
+      features: ["Tudo do Profissional", "Usuários ilimitados", "IA personalizada", "API completa", "Suporte 24/7"],
       popular: false,
     },
   ]
 
   const paymentMethods = [
-    {
-      id: "credit-card",
-      name: "Cartão de Crédito",
-      icon: CreditCard,
-      description: "Visa, Mastercard, American Express",
-    },
-    {
-      id: "bank-transfer",
-      name: "Transferência Bancária",
-      icon: Building2,
-      description: "Pagamento via transferência",
-    },
-  ]
-
-  const benefits = [
-    "Acesso ilimitado a todo o conteúdo",
-    "Downloads para uso offline",
-    "Experiência sem anúncios",
-    "Suporte prioritário 24/7",
-    "Relatórios avançados",
-    "Backup automático",
+    { id: "multicaixa", name: "Multicaixa Express", icon: "/images/multicaixa-express-logo.png" },
+    { id: "unitel", name: "Unitel Money", icon: "/images/unitel-money-logo.jpg" },
+    { id: "debito-direto", name: "Debito Direto", icon: "/images/multicaixa-logo.png" },
+    { id: "pagamento-referencia", name: "Pagamento por Referencia", icon: "/images/multicaixa-logo.png" },
   ]
 
   const selectedPlanData = plans.find((plan) => plan.id === selectedPlan)
+  const selectedPaymentData = paymentMethods.find((method) => method.id === paymentMethod)
 
-  const handleOpenRenewalDialog = () => setIsRenewalDialogOpen(true)
-  const handleCloseRenewalDialog = () => setIsRenewalDialogOpen(false)
+  const handleRenewNow = () => {
+    console.log("Renovating subscription:", { selectedPlan, paymentMethod })
+    router.push("/pagamento")
+  }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card className="max-w-6xl mx-auto">
-            <CardHeader className="text-center space-y-4">
-              <div className="mx-auto w-20 h-20 bg-gradient-to-br from-yellow-400 via-orange-500 to-red-500 rounded-full flex items-center justify-center shadow-lg">
-                <Crown className="w-10 h-10 text-white" />
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <TopHeader title="Renovar Assinatura" showBackButton={true} />
+
+      <div className="flex">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          {/* Current Plan Info */}
+          <Card className="mb-6 border-l-4 border-l-orange-500 bg-gradient-to-r from-orange-50 to-white">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-orange-100 rounded-full">
+                    <Shield className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg text-orange-800">Plano Atual</CardTitle>
+                    <CardDescription className="text-orange-600">
+                      {currentPlan.name} - Expira em {currentPlan.expiryDate}
+                    </CardDescription>
+                  </div>
+                </div>
+                <Badge variant="outline" className="border-orange-500 text-orange-700 bg-orange-50">
+                  <Clock className="h-3 w-3 mr-1" />
+                  Ativo
+                </Badge>
               </div>
-              <CardTitle className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-                Renovação Premium
-              </CardTitle>
-              <CardDescription className="text-gray-600 text-lg max-w-md mx-auto">
-                Continue aproveitando todos os benefícios exclusivos
-              </CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 xl:grid-cols-12 gap-8 md:gap-12">
-              {/* Left Section - Plans & Payment */}
-              <div className="xl:col-span-8 space-y-8">
-                {/* Plan Selection */}
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Sparkles className="w-5 h-5 text-blue-600" />
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-gray-900">Escolha seu plano</h3>
+            <CardContent>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium text-gray-700 mb-2">Recursos incluídos:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {currentPlan.features.map((feature, index) => (
+                      <Badge key={index} variant="secondary" className="bg-orange-100 text-orange-800">
+                        {feature}
+                      </Badge>
+                    ))}
                   </div>
-
-                  <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
-                    <div className="grid gap-4 md:gap-6">
-                      {plans.map((plan) => (
-                        <div key={plan.id} className="relative group">
-                          <Label
-                            htmlFor={plan.id}
-                            className={cn(
-                              "flex flex-col sm:flex-row sm:items-center sm:justify-between p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all duration-300",
-                              "shadow-sm hover:shadow-xl group-hover:scale-[1.02]",
-                              selectedPlan === plan.id
-                                ? "border-blue-500 bg-gradient-to-r from-blue-50 to-indigo-50 shadow-xl ring-2 ring-blue-200"
-                                : "border-gray-200 hover:border-blue-300 bg-white",
-                            )}
-                          >
-                            <div className="flex items-start gap-4 mb-4 sm:mb-0">
-                              <RadioGroupItem value={plan.id} id={plan.id} className="w-6 h-6 mt-1 border-2" />
-                              <div className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-3">
-                                  <span className="text-xl md:text-2xl font-bold text-gray-900">{plan.name}</span>
-                                  {plan.popular && (
-                                    <Badge className="bg-gradient-to-r from-blue-500 to-purple-500 text-white px-3 py-1 text-sm font-semibold rounded-full shadow-md">
-                                      🔥 Mais Popular
-                                    </Badge>
-                                  )}
-                                  {plan.discount && (
-                                    <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 text-sm font-semibold rounded-full shadow-md">
-                                      {plan.discount}
-                                    </Badge>
-                                  )}
-                                </div>
-                                <p className="text-gray-600 font-medium">Total: {plan.total}</p>
-                              </div>
-                            </div>
-
-                            <div className="text-right sm:text-left xl:text-right">
-                              <div className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                                {plan.price}
-                              </div>
-                              <div className="text-gray-500 font-medium text-lg">{plan.period}</div>
-                            </div>
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
-                  </RadioGroup>
                 </div>
-
-                {/* Payment Method */}
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                      <CreditCard className="w-5 h-5 text-green-600" />
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-gray-900">Método de pagamento</h3>
-                  </div>
-
-                  <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
-                    <div className="grid gap-4">
-                      {paymentMethods.map((method) => {
-                        const Icon = method.icon
-                        return (
-                          <Label
-                            key={method.id}
-                            htmlFor={method.id}
-                            className={cn(
-                              "flex items-center gap-6 p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all duration-300",
-                              "shadow-sm hover:shadow-xl hover:scale-[1.02]",
-                              paymentMethod === method.id
-                                ? "border-green-500 bg-gradient-to-r from-green-50 to-emerald-50 shadow-xl ring-2 ring-green-200"
-                                : "border-gray-200 hover:border-green-300 bg-white",
-                            )}
-                          >
-                            <RadioGroupItem value={method.id} id={method.id} className="w-6 h-6 border-2" />
-                            <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center">
-                              <Icon className="w-6 h-6 text-gray-600" />
-                            </div>
-                            <div className="flex-1">
-                              <div className="text-lg md:text-xl font-bold text-gray-900 mb-1">{method.name}</div>
-                              <div className="text-gray-600">{method.description}</div>
-                            </div>
-                          </Label>
-                        )
-                      })}
-                    </div>
-                  </RadioGroup>
+                <div className="flex items-center gap-2 text-sm text-orange-700">
+                  <AlertCircle className="h-4 w-4" />
+                  <span>Renove agora para continuar aproveitando todos os benefícios</span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              {/* Right Section - Summary & Benefits */}
-              <div className="xl:col-span-4 bg-gradient-to-b from-gray-50 to-gray-100 p-6 md:p-8 border-l-0 xl:border-l space-y-6">
-                {/* Order Summary */}
-                <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 shadow-lg">
-                  <CardContent className="p-6 md:p-8">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <DollarSign className="w-5 h-5 text-blue-600" />
+          {/* Plan Selection */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <RefreshCw className="h-5 w-5 text-blue-600" />
+                Escolha seu novo plano
+              </CardTitle>
+              <CardDescription>Selecione o plano que melhor atende às suas necessidades</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {plans.map((plan) => (
+                  <div
+                    key={plan.id}
+                    className={`relative p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 hover:shadow-md ${
+                      selectedPlan === plan.id
+                        ? `${plan.borderColor} bg-blue-50 shadow-md`
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                    onClick={() => setSelectedPlan(plan.id)}
+                  >
+                    {plan.popular && (
+                      <div className="absolute -top-2 left-1/2 transform -translate-x-1/2">
+                        <Badge className="bg-blue-500 text-white">Mais Popular</Badge>
                       </div>
-                      <h3 className="text-xl font-bold text-gray-900">Resumo da Compra</h3>
-                    </div>
+                    )}
 
-                    <div className="space-y-4 text-gray-700">
-                      <div className="flex justify-between items-center py-2 border-b border-blue-200">
-                        <span className="font-medium">Plano:</span>
-                        <span className="font-bold text-blue-700">{selectedPlanData?.name}</span>
+                    <div className="text-center">
+                      <div
+                        className={`w-10 h-10 mx-auto mb-3 rounded-full ${plan.color} flex items-center justify-center text-white`}
+                      >
+                        {plan.icon}
+                      </div>
+                      <h3 className="font-semibold text-lg mb-1">{plan.name}</h3>
+                      <p className="text-sm text-gray-600 mb-3">{plan.description}</p>
+                      <div className="mb-4">
+                        <span className="text-2xl font-bold text-gray-900">{plan.price}</span>
+                        <span className="text-gray-600">{plan.period}</span>
                       </div>
 
-                      <div className="flex justify-between items-center py-2 border-b border-blue-200">
-                        <span className="font-medium">Valor:</span>
-                        <span className="font-bold text-blue-700">{selectedPlanData?.total}</span>
-                      </div>
-
-                      <div className="flex justify-between items-center py-2 border-b border-blue-200">
-                        <span className="font-medium">Próxima cobrança:</span>
-                        <span className="font-bold text-blue-700">
-                          {selectedPlan === "monthly"
-                            ? "15/01/2026"
-                            : selectedPlan === "quarterly"
-                              ? "15/03/2026"
-                              : "15/12/2026"}
-                        </span>
-                      </div>
-
-                      {selectedPlanData?.discount && (
-                        <div className="flex justify-between items-center py-2 text-green-600">
-                          <span className="font-medium">Desconto:</span>
-                          <span className="font-bold">{selectedPlanData.discount}</span>
-                        </div>
-                      )}
-
-                      <div className="border-t-2 border-blue-300 pt-4 mt-6">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xl font-bold text-gray-900">Total:</span>
-                          <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                            {selectedPlanData?.total}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Benefits */}
-                <Card className="shadow-lg border-2 border-green-200 bg-gradient-to-br from-green-50 to-emerald-50">
-                  <CardContent className="p-6 md:p-8">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                        <Check className="w-5 h-5 text-green-600" />
-                      </div>
-                      <h3 className="text-xl font-bold text-gray-900">Benefícios Inclusos</h3>
-                    </div>
-
-                    <div className="space-y-3">
-                      {benefits.map((benefit, index) => (
-                        <div
-                          key={index}
-                          className="flex items-start gap-3 p-2 rounded-lg hover:bg-green-100 transition-colors"
-                        >
-                          <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <Check className="w-3 h-3 text-white" />
+                      <div className="space-y-2 text-left">
+                        {plan.features.slice(0, 3).map((feature, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-sm">
+                            <Check className="h-3 w-3 text-green-500 flex-shrink-0" />
+                            <span className="text-gray-700">{feature}</span>
                           </div>
-                          <span className="text-gray-700 font-medium leading-relaxed">{benefit}</span>
-                        </div>
-                      ))}
+                        ))}
+                        {plan.features.length > 3 && (
+                          <div className="text-xs text-gray-500 text-center pt-2">
+                            +{plan.features.length - 3} recursos adicionais
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
 
-                {/* Security Info */}
-                <div className="p-6 bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-200 rounded-2xl">
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                      <Shield className="w-6 h-6 text-amber-600" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-amber-800 mb-2">Pagamento 100% Seguro</h4>
-                      <p className="text-sm text-amber-700 leading-relaxed">
-                        Seus dados são protegidos com criptografia SSL de 256 bits e certificação PCI DSS.
-                      </p>
+                    {selectedPlan === plan.id && (
+                      <div className="absolute top-2 right-2">
+                        <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                          <Check className="h-3 w-3 text-white" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Payment Method */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-green-600" />
+                Método de Pagamento
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {paymentMethods.map((method) => (
+                  <div
+                    key={method.id}
+                    className={`p-3 border-2 rounded-lg cursor-pointer transition-all duration-200 hover:shadow-sm ${
+                      paymentMethod === method.id
+                        ? "border-green-500 bg-green-50"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                    onClick={() => setPaymentMethod(method.id)}
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* Conditionally render Image or span based on icon type */}
+                      {typeof method.icon === "string" && method.icon.startsWith("/") ? (
+                        <Image
+                          src={method.icon || "/placeholder.svg"}
+                          alt={method.name}
+                          width={40}
+                          height={40}
+                          className="object-contain"
+                        />
+                      ) : (
+                        <span className="text-2xl">{method.icon}</span>
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium">{method.name}</p>
+                      </div>
+                      {paymentMethod === method.id && <Check className="h-4 w-4 text-green-500" />}
                     </div>
                   </div>
+                ))}
+              </div>
+
+              <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Método selecionado:</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{selectedPaymentData?.name}</span>
+                    <Button variant="link" className="text-blue-600 p-0 h-auto text-sm">
+                      (Alterar)
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Order Summary */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-xl">Resumo do Pedido</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="font-medium">Plano {selectedPlanData?.name}</p>
+                    <p className="text-sm text-gray-600">Cobrança mensal</p>
+                  </div>
+                  <p className="font-semibold">{selectedPlanData?.price}/mês</p>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="space-y-4 pt-4">
-                  <Button
-                    onClick={handleOpenRenewalDialog}
-                    className="w-full bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 hover:from-blue-700 hover:via-purple-700 hover:to-indigo-700 text-white py-4 text-lg font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]"
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <Crown className="w-5 h-5" />
-                      <span>Renovar por {selectedPlanData?.total}</span>
-                    </div>
-                  </Button>
+                <Separator />
 
-                  <Button
-                    variant="outline"
-                    onClick={() => {}} // Implement actual cancel logic or navigate
-                    className="w-full py-4 text-lg font-semibold rounded-2xl border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-300"
-                  >
-                    Cancelar
+                <div className="flex justify-between items-center text-lg font-bold">
+                  <span>Total:</span>
+                  <span className="text-blue-600">{selectedPlanData?.price}/mês</span>
+                </div>
+
+                <div className="bg-blue-50 p-3 rounded-lg">
+                  <p className="text-sm text-blue-800">
+                    <Calendar className="h-4 w-4 inline mr-1" />
+                    Próxima cobrança: {new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString("pt-BR")}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Renew Button */}
+          <Card className="mb-6">
+            <CardContent className="pt-6">
+              <Button
+                onClick={handleRenewNow}
+                className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white py-3 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
+              >
+                <RefreshCw className="h-5 w-5 mr-2" />
+                Renovar Agora
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Support Section */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-4">
+                <div className="flex items-center justify-center gap-2 text-gray-600">
+                  <Headphones className="h-4 w-4" />
+                  <span className="text-sm">Dúvidas? Fale com o nosso suporte</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4 justify-center text-sm">
+                  <Button variant="link" className="text-blue-600 p-0 h-auto">
+                    Política de reembolso
+                  </Button>
+                  <span className="hidden sm:inline text-gray-400">|</span>
+                  <Button variant="link" className="text-blue-600 p-0 h-auto">
+                    Termos de uso
+                  </Button>
+                </div>
+
+                <div className="pt-4 border-t">
+                  <Button variant="outline" className="bg-transparent">
+                    <Headphones className="h-4 w-4 mr-2" />
+                    Contactar Suporte
                   </Button>
                 </div>
               </div>
@@ -305,12 +354,11 @@ export default function RenovarAssinaturaPage() {
           </Card>
         </main>
       </div>
-      <PlanRenewalDialog
-        open={isRenewalDialogOpen}
-        onOpenChange={setIsRenewalDialogOpen}
-        currentPlan={selectedPlanData?.name || "Plano Mensal"}
-        renewalOptions={plans.map(p => ({ id: p.id, name: p.name, price: parseFloat(p.price.replace('Kz ', '').replace(',', '')), duration: p.period.replace('/', '') }))}
-      />
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="" />
+      </div>
     </div>
   )
 }

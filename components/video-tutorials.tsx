@@ -1,25 +1,84 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Play, Clock, User, ChevronLeft, ChevronRight } from 'lucide-react'
-import { AspectRatio } from "@/components/ui/aspect-ratio"
-import Image from "next/image"
-import { PlayCircle } from 'lucide-react'
+import { Play, Clock, User, ChevronLeft, ChevronRight } from "lucide-react"
 
-interface VideoTutorial {
-  id: string
+interface Tutorial {
+  id: number
   title: string
   description: string
-  youtubeId: string // Only the ID part of the YouTube URL
-  thumbnailUrl?: string // Optional custom thumbnail
+  duration: string
+  instructor: string
+  level: "Iniciante" | "Intermediário" | "Avançado"
+  thumbnail: string
+  category: string
 }
 
-interface VideoTutorialsProps {
-  tutorials: VideoTutorial[]
-}
+const tutorials: Tutorial[] = [
+  {
+    id: 1,
+    title: "Introdução ao OrganizeBiz",
+    description: "Aprenda os conceitos básicos e como navegar pela plataforma",
+    duration: "8:45",
+    instructor: "João Silva",
+    level: "Iniciante",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Básico",
+  },
+  {
+    id: 2,
+    title: "Gestão de Caixa",
+    description: "Como registrar receitas e despesas de forma eficiente",
+    duration: "12:30",
+    instructor: "Maria Santos",
+    level: "Iniciante",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Caixa",
+  },
+  {
+    id: 3,
+    title: "Controle de Estoque",
+    description: "Gerencie seu inventário e produtos com facilidade",
+    duration: "15:20",
+    instructor: "Pedro Costa",
+    level: "Intermediário",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Estoque",
+  },
+  {
+    id: 4,
+    title: "Relatórios Avançados",
+    description: "Crie relatórios detalhados para análise de negócio",
+    duration: "18:15",
+    instructor: "Ana Oliveira",
+    level: "Avançado",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Relatórios",
+  },
+  {
+    id: 5,
+    title: "Gestão de Clientes",
+    description: "Organize e acompanhe sua base de clientes",
+    duration: "10:45",
+    instructor: "Carlos Lima",
+    level: "Intermediário",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Clientes",
+  },
+  {
+    id: 6,
+    title: "Configurações Avançadas",
+    description: "Personalize o sistema de acordo com suas necessidades",
+    duration: "14:30",
+    instructor: "Lucia Ferreira",
+    level: "Avançado",
+    thumbnail: "/placeholder.svg?height=200&width=300",
+    category: "Configuração",
+  },
+]
 
 const levelColors = {
   Iniciante: "bg-green-100 text-green-700",
@@ -27,9 +86,9 @@ const levelColors = {
   Avançado: "bg-red-100 text-red-700",
 }
 
-export function VideoTutorials({ tutorials }: VideoTutorialsProps) {
+export function VideoTutorials() {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [selectedTutorial, setSelectedTutorial] = useState<VideoTutorial | null>(null)
+  const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(null)
 
   const itemsPerPage = 3
   const totalPages = Math.ceil(tutorials.length / itemsPerPage)
@@ -45,7 +104,7 @@ export function VideoTutorials({ tutorials }: VideoTutorialsProps) {
     )
   }
 
-  const handlePlayTutorial = (tutorial: VideoTutorial) => {
+  const handlePlayTutorial = (tutorial: Tutorial) => {
     setSelectedTutorial(tutorial)
     // Aqui você implementaria a lógica para reproduzir o vídeo
     console.log("Reproduzindo tutorial:", tutorial.title)
@@ -86,41 +145,60 @@ export function VideoTutorials({ tutorials }: VideoTutorialsProps) {
       </div>
 
       {/* Horizontally Scrollable Tutorials Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {currentTutorials.map((tutorial) => (
-          <Card key={tutorial.id} className="overflow-hidden">
-            <CardHeader className="p-0">
-              <div className="relative w-full">
-                <AspectRatio ratio={16 / 9}>
-                  <Image
-                    src={tutorial.thumbnailUrl || `/placeholder.svg?height=360&width=640&query=${encodeURIComponent(tutorial.title)}`}
-                    alt={`Thumbnail for ${tutorial.title}`}
-                    fill
-                    className="object-cover"
+      <div className="overflow-x-auto pb-4">
+        <div className="flex gap-4 min-w-max">
+          {currentTutorials.map((tutorial) => (
+            <Card
+              key={tutorial.id}
+              className="cursor-pointer border hover:shadow-lg hover:scale-105 transition-all duration-300 flex-shrink-0 w-80"
+              style={{ borderColor: "#D1D5DB" }}
+              onClick={() => handlePlayTutorial(tutorial)}
+            >
+              <CardContent className="p-0">
+                {/* Thumbnail */}
+                <div className="relative">
+                  <img
+                    src={"/images/youtube-background-logo otimizado.jpg"}
+                    alt={tutorial.title}
+                    className="w-full h-40 object-cover rounded-t-lg"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition-colors">
-                    <PlayCircle className="h-12 w-12 text-white opacity-80 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 rounded-t-lg">
+                    <div className="w-16 h-16 bg-white bg-opacity-90 rounded-full flex items-center justify-center">
+                      <Play className="w-8 h-8 text-blue-600 ml-1" />
+                    </div>
                   </div>
-                </AspectRatio>
-                <a
-                  href={`https://www.youtube.com/watch?v=${tutorial.youtubeId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute inset-0 z-10"
-                  aria-label={`Assistir ${tutorial.title} no YouTube`}
-                >
-                  <span className="sr-only">Assistir vídeo</span>
-                </a>
-              </div>
-            </CardHeader>
-            <CardContent className="p-4">
-              <CardTitle className="text-lg font-semibold mb-2">{tutorial.title}</CardTitle>
-              <CardDescription className="text-sm text-muted-foreground line-clamp-2">
-                {tutorial.description}
-              </CardDescription>
-            </CardContent>
-          </Card>
-        ))}
+                  <div className="absolute top-2 right-2">
+                    <Badge className={levelColors[tutorial.level]}>{tutorial.level}</Badge>
+                  </div>
+                  <div className="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs px-2 py-1 rounded">
+                    {tutorial.duration}
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-4">
+                  <div className="mb-2">
+                    <Badge variant="secondary" className="text-xs">
+                      {tutorial.category}
+                    </Badge>
+                  </div>
+                  <h3 className="font-semibold text-gray-800 mb-2 line-clamp-2">{tutorial.title}</h3>
+                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">{tutorial.description}</p>
+                  <div className="flex items-center justify-between text-xs text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <User className="w-3 h-3" />
+                      <span>{tutorial.instructor}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      <span>{tutorial.duration}</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
 
       {/* Progress Indicators */}

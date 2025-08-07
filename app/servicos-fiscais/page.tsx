@@ -1,74 +1,137 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { FileText, DollarSign, Receipt, Landmark, Info } from 'lucide-react'
+"use client"
+
+import { TopHeader } from "@/components/top-header"
+import { Sidebar } from "@/components/sidebar"
+import { BottomNav } from "@/components/bottom-nav"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  FileText,
+  BookOpen,
+  Receipt,
+  ClipboardList,
+  Landmark,
+  CalendarDays,
+  Gavel,
+  Globe,
+  DollarSign,
+} from "lucide-react"
+import Link from "next/link"
 
 export default function ServicosFiscaisPage() {
   const fiscalServices = [
     {
-      title: "Declaração de Impostos",
-      description: "Auxílio no preenchimento e envio de declarações de IVA, Imposto Industrial, etc.",
-      icon: FileText,
-    },
-    {
-      title: "Cálculo e Pagamento de Impostos",
-      description: "Suporte no cálculo de impostos e orientação sobre métodos de pagamento.",
+      title: "Informações Sobre Impostos",
+      description: "Detalhes sobre os diversos tipos de impostos.",
       icon: DollarSign,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//impostos",
     },
     {
-      title: "Certidões Fiscais",
-      description: "Emissão e acompanhamento de certidões de não dívida e outras certidões.",
-      icon: Receipt,
-    },
-    {
-      title: "Regimes de Tributação",
-      description: "Orientação sobre o regime de tributação mais adequado para o seu negócio.",
+      title: "Regime das MPME",
+      description: "Regulamentação fiscal para Micro, Pequenas e Médias Empresas.",
       icon: Landmark,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//novo-menu-7",
     },
     {
-      title: "Consultoria Fiscal",
-      description: "Esclarecimento de dúvidas e aconselhamento sobre questões fiscais complexas.",
-      icon: Info,
+      title: "Regime Jurídico das Facturas e Documentos Equivalentes",
+      description: "Normas para emissão e validade de faturas.",
+      icon: Receipt,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//novo-menu-3",
+    },
+    {
+      title: "Regime Jurídico da Autofacturação",
+      description: "Regras para a emissão de autofaturas.",
+      icon: ClipboardList,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//regime-juridico-da-autotacturacao",
+    },
+    {
+      title: "FATCA",
+      description: "Foreign Account Tax Compliance Act.",
+      icon: Globe,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//fatca",
+    },
+    {
+      title: "Modelos Declarativos",
+      description: "Formulários e modelos para declarações fiscais.",
+      icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//modelos-declarativos",
+    },
+    {
+      title: "Tributação Internacional",
+      description: "Aspectos fiscais de operações transfronteiriças.",
+      icon: Globe,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//tributacao-internacional",
+    },
+    {
+      title: "Lei do Mecenato",
+      description: "Legislação sobre incentivos fiscais para o mecenato.",
+      icon: Gavel,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//lei-do-mecenato",
+    },
+    {
+      title: "Calendário Fiscal",
+      description: "Datas importantes para o cumprimento das obrigações fiscais.",
+      icon: CalendarDays,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//calendario-fiscal",
+    },
+    {
+      title: "Guia Fiscal",
+      description: "Um guia completo sobre a legislação fiscal angolana.",
+      icon: BookOpen,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos-fiscais//guia-fiscal",
     },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Serviços Fiscais</CardTitle>
-              <CardDescription>
-                Oferecemos suporte completo para suas obrigações fiscais e tributárias.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {fiscalServices.map((service, index) => {
-                const Icon = service.icon
-                return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-green-100 text-green-600">
-                        <Icon className="h-6 w-6" />
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <TopHeader title="Serviços Fiscais" showBackButton={true} />
+
+      <div className="flex">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          <div className="space-y-6">
+            {/* Header Principal */}
+            <Card className="bg-gradient-to-r from-blue-600 to-blue-700 border-0 shadow-lg">
+              <CardContent className="p-6 sm:p-8 text-center">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
+                  Tudo sobre a Tributação para o seu Negócio
+                </h1>
+                <p className="text-sm sm:text-base text-blue-100 mt-2">
+                  Acesse guias, modelos e informações essenciais para a gestão fiscal.
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Grid de Serviços Fiscais */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {fiscalServices.map((service, index) => (
+                <Link href={service.href} key={index} target="_blank" rel="noopener noreferrer">
+                  <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group h-full">
+                    <CardContent className="p-6 text-center text-white flex flex-col items-center justify-center h-full">
+                      <div className="mb-4 flex justify-center">
+                        <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                          {service.icon && <service.icon className="w-6 h-6" />}
+                        </div>
                       </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{service.title}</CardTitle>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {service.description}
+                      <h3 className="text-lg font-semibold mb-2">{service.title}</h3>
+                      <p className="text-sm opacity-90">{service.description}</p>
                     </CardContent>
-                    <div className="p-4 border-t">
-                      <Button className="w-full">
-                        Saiba Mais
-                      </Button>
-                    </div>
                   </Card>
-                )
-              })}
-            </CardContent>
-          </Card>
+                </Link>
+              ))}
+            </div>
+          </div>
         </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="" />
       </div>
     </div>
   )

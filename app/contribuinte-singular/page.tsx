@@ -1,74 +1,99 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { User, FileText, DollarSign, Receipt, Info } from 'lucide-react'
+"use client" // This page needs to be a client component to use useRouter
+
+import Link from "next/link"
+import { useRouter } from "next/navigation" // Import useRouter
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { TopHeader } from "@/components/top-header"
+import { Sidebar } from "@/components/sidebar"
+import { BottomNav } from "@/components/bottom-nav"
+import { FileText, Info } from "lucide-react"
 
 export default function ContribuinteSingularPage() {
-  const singularServices = [
+  const router = useRouter() // Initialize useRouter
+
+  const services = [
     {
-      title: "Obtenção do NIF",
-      description: "Auxílio no processo de obtenção do Número de Identificação Fiscal (NIF).",
-      icon: User,
-    },
-    {
-      title: "Declaração de Rendimentos",
-      description: "Suporte no preenchimento e envio da Declaração Anual de Rendimentos.",
+      title: "Solicitar Número de Identificação Fiscal",
+      description: "Solicite a emissão do seu NIF.",
       icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/contribuinte-singular//solicitar-numero-de-identificacao-fiscal",
     },
     {
-      title: "Cálculo de Impostos",
-      description: "Ajuda no cálculo de impostos como IRT (Imposto sobre o Rendimento do Trabalho).",
-      icon: DollarSign,
+      title: "Consultar Número de Identificação Fiscal",
+      description: "Consulte o seu NIF.",
+      icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/servicos/consultar-nif",
     },
     {
-      title: "Certidões Fiscais",
-      description: "Emissão de certidões de não dívida e outras para pessoas singulares.",
-      icon: Receipt,
+      title: "Suspender/Cessar Identificação Fiscal",
+      description: "Suspenda ou cesse a sua identificação fiscal.",
+      icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/contribuinte-singular//suspender-cessar-identificacao-fiscal",
     },
     {
-      title: "Consultoria Fiscal Pessoal",
-      description: "Esclarecimento de dúvidas e planejamento fiscal para indivíduos.",
+      title: "Cadastro de Contribuinte Singular sem Atividade",
+      description: "Cadastre-se como contribuinte singular sem atividade.",
+      icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/contribuinte-singular//cadastro-singular-sem-actividade",
+    },
+    {
+      title: "Cadastro de Contribuinte Singular com Atividade",
+      description: "Cadastre-se como contribuinte singular com atividade.",
+      icon: FileText,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/contribuinte-singular//cadastro-singular-com-actividade",
+    },
+    {
+      title: "Saiba Mais",
+      description: "Obtenha informações adicionais sobre o contribuinte singular.",
       icon: Info,
+      href: "https://agt.minfin.gov.ao/PortalAGT/#!/contribuinte-singular/",
     },
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle>Contribuinte Singular</CardTitle>
-              <CardDescription>
-                Serviços e informações fiscais para pessoas singulares (particulares).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {singularServices.map((service, index) => {
-                const Icon = service.icon
-                return (
-                  <Card key={index} className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                      <div className="p-3 rounded-full bg-yellow-100 text-yellow-600">
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div className="grid gap-0.5">
-                        <CardTitle className="text-lg">{service.title}</CardTitle>
-                      </div>
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <TopHeader
+        title="Contribuinte Singular"
+        showBackButton={true}
+        onBackClick={() => router.back()} // Add onBackClick handler
+      />
+
+      <div className="flex">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="configuracao" />
+        </div>
+
+        {/* Main Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
+            <h1 className="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-50">Contribuinte Singular</h1>
+            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
+              Acesse os serviços e informações essenciais para contribuintes singulares.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.map((service, index) => (
+                <Link key={index} href={service.href} className="group" target="_blank" rel="noopener noreferrer">
+                  <Card className="h-full flex flex-col justify-between transition-all duration-200 ease-in-out transform hover:scale-105 hover:shadow-lg dark:hover:shadow-xl bg-[#2e70f0]">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-lg font-medium text-white">{service.title}</CardTitle>
+                      <service.icon className="h-6 w-6 text-white group-hover:text-white" />
                     </CardHeader>
-                    <CardContent className="flex-1 text-sm text-muted-foreground">
-                      {service.description}
+                    <CardContent>
+                      <p className="text-sm text-white">{service.description}</p>
                     </CardContent>
-                    <div className="p-4 border-t">
-                      <Button className="w-full">
-                        Saiba Mais
-                      </Button>
-                    </div>
                   </Card>
-                )
-              })}
-            </CardContent>
-          </Card>
+                </Link>
+              ))}
+            </div>
+          </div>
         </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="" />
       </div>
     </div>
   )

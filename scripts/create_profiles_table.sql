@@ -1,6 +1,7 @@
--- Create the profiles table
-CREATE TABLE profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id), -- Link to Supabase Auth users table
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
   first_name TEXT,
   last_name TEXT,
   whatsapp_contact TEXT,
@@ -10,25 +11,34 @@ CREATE TABLE profiles (
   date_of_birth DATE,
   address TEXT,
   signature TEXT,
-  profile_image_url TEXT,
-  status TEXT DEFAULT 'ativo',
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  status TEXT DEFAULT 'active'
 );
 
--- Enable Row Level Security (RLS)
+-- Set up Row Level Security (RLS)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
--- Policy to allow users to read their own profile
-CREATE POLICY "Users can view their own profile."
-  ON profiles FOR SELECT
-  USING (auth.uid() = id);
+-- Allow users to view their own profile
+CREATE POLICY "Users can view their own profile." ON profiles
+  FOR SELECT USING (auth.uid() = id);
 
--- Policy to allow users to update their own profile
-CREATE POLICY "Users can update their own profile."
-  ON profiles FOR UPDATE
-  USING (auth.uid() = id);
+-- Allow users to insert their own profile
+CREATE POLICY "Users can insert their own profile." ON profiles
+  FOR INSERT WITH CHECK (auth.uid() = id);
 
--- Policy to allow users to insert their own profile (on signup)
-CREATE POLICY "Users can create their own profile."
-  ON profiles FOR INSERT
-  WITH CHECK (auth.uid() = id);
+-- Allow users to update their own profile
+CREATE POLICY "Users can update their own profile." ON profiles
+  FOR UPDATE USING (auth.uid() = id);
+
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Trigger to update updated_at on profile updates
+CREATE TRIGGER update_profiles_updated_at
+BEFORE UPDATE ON profiles
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

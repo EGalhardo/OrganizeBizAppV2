@@ -1,166 +1,160 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+"use client"
+
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Share2, Users, DollarSign, TrendingUp } from 'lucide-react'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { useToast } from "@/hooks/use-toast"
+import { Copy, DollarSign, Users, Percent, Info, PlayCircle } from "lucide-react"
+import { TopHeader } from "@/components/top-header"
+import { BottomNav } from "@/components/bottom-nav"
+import { Sidebar } from "@/components/sidebar"
+import { useEffect } from "react" // Ensure useEffect is imported
 
 export default function AfiliadosPage() {
-  const { toast } = useToast()
+  const affiliateLink = "https://seusite.com/afiliado?ref=seucodigo"
 
-  const affiliateLink = "https://organizebiz.com/affiliate?id=SEUIDAFILIADO"
-  const referredSales = [
-    { id: "1", customer: "Cliente A", date: "2023-10-01", amount: 1200.00, commission: 120.00, status: "Concluída" },
-    { id: "2", customer: "Cliente B", date: "2023-10-05", amount: 800.00, commission: 80.00, status: "Pendente" },
-    { id: "3", customer: "Cliente C", date: "2023-10-10", amount: 2500.00, commission: 250.00, status: "Concluída" },
-  ]
-
-  const totalCommission = referredSales.reduce((sum, sale) => sum + sale.commission, 0)
-  const completedSales = referredSales.filter(sale => sale.status === "Concluída").length
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(affiliateLink)
-    toast({
-      title: "Link Copiado!",
-      description: "Seu link de afiliado foi copiado para a área de transferência.",
-    })
-  }
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
-          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
-              <Card className="sm:col-span-2">
-                <CardHeader className="pb-3">
-                  <CardTitle>Programa de Afiliados</CardTitle>
-                  <CardDescription className="max-w-lg text-balance leading-relaxed">
-                    Ganhe comissões indicando nossos produtos e serviços.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-2">
-                    <Label htmlFor="affiliate-link">Seu Link de Afiliado</Label>
-                    <div className="flex space-x-2">
-                      <Input id="affiliate-link" readOnly value={affiliateLink} className="flex-1" />
-                      <Button onClick={handleCopyLink}>
-                        <Copy className="h-4 w-4 mr-2" />
-                        Copiar
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Vendas Concluídas</CardDescription>
-                  <CardTitle className="text-4xl">{completedSales}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs text-muted-foreground">
-                    Vendas atribuídas ao seu link
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <Users className="h-4 w-4 text-blue-500" />
-                </CardFooter>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Comissão Total</CardDescription>
-                  <CardTitle className="text-4xl">Kz {totalCommission.toFixed(2)}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs text-muted-foreground">
-                    Total de comissões acumuladas
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <DollarSign className="h-4 w-4 text-green-500" />
-                </CardFooter>
-              </Card>
+    <div className="min-h-screen bg-white flex flex-col">
+      <TopHeader
+        title="Programa de Afiliados"
+        // Removed leftContent and onLeftContentClick props to default to the Menu icon and its dropdown
+      />
+
+      <div className="flex flex-1">
+        {/* Desktop Sidebar */}
+        <div className="hidden lg:block">
+          <Sidebar activeTab="afiliados" />
+        </div>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-20 lg:pb-6 max-w-7xl mx-auto w-full">
+          <div className="space-y-8">
+            {/* Header Section */}
+            <div className="text-center space-y-2">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900">Programa de Afiliados</h1>
+              <p className="text-lg text-gray-600">Ganhe comissões indicando nossos serviços!</p>
             </div>
-            <Card>
-              <CardHeader className="px-7">
-                <CardTitle>Vendas Referenciadas</CardTitle>
-                <CardDescription>
-                  Acompanhe as vendas geradas através do seu link de afiliado.
-                </CardDescription>
+
+            {/* Stats Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <Link href="/indicados" className="block">
+                {" "}
+                {/* Added Link wrapper */}
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#2563eb] text-white">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">N° Indicados</CardTitle>
+                    <Users className="h-4 w-4 text-white" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">123</div>
+                  </CardContent>
+                </Card>
+              </Link>
+              {/* Wrap the "Total Ganho" card with a Link */}
+              <Link href="/total-ganho" className="block">
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#16a34a] text-white">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Ganho</CardTitle>
+                    <DollarSign className="h-4 w-4 text-white" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">Kz 1.234,56</div>
+                  </CardContent>
+                </Card>
+              </Link>
+              {/* Link for Rendimento Mensal */}
+              <Link href="/rendimento-mensal" className="block">
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#9333ea] text-white">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Rendimento Mensal</CardTitle>
+                    <Percent className="h-4 w-4 text-white" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">Kz 30.000</div>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+
+            {/* Affiliate Link Section */}
+            <Card className="border-[#E6E6E6]">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Link href="#" className="text-blue-600 hover:underline">
+                    Seu Link de Afiliado
+                  </Link>
+                  <Info className="h-4 w-4 text-gray-500" />
+                </CardTitle>
+                <CardDescription>Compartilhe este link para começar a ganhar.</CardDescription>
               </CardHeader>
               <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Cliente</TableHead>
-                      <TableHead className="hidden sm:table-cell">Data da Venda</TableHead>
-                      <TableHead className="text-right">Valor da Venda</TableHead>
-                      <TableHead className="text-right">Comissão</TableHead>
-                      <TableHead className="text-center">Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {referredSales.map((sale) => (
-                      <TableRow key={sale.id}>
-                        <TableCell className="font-medium">{sale.customer}</TableCell>
-                        <TableCell className="hidden sm:table-cell">{sale.date}</TableCell>
-                        <TableCell className="text-right">Kz {sale.amount.toFixed(2)}</TableCell>
-                        <TableCell className="text-right">Kz {sale.commission.toFixed(2)}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant={sale.status === "Concluída" ? "secondary" : "outline"}>
-                            {sale.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <div className="flex space-x-2">
+                  <Input readOnly value={affiliateLink} className="flex-1" />
+                  <Button onClick={() => navigator.clipboard.writeText(affiliateLink)} variant="outline" size="icon">
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
-          </div>
-          <div className="grid gap-4 md:gap-8">
-            <Card className="flex flex-col items-center justify-center p-6">
-              <CardTitle className="text-lg font-semibold mb-4">Taxa de Comissão</CardTitle>
-              <div className="flex items-center gap-2 text-2xl font-bold text-blue-600">
-                <TrendingUp className="h-6 w-6" />
-                <span>10%</span>
-              </div>
-              <CardDescription className="text-center mt-2">
-                Percentual de comissão sobre cada venda.
-              </CardDescription>
-            </Card>
-            <Card>
+
+            {/* How It Works Section */}
+            <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
               <CardHeader>
-                <CardTitle>Pagamentos de Comissão</CardTitle>
-                <CardDescription>
-                  Histórico de pagamentos de comissão.
-                </CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <PlayCircle className="h-5 w-5 text-blue-600" />
+                  Como Funciona?
+                </CardTitle>
+                <CardDescription>Entenda o processo em três passos simples.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Data</TableHead>
-                      <TableHead className="text-right">Valor Pago</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      <TableCell className="font-medium">2023-10-01</TableCell>
-                      <TableCell className="text-right">Kz 500,00</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">2023-09-01</TableCell>
-                      <TableCell className="text-right">Kz 300,00</TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
+              <CardContent className="space-y-4">
+                <div className="flex items-start space-x-3">
+                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 font-bold">
+                    1
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Compartilhe seu link exclusivo</h3>
+                    <p className="text-sm text-gray-600">
+                      Divulgue o seu link de afiliado nas redes sociais, no blog, por mensagem ou diretamente com amigos
+                      e clientes. Quanto mais pessoas alcançadas, maiores as suas chances de ganhar.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start space-x-3">
+                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 font-bold">
+                    2
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Ganhe 100 Kz por cada nova assinatura</h3>
+                    <p className="text-sm text-gray-600">
+                      Sempre que alguém se cadastrar através do seu link e ativar a assinatura pela primeira vez, você
+                      recebe 100 Kz de recompensa.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start space-x-3">
+                  <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-blue-100 text-blue-600 font-bold">
+                    3
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Ganhe 100 Kz todos os meses com cada renovação</h3>
+                    <p className="text-sm text-gray-600">
+                      Enquanto o indicado mantiver a assinatura ativa, você continuará a receber 100 Kz por mês, de
+                      forma recorrente.
+                    </p>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
         </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden">
+        <BottomNav activeTab="afiliados" />
       </div>
     </div>
   )
