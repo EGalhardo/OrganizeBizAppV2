@@ -1,31 +1,22 @@
 'use client'
 
-import { useEffect, useState } from "react"
+import { useState, useEffect } from 'react'
 
-/**
- * Custom hook to detect if the current viewport width is considered mobile.
- * @param breakpoint The maximum width for a mobile device (default is 768px).
- * @returns A boolean indicating if the device is mobile.
- */
-export function useIsMobile(breakpoint = 768) {
+export function useIsMobile() {
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    const checkIsMobile = () => {
-      setIsMobile(window.innerWidth < breakpoint)
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768) // Tailwind's 'md' breakpoint
     }
 
-    // Set initial state
-    checkIsMobile()
+    checkMobile() // Initial check
+    window.addEventListener('resize', checkMobile)
 
-    // Add event listener for window resize
-    window.addEventListener("resize", checkIsMobile)
-
-    // Clean up event listener on component unmount
     return () => {
-      window.removeEventListener("resize", checkIsMobile)
+      window.removeEventListener('resize', checkMobile)
     }
-  }, [breakpoint]) // Re-run effect if breakpoint changes
+  }, [])
 
   return isMobile
 }

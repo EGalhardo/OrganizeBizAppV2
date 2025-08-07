@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Menu, LogOut, UserCircle, CreditCard, Crown, Users, FileText, Calendar, CheckSquare, Bell, Bot, HelpCircle, FileCheck, Building, MessageCircle, Globe, Mic, ArrowLeft, MessageSquare, Wallet } from 'lucide-react'
+import { Menu, LogOut, UserCircle, CreditCard, Crown, Users, FileText, Calendar, CheckSquare, Bell, Bot, HelpCircle, FileCheck, Building, MessageCircle, Globe, Mic, ArrowLeft, MessageSquare, Wallet, HomeIcon, DollarSign } from 'lucide-react'
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
@@ -25,13 +25,11 @@ import Image from "next/image"
 import { createClient } from "@/utils/supabase/client"
 
 interface TopHeaderProps {
-  title?: string
-  leftContent?: React.ReactNode
-  onLeftContentClick?: () => void
+  title: string
   showBackButton?: boolean
 }
 
-export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
+export function TopHeader({ title, showBackButton = false }: TopHeaderProps) {
   const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false)
   const { toast } = useToast()
   const isMobile = useIsMobile() // Uso corrigido
@@ -115,677 +113,229 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   return (
     <TooltipProvider>
       <>
-        <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
-          {/* Left side */}
-          <div className="flex items-center">
-            {showBackButton ? (
-              <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                <ArrowLeft className="h-6 w-6" />
-                <span className="sr-only">Voltar</span>
-              </Button>
-            ) : isMobile ? (
-              <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="lg:hidden">
-                    <Menu className="h-6 w-6" />
-                    <span className="sr-only">Toggle navigation menu</span>
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="p-0">
-                  {/* START OF MOBILE MENU CONTENT */}
-                  <div className="w-full max-h-screen overflow-y-auto shadow-xl border-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl">
-                    <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-900">
-                      <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400">Menu Lateral</h3>
-                    </div>
-                    {/* Conta & Perfil Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
-                      Conta & Perfil
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/informacoes-pessoais"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Informações Pessoais")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <UserCircle className="h-4 w-4" />
-                      <span>Informações Pessoais</span>
-                    </Link>
-                    <Link
-                      href="/carteira"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Carteira")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Wallet className="h-4 w-4" />
-                      <span>Carteira</span>
-                    </Link>
-                    <Link
-                      href="/plano-atual"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Plano Atual")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <CreditCard className="h-4 w-4" />
-                      <span>Plano Atual</span>
-                    </Link>
-                    <Link
-                      href="/assinatura"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Assinatura")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Crown className="h-4 w-4" />
-                      <span>Assinatura</span>
-                    </Link>
-                    <Link
-                      href="/afiliados"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Afiliados")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Users className="h-4 w-4" />
-                      <span>Afiliado</span>
-                    </Link>
-                    {/* Meu Negócio Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Meu Negócio
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/orcamento"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Orçamentos")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>Orçamentos</span>
-                    </Link>
-                    {/* Gestão de Equipe Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Gestão de Equipe
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/trabalhadores"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Trabalhadores")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Users className="h-4 w-4" />
-                      <span>Trabalhadores</span>
-                    </Link>
-                    <Link
-                      href="/agendar-tarefas"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Agendar Tarefas")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Calendar className="h-4 w-4" />
-                      <span>Agendar Tarefas</span>
-                    </Link>
-                    <Link
-                      href="/tarefas-agendadas"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Tarefas Agendadas")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <CheckSquare className="h-4 w-4" />
-                      <span>Tarefas Agendadas</span>
-                    </Link>
-                    {/* Configurações Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Notificações
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/configuracao"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Configuração")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Bell className="h-4 w-4" />
-                      <span>Configuração</span>
-                    </Link>
-                    <Link
-                      href="/mensagens"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Mensagens")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      <span>Mensagens</span>
-                    </Link>
-                    {/* Ajuda & Suporte Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Ajuda & Suporte
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/assistencia-ia"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Assistência com IA")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Bot className="h-4 w-4" />
-                      <span>Assistência com IA</span>
-                    </Link>
-                    <Link
-                      href="/perguntas-frequentes"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Perguntas Frequentes")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <HelpCircle className="h-4 w-4" />
-                      <span>Perguntas Frequentes</span>
-                    </Link>
-                    <Link
-                      href="/termos-e-politicas"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Termos e Políticas")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <FileCheck className="h-4 w-4" />
-                      <span>Termos e Políticas</span>
-                    </Link>
-                    {/* Instituições Governamentais Section - Mobile (Moved Up) */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Instituições Governamentais
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/agt"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("AGT")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Building className="h-4 w-4" />
-                      <span>AGT</span>
-                    </Link>
-                    <Link
-                      href="/inapem"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("INAPEM")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Building className="h-4 w-4" />
-                      <span>INAPEM</span>
-                    </Link>
-                    {/* Contactos Section - Mobile (Moved Down) */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Contactos
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
-                    <Link
-                      href="/contactos"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Contactos")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>Contactos</span>
-                    </Link>
-                    <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-lg mx-2 mt-2">
-                      <div className="space-y-3">
-                        {/* Outros contactos */}
-                        <div className="space-y-2 text-sm">
-                          <div className="flex items-center gap-3">
-                            <MessageCircle className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-                            <div className="flex flex-col">
-                              <span className="font-medium text-gray-700 dark:text-gray-300">WhatsApp:</span>
-                              <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 cursor-pointer">
-                                +244 951 006 421
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <Globe className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-                            <div className="flex flex-col">
-                              <span className="font-medium text-gray-700 dark:text-gray-300">Website:</span>
-                              <span className="text-gray-600 dark:text-gray-400">Acessível via Web e Mobile</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    {/* Seção de Logout */}
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full mt-4" />
-                    {/* Botão de Logout modificado para controlar o diálogo */}
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                      onClick={handleMobileLogoutClick}
-                    >
-                      <LogOut className="mr-3 h-4 w-4" />
-                      <span>Sair</span>
-                    </Button>
-                  </div>
-                  {/* END OF MOBILE MENU CONTENT */}
-                </SheetContent>
-              </Sheet>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <div>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-10 w-10 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
-                        >
-                          <Menu className="h-5 w-5" />
-                          <span className="sr-only">Abrir menu</span>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Menu principal - Acesse todas as funcionalidades</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  className="w-80 max-h-[80vh] overflow-y-auto shadow-xl border-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl"
-                >
-                  <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-900">
-                    <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400">Menu Lateral</h3>
-                  </div>
-
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-white px-4 dark:bg-gray-900 md:px-6">
+          {isMobile && (
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="shrink-0 md:hidden">
+                  <Menu className="h-5 w-5" />
+                  <span className="sr-only">Toggle navigation menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="flex flex-col">
+                <nav className="grid gap-2 text-lg font-medium">
+                  {/* Placeholder for mobile navigation links */}
+                  <Link href="/inicio" className="flex items-center gap-2 text-lg font-semibold">
+                    <HomeIcon className="h-6 w-6" />
+                    <span>OrganizeBiz</span>
+                  </Link>
+                  <Link href="/caixa" className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground">
+                    <DollarSign className="h-5 w-5" />
+                    Caixa
+                  </Link>
+                  {/* Add more mobile nav links as needed */}
                   {/* Conta & Perfil Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
-                    Conta & Perfil
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                  <Link
+                    href="/informacoes-pessoais"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Informações Pessoais")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/informacoes-pessoais"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Informações Pessoais")}
-                    >
-                      <UserCircle className="h-4 w-4" />
-                      <span>Informações Pessoais</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <UserCircle className="h-4 w-4" />
+                    <span>Informações Pessoais</span>
+                  </Link>
+                  <Link
+                    href="/carteira"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Carteira")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/carteira"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Carteira")}
-                    >
-                      <Wallet className="h-4 w-4" />
-                      <span>Carteira</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Wallet className="h-4 w-4" />
+                    <span>Carteira</span>
+                  </Link>
+                  <Link
+                    href="/plano-atual"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Plano Atual")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/plano-atual"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Plano Atual")}
-                    >
-                      <CreditCard className="h-4 w-4" />
-                      <span>Plano Atual</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <CreditCard className="h-4 w-4" />
+                    <span>Plano Atual</span>
+                  </Link>
+                  <Link
+                    href="/assinatura"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Assinatura")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/assinatura"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Assinatura")}
-                    >
-                      <Crown className="h-4 w-4" />
-                      <span>Assinatura</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Crown className="h-4 w-4" />
+                    <span>Assinatura</span>
+                  </Link>
+                  <Link
+                    href="/afiliados"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Afiliados")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/afiliados"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Afiliados")}
-                    >
-                      <Users className="h-4 w-4" />
-                      <span>Afiliado</span>
-                    </Link>
-                  </DropdownMenuItem>
-
+                    <Users className="h-4 w-4" />
+                    <span>Afiliado</span>
+                  </Link>
                   {/* Meu Negócio Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Meu Negócio
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                  <Link
+                    href="/orcamento"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Orçamentos")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/orcamento"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Orçamentos")}
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>Orçamentos</span>
-                    </Link>
-                  </DropdownMenuItem>
-
+                    <FileText className="h-4 w-4" />
+                    <span>Orçamentos</span>
+                  </Link>
                   {/* Gestão de Equipe Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Gestão de Equipe
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                  <Link
+                    href="/trabalhadores"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Trabalhadores")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/trabalhadores"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Trabalhadores")}
-                    >
-                      <Users className="h-4 w-4" />
-                      <span>Trabalhadores</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Users className="h-4 w-4" />
+                    <span>Trabalhadores</span>
+                  </Link>
+                  <Link
+                    href="/agendar-tarefas"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Agendar Tarefas")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/agendar-tarefas"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Agendar Tarefas")}
-                    >
-                      <Calendar className="h-4 w-4" />
-                      <span>Agendar Tarefas</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Calendar className="h-4 w-4" />
+                    <span>Agendar Tarefas</span>
+                  </Link>
+                  <Link
+                    href="/tarefas-agendadas"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Tarefas Agendadas")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/tarefas-agendadas"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Tarefas Agendadas")}
-                    >
-                      <CheckSquare className="h-4 w-4" />
-                      <span>Tarefas Agendadas</span>
-                    </Link>
-                  </DropdownMenuItem>
-
+                    <CheckSquare className="h-4 w-4" />
+                    <span>Tarefas Agendadas</span>
+                  </Link>
                   {/* Configurações Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Notificações
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                  <Link
+                    href="/configuracao"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Configuração")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/configuracao"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Configuração")}
-                    >
-                      <Bell className="h-4 w-4" />
-                      <span>Configuração</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Bell className="h-4 w-4" />
+                    <span>Configuração</span>
+                  </Link>
+                  <Link
+                    href="/mensagens"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Mensagens")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/mensagens"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Mensagens")}
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      <span>Mensagens</span>
-                    </Link>
-                  </DropdownMenuItem>
-
-                  {/* Ajuda & Suporte Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Ajuda & Suporte
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                    <MessageSquare className="h-4 w-4" />
+                    <span>Mensagens</span>
+                  </Link>
+                  {/* Instituições Governamentais Section - Mobile (Moved Up) */}
+                  <Link
+                    href="/agt"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
-                    )}
-                    asChild
-                  >
-                    <Link
-                      href="/assistencia-ia"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Assistência com IA")}
-                    >
-                      <Bot className="h-4 w-4" />
-                      <span>Assistência com IA</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
-                    )}
-                    asChild
-                  >
-                    <Link
-                      href="/perguntas-frequentes"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Perguntas Frequentes")}
-                    >
-                      <HelpCircle className="h-4 w-4" />
-                      <span>Perguntas Frequentes</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
-                    )}
-                    asChild
-                  >
-                    <Link
-                      href="/termos-e-politicas"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Termos e Políticas")}
-                    >
-                      <FileCheck className="h-4 w-4" />
-                      <span>Termos e Políticas</span>
-                    </Link>
-                  </DropdownMenuItem>
-
-                  {/* Instituições Governamentais Section - Desktop (Moved Up) */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Instituições Governamentais
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
-                    className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("AGT")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link href="/agt" className="flex items-center gap-3" onClick={() => handleMenuItemClick("AGT")}>
-                      <Building className="h-4 w-4" />
-                      <span>AGT</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
+                    <Building className="h-4 w-4" />
+                    <span>AGT</span>
+                  </Link>
+                  <Link
+                    href="/inapem"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("INAPEM")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/inapem"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("INAPEM")}
-                    >
-                      <Building className="h-4 w-4" />
-                      <span>INAPEM</span>
-                    </Link>
-                  </DropdownMenuItem>
-
-                  {/* Contactos Section - Desktop (Moved Down) */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                    Contactos
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
-                  <DropdownMenuItem
+                    <Building className="h-4 w-4" />
+                    <span>INAPEM</span>
+                  </Link>
+                  {/* Contactos Section - Mobile (Moved Down) */}
+                  <Link
+                    href="/contactos"
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                       pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
-                    asChild
+                    onClick={() => {
+                      handleMenuItemClick("Contactos")
+                      setIsSheetOpen(false)
+                    }}
                   >
-                    <Link
-                      href="/contactos"
-                      className="flex items-center gap-3"
-                      onClick={() => handleMenuItemClick("Contactos")}
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>Contactos</span>
-                    </Link>
-                  </DropdownMenuItem>
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Contactos</span>
+                  </Link>
                   <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-lg mx-2 mt-2">
                     <div className="space-y-3">
                       {/* Outros contactos */}
@@ -808,101 +358,476 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                         </div>
                       </div>
                     </div>
-                  </div>
+                    {/* Seção de Logout */}
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+                      onClick={handleMobileLogoutClick}
+                    >
+                      <LogOut className="mr-3 h-4 w-4" />
+                      <span>Sair</span>
+                    </Button>
+                  </nav>
+                </SheetContent>
+              </Sheet>
+            )}
+          {!isMobile && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <div>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
+                      >
+                        <Menu className="h-5 w-5" />
+                        <span className="sr-only">Abrir menu</span>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Menu principal - Acesse todas as funcionalidades</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-80 max-h-[80vh] overflow-y-auto shadow-xl border-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl"
+              >
+                <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-900">
+                  <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400">Menu Lateral</h3>
+                </div>
 
-                  {/* Seção de Logout */}
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700 mt-4" />
-                  {/* Botão de Logout modificado para controlar o diálogo */}
-                  <DropdownMenuItem
-                    className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                    onSelect={(e) => e.preventDefault()}
-                    onClick={() => setIsLogoutDialogOpen(true)}
+                {/* Conta & Perfil Section */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
+                  Conta & Perfil
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/informacoes-pessoais"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Informações Pessoais")}
                   >
-                    <LogOut className="mr-3 h-4 w-4" />
-                    <span>Sair</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <UserCircle className="h-4 w-4" />
+                    <span>Informações Pessoais</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/carteira"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Carteira")}
+                  >
+                    <Wallet className="h-4 w-4" />
+                    <span>Carteira</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/plano-atual"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Plano Atual")}
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    <span>Plano Atual</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/assinatura"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Assinatura")}
+                  >
+                    <Crown className="h-4 w-4" />
+                    <span>Assinatura</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/afiliados"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Afiliados")}
+                  >
+                    <Users className="h-4 w-4" />
+                    <span>Afiliado</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Meu Negócio Section */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Meu Negócio
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/orcamento"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Orçamentos")}
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Orçamentos</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Gestão de Equipe Section */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Gestão de Equipe
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/trabalhadores"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Trabalhadores")}
+                  >
+                    <Users className="h-4 w-4" />
+                    <span>Trabalhadores</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/agendar-tarefas"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Agendar Tarefas")}
+                  >
+                    <Calendar className="h-4 w-4" />
+                    <span>Agendar Tarefas</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/tarefas-agendadas"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Tarefas Agendadas")}
+                  >
+                    <CheckSquare className="h-4 w-4" />
+                    <span>Tarefas Agendadas</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Configurações Section */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Notificações
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/configuracao"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Configuração")}
+                  >
+                    <Bell className="h-4 w-4" />
+                    <span>Configuração</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/mensagens"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Mensagens")}
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    <span>Mensagens</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Ajuda & Suporte Section */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Ajuda & Suporte
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/assistencia-ia"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Assistência com IA")}
+                  >
+                    <Bot className="h-4 w-4" />
+                    <span>Assistência com IA</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/perguntas-frequentes"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Perguntas Frequentes")}
+                  >
+                    <HelpCircle className="h-4 w-4" />
+                    <span>Perguntas Frequentes</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/termos-e-politicas"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Termos e Políticas")}
+                  >
+                    <FileCheck className="h-4 w-4" />
+                    <span>Termos e Políticas</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Instituições Governamentais Section - Desktop (Moved Up) */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Instituições Governamentais
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link href="/agt" className="flex items-center gap-3" onClick={() => handleMenuItemClick("AGT")}>
+                    <Building className="h-4 w-4" />
+                    <span>AGT</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/inapem"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("INAPEM")}
+                  >
+                    <Building className="h-4 w-4" />
+                    <span>INAPEM</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                {/* Contactos Section - Desktop (Moved Down) */}
+                <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  Contactos
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                <DropdownMenuItem
+                  className={cn(
+                    "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                    pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
+                  )}
+                  asChild
+                >
+                  <Link
+                    href="/contactos"
+                    className="flex items-center gap-3"
+                    onClick={() => handleMenuItemClick("Contactos")}
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Contactos</span>
+                  </Link>
+                </DropdownMenuItem>
+                <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-lg mx-2 mt-2">
+                  <div className="space-y-3">
+                    {/* Outros contactos */}
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center gap-3">
+                        <MessageCircle className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                        <div className="flex flex-col">
+                          <span className="font-medium text-gray-700 dark:text-gray-300">WhatsApp:</span>
+                          <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 cursor-pointer">
+                            +244 951 006 421
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Globe className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                        <div className="flex flex-col">
+                          <span className="font-medium text-gray-700 dark:text-gray-300">Website:</span>
+                          <span className="text-gray-600 dark:text-gray-400">Acessível via Web e Mobile</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Seção de Logout */}
+                <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700 mt-4" />
+                {/* Botão de Logout modificado para controlar o diálogo */}
+                <DropdownMenuItem
+                  className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+                  onSelect={(e) => e.preventDefault()}
+                  onClick={() => setIsLogoutDialogOpen(true)}
+                >
+                  <LogOut className="mr-3 h-4 w-4" />
+                  <span>Sair</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+
+        {/* Center - Dynamic Title or OrganizeBiz Logo */}
+        <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center justify-center">
+          <div className="flex items-center justify-center hover:scale-105 transition-transform duration-300 cursor-pointer px-4 py-2 rounded-xl hover:bg-white/50 dark:hover:bg-gray-800/50 backdrop-blur-sm">
+            {title ? (
+              <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{title}</h1>
+            ) : (
+              <>
+                {/* Image visible only on tablet/desktop */}
+                <Image
+                  src="/images/Logomarca.jpg"
+                  alt="OrganizeBiz Logo"
+                  width={32}
+                  height={32}
+                  className="mr-2 hidden lg:block"
+                />
+                <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">OrganizeBiz</h1>
+              </>
             )}
           </div>
+        </div>
 
-          {/* Center - Dynamic Title or OrganizeBiz Logo */}
-          <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center justify-center">
-            <div className="flex items-center justify-center hover:scale-105 transition-transform duration-300 cursor-pointer px-4 py-2 rounded-xl hover:bg-white/50 dark:hover:bg-gray-800/50 backdrop-blur-sm">
-              {title ? (
-                <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{title}</h1>
+        {/* Right side - Actions */}
+        <div className="flex items-center gap-2">
+          {/* Ícone de Comando de Voz IA com animação condicional */}
+          <div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleVoiceCommandClick}
+                  className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
+                >
+                  <Mic className="h-6 w-6" />
+                  <span className="sr-only">Comando de Voz IA</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{isVoiceCommandActive ? "Desativar Comando de Voz IA" : "Ativar Comando de Voz IA"}</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+
+          {/* User Info - Foto de Perfil */}
+          <Link
+            href="/mensagens"
+            className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
+          >
+            {" "}
+            {/* Adicione 'relative' aqui */}
+            <div className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-300">
+              {loadingProfileImage ? (
+                <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
+              ) : profileImageUrl ? (
+                <Image
+                  src={profileImageUrl || "/placeholder.svg"}
+                  alt="Foto de Perfil"
+                  width={36}
+                  height={36}
+                  className="object-cover w-full h-full"
+                />
               ) : (
-                <>
-                  {/* Image visible only on tablet/desktop */}
-                  <Image
-                    src="/images/Logomarca.jpg"
-                    alt="OrganizeBiz Logo"
-                    width={32}
-                    height={32}
-                    className="mr-2 hidden lg:block"
-                  />
-                  <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">OrganizeBiz</h1>
-                </>
+                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                  <UserCircle className="h-6 w-6 text-white" />
+                </div>
               )}
             </div>
-          </div>
-
-          {/* Right side - Actions */}
-          <div className="flex items-center gap-2">
-            {/* Ícone de Comando de Voz IA com animação condicional */}
-            <div>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleVoiceCommandClick}
-                    className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
-                  >
-                    <Mic className="h-6 w-6" />
-                    <span className="sr-only">Comando de Voz IA</span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{isVoiceCommandActive ? "Desativar Comando de Voz IA" : "Ativar Comando de Voz IA"}</p>
-                </TooltipContent>
-              </Tooltip>
+            {/* Sinal de notificação */}
+            <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
+              5
             </div>
-
-            {/* User Info - Foto de Perfil */}
-            <Link
-              href="/mensagens"
-              className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
-            >
-              {" "}
-              {/* Adicione 'relative' aqui */}
-              <div className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-300">
-                {loadingProfileImage ? (
-                  <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
-                ) : profileImageUrl ? (
-                  <Image
-                    src={profileImageUrl || "/placeholder.svg"}
-                    alt="Foto de Perfil"
-                    width={36}
-                    height={36}
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                    <UserCircle className="h-6 w-6 text-white" />
-                  </div>
-                )}
-              </div>
-              {/* Sinal de notificação */}
-              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                5
-              </div>
-            </Link>
-          </div>
-        </header>
-        {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
-        <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
-      </>
-    </TooltipProvider>
+          </Link>
+        </div>
+      </header>
+      {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
+      <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
+    </>
+  )
+}
+</TooltipProvider>
   )
 }
