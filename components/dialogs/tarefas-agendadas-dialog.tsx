@@ -1,90 +1,136 @@
-"use client"
-
-import { format } from "date-fns"
-import { ptBR } from "date-fns/locale"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Clock, User, Briefcase, AlertCircle } from "lucide-react"
-import type { TarefaAgendada } from "@/lib/types"
-import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { useState, useEffect } from "react"
 
 interface TarefasAgendadasDialogProps {
-  isOpen: boolean
-  onClose: () => void
-  tasks: TarefaAgendada[]
-  date: Date | undefined
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  task?: {
+    id: string
+    title: string
+    description: string
+    dueDate: string
+    status: string
+    assignedTo: string
+  } | null
 }
 
-export function TarefasAgendadasDialog({ isOpen, onClose, tasks, date }: TarefasAgendadasDialogProps) {
-  const getDepartmentColor = (department: string) => {
-    switch (department) {
-      case "Caixa":
-        return "bg-purple-100 text-purple-800"
-      case "Estoque":
-        return "bg-blue-100 text-blue-800"
-      case "Clientes":
-        return "bg-green-100 text-green-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
+export function TarefasAgendadasDialog({ open, onOpenChange, task }: TarefasAgendadasDialogProps) {
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [dueDate, setDueDate] = useState("")
+  const [status, setStatus] = useState("")
+  const [assignedTo, setAssignedTo] = useState("")
 
-  const getPriorityColor = (priority: "high" | "medium" | "low") => {
-    switch (priority) {
-      case "high":
-        return "bg-red-100 text-red-800"
-      case "medium":
-        return "bg-yellow-100 text-yellow-800"
-      case "low":
-        return "bg-green-100 text-green-800"
-      default:
-        return "bg-gray-100 text-gray-800"
+  useEffect(() => {
+    if (task) {
+      setTitle(task.title)
+      setDescription(task.description)
+      setDueDate(task.dueDate)
+      setStatus(task.status)
+      setAssignedTo(task.assignedTo)
+    } else {
+      // Reset form for new task
+      setTitle("")
+      setDescription("")
+      setDueDate("")
+      setStatus("")
+      setAssignedTo("")
     }
-  }
+  }, [task])
 
-  const employeeName = tasks.length > 0 ? tasks[0].employee : "Funcionário"
+  const handleSubmit = () => {
+    if (task) {
+      console.log("Atualizando tarefa:", { id: task.id, title, description, dueDate, status, assignedTo })
+      // Lógica para atualizar a tarefa
+    } else {
+      console.log("Criando nova tarefa:", { title, description, dueDate, status, assignedTo })
+      // Lógica para criar nova tarefa
+    }
+    onOpenChange(false) // Fecha o diálogo após a submissão
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[475px] p-6 bg-white rounded-lg shadow-xl">
-        <DialogHeader className="border-b pb-4 mb-4">
-          <DialogTitle className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <User className="h-6 w-6 text-blue-600" />
-            Tarefas de {employeeName}
-          </DialogTitle>
-          <DialogDescription className="text-gray-600">
-            Detalhes das tarefas agendadas para {employeeName} em{" "}
-            {date ? format(date, "PPP", { locale: ptBR }) : "data selecionada"}.
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{task ? "Editar Tarefa Agendada" : "Criar Nova Tarefa Agendada"}</DialogTitle>
+          <DialogDescription>
+            {task ? "Faça alterações nos detalhes da tarefa." : "Preencha os detalhes para agendar uma nova tarefa."}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-          {tasks.length === 0 ? (
-            <p className="text-center text-gray-500">Nenhuma tarefa encontrada para este funcionário nesta data.</p>
-          ) : (
-            tasks.map((task) => (
-              <Card key={task.id} className="border-l-4 border-l-blue-500 shadow-md">
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="secondary" className={getDepartmentColor(task.department)}>
-                      <Briefcase className="h-3 w-3 mr-1" />
-                      {task.department}
-                    </Badge>
-                    <Badge variant="outline" className={cn("font-medium", getPriorityColor(task.priority))}>
-                      <AlertCircle className="h-3 w-3 mr-1" />
-                      Prioridade: {task.priority === "high" ? "Alta" : task.priority === "medium" ? "Média" : "Baixa"}
-                    </Badge>
-                  </div>
-                  <p className="text-base font-semibold text-gray-900">{task.description}</p>
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Clock className="h-4 w-4 mr-2 text-gray-500" />
-                    Horário: {task.time}
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="title" className="text-right">
+              Título
+            </Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="description" className="text-right">
+              Descrição
+            </Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="dueDate" className="text-right">
+              Data de Vencimento
+            </Label>
+            <Input
+              id="dueDate"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="status" className="text-right">
+              Status
+            </Label>
+            <Select onValueChange={setStatus} value={status}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Selecione o status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pendente">Pendente</SelectItem>
+                <SelectItem value="em_progresso">Em Progresso</SelectItem>
+                <SelectItem value="concluida">Concluída</SelectItem>
+                <SelectItem value="cancelada">Cancelada</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="assignedTo" className="text-right">
+              Atribuído a
+            </Label>
+            <Input
+              id="assignedTo"
+              value={assignedTo}
+              onChange={(e) => setAssignedTo(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
         </div>
+        <DialogFooter>
+          <Button type="submit" onClick={handleSubmit}>
+            {task ? "Salvar Alterações" : "Criar Tarefa"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

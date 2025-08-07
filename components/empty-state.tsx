@@ -1,36 +1,22 @@
-import { cn } from "@/lib/utils"
-import { PackageX } from "lucide-react"
-import type React from "react"
+import { PackageX } from 'lucide-react'
+import { Button } from "@/components/ui/button"
 
-interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
-  icon?: React.ElementType
+interface EmptyStateProps {
   title: string
   description: string
-  children?: React.ReactNode
+  buttonText?: string
+  onButtonClick?: () => void
 }
 
-export function EmptyState({
-  icon: Icon = PackageX,
-  title,
-  description,
-  children,
-  className,
-  ...props
-}: EmptyStateProps) {
+export function EmptyState({ title, description, buttonText, onButtonClick }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center p-8 text-center bg-gray-50 dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700",
-        className,
+    <div className="flex flex-col items-center justify-center py-12 text-center">
+      <PackageX className="h-16 w-16 text-muted-foreground mb-4" />
+      <h2 className="text-2xl font-semibold text-foreground mb-2">{title}</h2>
+      <p className="text-muted-foreground max-w-md mb-6">{description}</p>
+      {buttonText && onButtonClick && (
+        <Button onClick={onButtonClick}>{buttonText}</Button>
       )}
-      {...props}
-    >
-      <div className="mb-4 text-blue-500 dark:text-blue-400">
-        <Icon className="h-12 w-12" />
-      </div>
-      <h3 className="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-2">{title}</h3>
-      <p className="text-gray-600 dark:text-gray-400 mb-4 max-w-md">{description}</p>
-      {children && <div className="mt-4">{children}</div>}
     </div>
   )
 }

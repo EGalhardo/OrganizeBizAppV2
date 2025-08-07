@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "supports-color": false,
+    }
+    return config
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -8,13 +15,6 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
-  },
-  webpack: (config) => {
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      "supports-color": false,
-    }
-    return config
   },
 }
 

@@ -2,12 +2,13 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, ArrowUpDown, Target, Hash, CheckCircle, User, FileText } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Upload, X, ArrowUpDown, Target, Hash, CheckCircle, User, FileText } from 'lucide-react'
 import type { TransferenciaTransaction } from "@/lib/types"
 
 interface TransferenciaTransactionDialogProps {
@@ -27,6 +28,12 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
     entidadeDevedora: "",
     anexo: "",
   })
+
+  const [fromAccount, setFromAccount] = useState("")
+  const [toAccount, setToAccount] = useState("")
+  const [amount, setAmount] = useState("")
+  const [transferDate, setTransferDate] = useState("")
+  const [description, setDescription] = useState("")
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -89,7 +96,13 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+      <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Registrar Transferência</DialogTitle>
+          <DialogDescription>
+            Adicione uma nova transferência financeira
+          </DialogDescription>
+        </DialogHeader>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 p-6 text-white relative overflow-hidden">
@@ -369,12 +382,89 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                     </div>
                   )}
                 </div>
+
+                {/* From Account */}
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="fromAccount" className="text-right">
+                    De (Conta)
+                  </Label>
+                  <Select onValueChange={setFromAccount} value={fromAccount}>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione a conta de origem" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="corrente">Conta Corrente</SelectItem>
+                      <SelectItem value="poupanca">Conta Poupança</SelectItem>
+                      <SelectItem value="investimento">Conta de Investimento</SelectItem>
+                      <SelectItem value="caixa">Caixa Físico</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* To Account */}
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="toAccount" className="text-right">
+                    Para (Conta)
+                  </Label>
+                  <Select onValueChange={setToAccount} value={toAccount}>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione a conta de destino" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="corrente">Conta Corrente</SelectItem>
+                      <SelectItem value="poupanca">Conta Poupança</SelectItem>
+                      <SelectItem value="investimento">Conta de Investimento</SelectItem>
+                      <SelectItem value="caixa">Caixa Físico</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Amount */}
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="amount" className="text-right">
+                    Valor (R$)
+                  </Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="col-span-3"
+                  />
+                </div>
+
+                {/* Transfer Date */}
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="transferDate" className="text-right">
+                    Data
+                  </Label>
+                  <Input
+                    id="transferDate"
+                    type="date"
+                    value={transferDate}
+                    onChange={(e) => setTransferDate(e.target.value)}
+                    className="col-span-3"
+                  />
+                </div>
+
+                {/* Description */}
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="description" className="text-right">
+                    Descrição
+                  </Label>
+                  <Textarea
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="col-span-3"
+                  />
+                </div>
               </div>
             </form>
           </div>
 
           {/* Footer com Botões Modernos */}
-          <div className="p-6 bg-gray-50/50 border-t border-gray-100">
+          <DialogFooter className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
                 type="button"
@@ -392,7 +482,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                 🔄 Registrar Transferência
               </Button>
             </div>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
