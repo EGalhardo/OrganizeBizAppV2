@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react" // Import useEffect
+import { useState, useEffect } from "react"
 import { Menu, LogOut, UserCircle, CreditCard, Crown, Users, FileText, Calendar, CheckSquare, Bell, Bot, HelpCircle, FileCheck, Building, MessageCircle, Globe, Mic, ArrowLeft, MessageSquare, Wallet } from 'lucide-react'
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -16,32 +16,32 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
-import { cn } from "@/lib/utils" // Import cn for conditional class names
+import { cn } from "@/lib/utils"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { useMobile } from "@/hooks/use-mobile"
-import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
-import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
-import Image from "next/image" // Import the Image component
-import { createClient } from "@/utils/supabase/client" // Import Supabase client
+import { useIsMobile } from "@/hooks/use-mobile" // Importação corrigida
+import { useRouter, usePathname } from "next/navigation"
+import { LogoutDialog } from "./dialogs/logout-dialog"
+import Image from "next/image"
+import { createClient } from "@/utils/supabase/client"
 
 interface TopHeaderProps {
   title?: string
   leftContent?: React.ReactNode
   onLeftContentClick?: () => void
-  showBackButton?: boolean // New prop to control back button visibility
+  showBackButton?: boolean
 }
 
 export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
-  const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false) // Novo estado para o comando de voz
+  const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false)
   const { toast } = useToast()
-  const isMobile = useMobile()
+  const isMobile = useIsMobile() // Uso corrigido
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
   const router = useRouter()
-  const pathname = usePathname() // Get the current pathname
+  const pathname = usePathname()
 
-  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null) // Estado para a URL da imagem de perfil
-  const [loadingProfileImage, setLoadingProfileImage] = useState(true) // Estado de carregamento
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null)
+  const [loadingProfileImage, setLoadingProfileImage] = useState(true)
 
   useEffect(() => {
     const fetchProfileImage = async () => {
@@ -72,7 +72,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
 
     fetchProfileImage()
 
-    // Opcional: Escutar mudanças de autenticação para atualizar a imagem em tempo real
     const { data: authListener } = createClient().auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         fetchProfileImage()
@@ -84,7 +83,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
     return () => {
       authListener.subscription.unsubscribe()
     }
-  }, []) // Executa apenas uma vez ao montar o componente
+  }, [])
 
   const handleMenuItemClick = (itemName: string) => {
     toast({
@@ -94,26 +93,23 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   }
 
   const handleVoiceCommandClick = () => {
-    setIsVoiceCommandActive((prev) => !prev) // Alterna o estado
+    setIsVoiceCommandActive((prev) => !prev)
     if (!isVoiceCommandActive) {
       toast({
         title: "Comando de Voz IA",
         description: "Ativando o assistente de voz...",
       })
-      // Lógica para ativar o comando de voz IA
     } else {
       toast({
         title: "Comando de Voz IA",
         description: "Desativando o assistente de voz...",
       })
-      // Lógica para desativar o comando de voz IA
     }
   }
 
-  // Função para lidar com o clique no botão de logout no menu mobile
   const handleMobileLogoutClick = () => {
-    setIsSheetOpen(false) // Fecha o menu lateral primeiro
-    setIsLogoutDialogOpen(true) // Em seguida, abre o diálogo de logout
+    setIsSheetOpen(false)
+    setIsLogoutDialogOpen(true)
   }
 
   return (
@@ -122,7 +118,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
         <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
           {/* Left side */}
           <div className="flex items-center">
-            {showBackButton ? ( // Se showBackButton for true, renderiza APENAS o botão de voltar
+            {showBackButton ? (
               <Button variant="ghost" size="icon" onClick={() => router.back()}>
                 <ArrowLeft className="h-6 w-6" />
                 <span className="sr-only">Voltar</span>
@@ -131,7 +127,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="icon" className="lg:hidden">
-                    <Menu className="h-6 w-6" /> {/* Sempre ícone de Menu para o toggle do menu */}
+                    <Menu className="h-6 w-6" />
                     <span className="sr-only">Toggle navigation menu</span>
                   </Button>
                 </SheetTrigger>
@@ -145,7 +141,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
                       Conta & Perfil
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/informacoes-pessoais"
                       className={cn(
@@ -161,7 +157,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Informações Pessoais</span>
                     </Link>
                     <Link
-                      href="/carteira" // New item: Carteira
+                      href="/carteira"
                       className={cn(
                         "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                         pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
@@ -171,7 +167,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                         setIsSheetOpen(false)
                       }}
                     >
-                      <Wallet className="h-4 w-4" /> {/* Wallet icon */}
+                      <Wallet className="h-4 w-4" />
                       <span>Carteira</span>
                     </Link>
                     <Link
@@ -220,7 +216,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Meu Negócio
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/orcamento"
                       className={cn(
@@ -239,14 +235,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Gestão de Equipe
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/trabalhadores"
                       className={cn(
                         "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                         pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
-                      onClick={()={() => {
+                      onClick={() => {
                         handleMenuItemClick("Trabalhadores")
                         setIsSheetOpen(false)
                       }}
@@ -286,7 +282,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Notificações
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/configuracao"
                       className={cn(
@@ -319,7 +315,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Ajuda & Suporte
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/assistencia-ia"
                       className={cn(
@@ -366,7 +362,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Instituições Governamentais
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/agt"
                       className={cn(
@@ -399,7 +395,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
                       Contactos
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" />
                     <Link
                       href="/contactos"
                       className={cn(
@@ -438,12 +434,12 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       </div>
                     </div>
                     {/* Seção de Logout */}
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full mt-4" /> {/* Separator */}
+                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full mt-4" />
                     {/* Botão de Logout modificado para controlar o diálogo */}
                     <Button
                       variant="ghost"
                       className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                      onClick={handleMobileLogoutClick} // Chama a nova função para lidar com o clique
+                      onClick={handleMobileLogoutClick}
                     >
                       <LogOut className="mr-3 h-4 w-4" />
                       <span>Sair</span>
@@ -463,7 +459,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                           size="icon"
                           className="h-10 w-10 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
                         >
-                          <Menu className="h-5 w-5" /> {/* Sempre ícone de Menu para o toggle do menu */}
+                          <Menu className="h-5 w-5" />
                           <span className="sr-only">Abrir menu</span>
                         </Button>
                       </TooltipTrigger>
@@ -502,7 +498,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Informações Pessoais</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem // New item: Carteira
+                  <DropdownMenuItem
                     className={cn(
                       "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
@@ -514,7 +510,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       className="flex items-center gap-3"
                       onClick={() => handleMenuItemClick("Carteira")}
                     >
-                      <Wallet className="h-4 w-4" /> {/* Wallet icon */}
+                      <Wallet className="h-4 w-4" />
                       <span>Carteira</span>
                     </Link>
                   </DropdownMenuItem>
@@ -819,8 +815,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   {/* Botão de Logout modificado para controlar o diálogo */}
                   <DropdownMenuItem
                     className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                    onSelect={(e) => e.preventDefault()} // Previne que o DropdownMenu feche imediatamente
-                    onClick={() => setIsLogoutDialogOpen(true)} // Abre o diálogo de logout
+                    onSelect={(e) => e.preventDefault()}
+                    onClick={() => setIsLogoutDialogOpen(true)}
                   >
                     <LogOut className="mr-3 h-4 w-4" />
                     <span>Sair</span>
@@ -843,7 +839,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     alt="OrganizeBiz Logo"
                     width={32}
                     height={32}
-                    className="mr-2 hidden lg:block" // Hidden on mobile, block on large screens
+                    className="mr-2 hidden lg:block"
                   />
                   <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">OrganizeBiz</h1>
                 </>
@@ -863,7 +859,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     onClick={handleVoiceCommandClick}
                     className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
                   >
-                    <Mic className="h-6 w-6" /> {/* Changed from BarChart2 to Mic */}
+                    <Mic className="h-6 w-6" />
                     <span className="sr-only">Comando de Voz IA</span>
                   </Button>
                 </TooltipTrigger>
@@ -880,26 +876,26 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
             >
               {" "}
               {/* Adicione 'relative' aqui */}
-              <div className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-300"> {/* Adicionado border-2 e border-gray-300 aqui */}
+              <div className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2 border-gray-300">
                 {loadingProfileImage ? (
-                  <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" /> // Placeholder de carregamento
+                  <div className="w-full h-full bg-gray-200 dark:bg-gray-700 animate-pulse" />
                 ) : profileImageUrl ? (
                   <Image
                     src={profileImageUrl || "/placeholder.svg"}
                     alt="Foto de Perfil"
-                    width={36} // Ajuste o tamanho conforme necessário
-                    height={36} // Ajuste o tamanho conforme necessário
+                    width={36}
+                    height={36}
                     className="object-cover w-full h-full"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                    <UserCircle className="h-6 w-6 text-white" /> {/* Ícone padrão se não houver imagem */}
+                    <UserCircle className="h-6 w-6 text-white" />
                   </div>
                 )}
               </div>
               {/* Sinal de notificação */}
               <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                5 {/* Número de notificações */}
+                5
               </div>
             </Link>
           </div>

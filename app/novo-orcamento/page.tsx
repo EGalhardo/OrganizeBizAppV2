@@ -1,362 +1,330 @@
-"use client"
-import { useState, useMemo, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { DollarSign, PhoneIcon as WhatsappIcon } from 'lucide-react'
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
-import { useMobile } from "@/hooks/use-mobile"
-import { CreateOrcamentoDialog } from "@/components/dialogs/create-orcamento-dialog"
+'use client'
 
-// Dummy data for categories and products
-interface Product {
-  id: string
-  name: string
-  price: number
+import { useState, useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { PlusCircle, Trash2, Loader2 } from 'lucide-react'
+import { toast } from '@/hooks/use-toast'
+import { useIsMobile } from '@/hooks/use-mobile' // Importação corrigida
+import { TopHeader } from '@/components/top-header' // Import TopHeader
+import { createClient } from '@/utils/supabase/client'
+
+interface OrcamentoItem {
+  id: number
+  descricao: string
+  quantidade: number
+  valor_unitario: number
+  total: number
 }
 
-interface Category {
+interface Cliente {
   id: string
-  name: string
-  products: Product[]
-}
-
-const categories: Category[] = [
-  {
-    id: "caixa",
-    name: "Caixa",
-    products: [
-      { id: "prato-do-dia", name: "Prato do Dia", price: 2500 },
-      { id: "funge-galinha-rija", name: "Funge com Galinha Rija", price: 3500 },
-      { id: "moamba-galinha", name: "Moamba de Galinha", price: 3800 },
-      { id: "calulu-peixe", name: "Calulu de Peixe", price: 4000 },
-      { id: "sumo-natural", name: "Sumo Natural", price: 800 },
-      { id: "agua-mineral", name: "Água Mineral", price: 500 },
-    ],
-  },
-  {
-    id: "estoque",
-    name: "Estoque",
-    products: [
-      { id: "iphone-15-pro", name: "iPhone 15 Pro", price: 1200000 },
-      { id: "samsung-galaxy-s24", name: "Samsung Galaxy S24", price: 950000 },
-      { id: "macbook-air-m3", name: "MacBook Air M3", price: 1800000 },
-      { id: "dell-xps-15", name: "Dell XPS 15", price: 1500000 },
-      { id: "smart-tv-lg-55", name: "Smart TV LG 55''", price: 700000 },
-      { id: "geladeira-brastemp", name: "Geladeira Brastemp", price: 450000 },
-    ],
-  },
-]
-
-interface OrcamentoDetails {
-  productName: string
-  quantity: number
-  normalPrice: number
-  valorEntrada: number
-  saldoPagar: number
-  parcela12x: number
-  parcela24x: number
-  parcela36x: number
-  precoAVista: number
+  nome: string
 }
 
 export default function NovoOrcamentoPage() {
-  const isMobile = useMobile()
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(undefined)
-  const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined)
-  const [quantity, setQuantity] = useState<number>(1) // New state for quantity
-  const [isCreateOrcamentoDialogOpen, setIsCreateOrcamentoDialogOpen] = useState(false) // New state
-  const [currentOrcamentoDetails, setCurrentOrcamentoDetails] = useState<OrcamentoDetails | null>(null) // New state
-  const [customValorEntrada, setCustomValorEntrada] = useState<string>("") // Novo estado para valor de entrada personalizado
-  const [isCustomValorEntrada, setIsCustomValorEntrada] = useState(false) // Novo estado para controlar se é personalizado
+  const [clienteId, setClienteId] = useState<string | null>(null)
+  const [dataEmissao, setDataEmissao] = useState('')
+  const [dataValidade, setDataValidade] = useState('')
+  const [status, setStatus] = useState('pendente')
+  const [observacoes, setObservacoes] = useState('')
+  const [items, setItems] = useState<OrcamentoItem[]>([])
+  const [newItemDescricao, setNewItemDescricao] = useState('')
+  const [newItemQuantidade, setNewItemQuantidade] = useState<number>(1)
+  const [newItemValorUnitario, setNewItemValorUnitario] = useState<number>(0)
+  const [loading, setLoading] = useState(false)
+  const [clientes, setClientes] = useState<Cliente[]>([])
+  const isMobile = useIsMobile() // Uso corrigido
 
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-    setCustomValorEntrada("") // Reset custom valor entrada
-    setIsCustomValorEntrada(false) // Reset custom valor entrada flag
-  }, [selectedProductId, selectedCategoryId])
-
-  const selectedCategory = useMemo(() => categories.find((cat) => cat.id === selectedCategoryId), [selectedCategoryId])
-  const selectedProduct = useMemo(
-    () => selectedCategory?.products.find((prod) => prod.id === selectedProductId),
-    [selectedCategory, selectedProductId],
-  )
-
-  // Calculate product price based on selected product and quantity
-  const productPrice = (selectedProduct?.price || 0) * quantity
-
-  // Determine valorEntrada based on custom input or 10% default
-  const calculatedValorEntrada =
-    isCustomValorEntrada && customValorEntrada !== ""
-      ? Number.parseFloat(customValorEntrada.replace(",", ".")) || 0
-      : productPrice > 0
-        ? productPrice / 10
-        : 0
-
-  const valorEntrada = calculatedValorEntrada
-  const saldoPagar = productPrice - valorEntrada
-  const parcela12x = saldoPagar > 0 ? saldoPagar / 12 : 0
-  const parcela24x = saldoPagar > 0 ? saldoPagar / 24 : 0
-  const parcela36x = saldoPagar > 0 ? saldoPagar / 36 : 0
-  const precoAVista = valorEntrada // Preço à Vista é o Valor de Entrada
-
-  const formatCurrency = (value: number) => {
-    return `Kz${value.toLocaleString("pt-AO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-
-  const handleWhatsAppShare = () => {
-    if (!selectedProduct) return
-
-    const details = {
-      productName: selectedProduct.name,
-      quantity: quantity,
-      normalPrice: selectedProduct.price * quantity,
-      valorEntrada: valorEntrada,
-      saldoPagar: saldoPagar,
-      parcela12x: parcela12x,
-      parcela24x: parcela24x,
-      parcela36x: parcela36x,
-      precoAVista: precoAVista,
+    const fetchClientes = async () => {
+      const supabase = createClient()
+      const { data, error } = await supabase.from('clientes').select('id, nome')
+      if (error) {
+        toast({
+          title: 'Erro ao carregar clientes',
+          description: error.message,
+          variant: 'destructive',
+        })
+      } else {
+        setClientes(data || [])
+      }
     }
-    setCurrentOrcamentoDetails(details)
-    setIsCreateOrcamentoDialogOpen(true)
+    fetchClientes()
+
+    // Set default dates
+    const today = new Date()
+    setDataEmissao(today.toISOString().split('T')[0])
+    const futureDate = new Date(today)
+    futureDate.setDate(today.getDate() + 7) // 7 days validity
+    setDataValidade(futureDate.toISOString().split('T')[0])
+  }, [])
+
+  const handleAddItem = () => {
+    if (newItemDescricao.trim() === '' || newItemQuantidade <= 0 || newItemValorUnitario < 0) {
+      toast({
+        title: 'Erro ao adicionar item',
+        description: 'Por favor, preencha todos os campos do item corretamente.',
+        variant: 'destructive',
+      })
+      return
+    }
+    const newItem: OrcamentoItem = {
+      id: items.length + 1,
+      descricao: newItemDescricao,
+      quantidade: newItemQuantidade,
+      valor_unitario: newItemValorUnitario,
+      total: newItemQuantidade * newItemValorUnitario,
+    }
+    setItems([...items, newItem])
+    setNewItemDescricao('')
+    setNewItemQuantidade(1)
+    setNewItemValorUnitario(0)
   }
 
-  const handleSaveOrcamento = (clientName: string, phoneNumber: string, details: OrcamentoDetails) => {
-    console.log("Orçamento salvo:", { clientName, phoneNumber, details })
-    // Aqui você implementaria a lógica para salvar os dados na sua lista de orçamentos
-    // Por exemplo, fazer uma chamada de API para o seu backend
+  const handleRemoveItem = (id: number) => {
+    setItems(items.filter((item) => item.id !== id))
+  }
+
+  const calculateTotalOrcamento = () => {
+    return items.reduce((sum, item) => sum + item.total, 0)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!clienteId || items.length === 0) {
+      toast({
+        title: 'Erro ao criar orçamento',
+        description: 'Por favor, selecione um cliente e adicione pelo menos um item.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    setLoading(true)
+    const supabase = createClient()
+
+    try {
+      // 1. Inserir o orçamento principal
+      const { data: orcamentoData, error: orcamentoError } = await supabase
+        .from('orcamentos')
+        .insert({
+          cliente_id: clienteId,
+          data_emissao: dataEmissao,
+          data_validade: dataValidade,
+          status,
+          valor_total: calculateTotalOrcamento(),
+          observacoes,
+        })
+        .select()
+        .single()
+
+      if (orcamentoError) throw orcamentoError
+
+      // 2. Inserir os itens do orçamento
+      const orcamentoItemsToInsert = items.map((item) => ({
+        orcamento_id: orcamentoData.id,
+        descricao: item.descricao,
+        quantidade: item.quantidade,
+        valor_unitario: item.valor_unitario,
+        total: item.total,
+      }))
+
+      const { error: itemsError } = await supabase.from('orcamento_items').insert(orcamentoItemsToInsert)
+
+      if (itemsError) throw itemsError
+
+      toast({
+        title: 'Sucesso!',
+        description: 'Orçamento criado com sucesso.',
+      })
+      // Reset form
+      setClienteId(null)
+      setItems([])
+      setObservacoes('')
+      const today = new Date()
+      setDataEmissao(today.toISOString().split('T')[0])
+      const futureDate = new Date(today)
+      futureDate.setDate(today.getDate() + 7)
+      setDataValidade(futureDate.toISOString().split('T')[0])
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao criar orçamento',
+        description: error.message,
+        variant: 'destructive',
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-gray-100">
-      <TopHeader title="Novo Orçamento" showBackButton={true} />
-      <div className="flex flex-1">
-        {!isMobile && <Sidebar activeTab="novo-orcamento" />}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm overflow-y-auto pb-20">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h1 className="text-3xl font-bold text-gray-900">Criar Orçamento</h1>
-              <Button onClick={() => window.history.back()} variant="outline">
-                Voltar
-              </Button>
-            </div>
-
-            <Card className="shadow-sm mb-6">
-              <CardHeader>
-                <CardTitle>Seleção do Produto</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="category-select">Categoria</Label>
-                  <Select
-                    value={selectedCategoryId}
-                    onValueChange={(value) => {
-                      setSelectedCategoryId(value)
-                      setSelectedProductId(undefined) // Reset product when category changes
-                      setQuantity(1) // Reset quantity when category changes
-                    }}
-                  >
-                    <SelectTrigger id="category-select">
-                      <SelectValue placeholder="Selecione a categoria" />
+    <div className="flex min-h-screen w-full flex-col bg-gray-100 dark:bg-gray-950">
+      <TopHeader title="Novo Orçamento" showBackButton={true} /> {/* Adiciona o TopHeader */}
+      <main className="flex flex-1 flex-col p-4 md:p-6">
+        <Card className="w-full max-w-4xl mx-auto">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center">Criar Novo Orçamento</CardTitle>
+            <CardDescription className="text-center">
+              Preencha os detalhes para gerar um novo orçamento para seu cliente.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="cliente">Cliente</Label>
+                  <Select value={clienteId || ''} onValueChange={setClienteId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um cliente" />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
+                      {clientes.map((cliente) => (
+                        <SelectItem key={cliente.id} value={cliente.id}>
+                          {cliente.nome}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="product-select">Produto</Label>
-                  <Select
-                    value={selectedProductId}
-                    onValueChange={(value) => {
-                      setSelectedProductId(value)
-                      setQuantity(1) // Reset quantity when product changes
-                    }}
-                    disabled={!selectedCategoryId}
-                  >
-                    <SelectTrigger id="product-select">
-                      <SelectValue placeholder="Selecione o produto" />
+                <div className="grid gap-2">
+                  <Label htmlFor="dataEmissao">Data de Emissão</Label>
+                  <Input
+                    id="dataEmissao"
+                    type="date"
+                    value={dataEmissao}
+                    onChange={(e) => setDataEmissao(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="dataValidade">Data de Validade</Label>
+                  <Input
+                    id="dataValidade"
+                    type="date"
+                    value={dataValidade}
+                    onChange={(e) => setDataValidade(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o status" />
                     </SelectTrigger>
                     <SelectContent>
-                      {selectedCategory?.products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="pendente">Pendente</SelectItem>
+                      <SelectItem value="aprovado">Aprovado</SelectItem>
+                      <SelectItem value="rejeitado">Rejeitado</SelectItem>
+                      <SelectItem value="cancelado">Cancelado</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="quantity-input">Quantidade</Label>
-                  <Input
-                    id="quantity-input"
-                    type="number"
-                    min="1"
-                    value={quantity}
-                    onChange={(e) => setQuantity(Math.max(1, Number.parseInt(e.target.value) || 1))} // Ensure quantity is at least 1
-                    disabled={!selectedProductId}
-                  />
-                </div>
-                {/* Updated field for Preço Unitário */}
-                <div className="space-y-2">
-                  <Label htmlFor="unit-price">Preço Unitário (Kz)</Label>
-                  <Input
-                    id="unit-price"
-                    type="text"
-                    value={formatCurrency(productPrice / quantity)} // Calculate unit price from total price and quantity
-                    readOnly
-                    className="font-bold"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="product-price">Preço Total (Kz)</Label>
-                  <Input
-                    id="product-price"
-                    type="text"
-                    value={formatCurrency(productPrice)}
-                    readOnly
-                    className="font-bold text-lg"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {selectedProduct && (
-              <>
-                <Card className="shadow-sm mb-6">
-                  <CardHeader>
-                    <CardTitle>Valor da Entrada</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <Label htmlFor="valor-entrada">Valor da Entrada</Label> {/* Texto atualizado */}
-                      <div className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5 text-gray-500" />
-                        <Input
-                          id="valor-entrada"
-                          type="text"
-                          value={
-                            isCustomValorEntrada ? customValorEntrada : formatCurrency(valorEntrada).replace("Kz", "")
-                          } // Exibe o valor personalizado ou o calculado
-                          onChange={(e) => {
-                            const value = e.target.value.replace("Kz", "").trim()
-                            setCustomValorEntrada(value)
-                            setIsCustomValorEntrada(value !== "") // Define como personalizado se houver valor
-                          }}
-                          className="font-bold"
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="shadow-sm mb-6">
-                  <CardHeader>
-                    <CardTitle>Resumo do Pagamento</CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-4">
-                    <div className="flex justify-between items-center">
-                      <Label>Preço Normal:</Label>
-                      <span className="font-semibold">{formatCurrency(selectedProduct.price * quantity)}</span>{" "}
-                      {/* Display original price * quantity */}
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <Label>Valor da Entrada:</Label>
-                      <span className="font-semibold text-blue-600">{formatCurrency(valorEntrada)}</span>
-                    </div>
-                    <Separator />
-                    <div className="flex justify-between items-center text-lg font-bold">
-                      <Label>Saldo a Pagar:</Label>
-                      <span>{formatCurrency(saldoPagar)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="shadow-sm mb-6">
-                  <CardHeader>
-                    <CardTitle>Simulação de Financiamento</CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-4">
-                    <div className="flex justify-between items-center">
-                      <Label>12x de:</Label>
-                      <span className="font-semibold">{formatCurrency(parcela12x)}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <Label>24x de:</Label>
-                      <span className="font-semibold">{formatCurrency(parcela24x)}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <Label>36x de:</Label>
-                      <span className="font-semibold">{formatCurrency(parcela36x)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="shadow-sm mb-6">
-                  <CardHeader>
-                    <CardTitle>Preço à Vista</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex justify-between items-center text-lg font-bold">
-                      <Label>Preço à Vista:</Label>
-                      <span className="text-green-600">{formatCurrency(precoAVista)}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Button
-                  onClick={handleWhatsAppShare}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white py-3 text-lg font-semibold flex items-center justify-center gap-2"
-                >
-                  <WhatsappIcon className="h-6 w-6" />
-                  Criar Orçamento
-                </Button>
-              </>
-            )}
-
-            {!selectedProduct && (
-              <div
-                className="mt-8 p-4 rounded-lg shadow-inner space-y-2 text-white" // Reduced p-6 to p-4 and space-y-4 to space-y-2
-                style={{ backgroundColor: "#2563eb" }}
-              >
-                <h2 className="text-xl font-bold">Envio de Orçamento por WhatsApp</h2>{" "}
-                {/* Reduced text-2xl to text-xl */}
-                <p className="text-sm">O funcionário cria o orçamento com o cliente, em tempo real.</p>{" "}
-                {/* Added text-sm */}
-                <p className="text-sm">Quando aprovado, diz:</p> {/* Added text-sm */}
-                <p className="italic ml-4 text-sm">“Dá-me o teu nome e número, que envio já pelo WhatsApp.”</p>{" "}
-                {/* Added text-sm */}
-                <p className="text-sm">O app então:</p> {/* Added text-sm */}
-                <ul className="list-disc list-inside ml-4 space-y-1 text-sm">
-                  {" "}
-                  {/* Reduced space-y-2 to space-y-1 and added text-sm */}
-                  <li>Pede nome e contacto;</li>
-                  <li>Gera um PDF com o logotipo;</li>
-                  <li>Envia o orçamento por WhatsApp com mensagem personalizada;</li>
-                  <li>Guarda os dados para futuras ações.</li>
-                </ul>
               </div>
-            )}
-          </div>
-        </main>
-      </div>
-      {isMobile && <BottomNav />}
-      <CreateOrcamentoDialog
-        open={isCreateOrcamentoDialogOpen}
-        onOpenChange={setIsCreateOrcamentoDialogOpen}
-        orcamentoDetails={currentOrcamentoDetails}
-        onSaveOrcamento={handleSaveOrcamento}
-      />
+
+              <div className="grid gap-2">
+                <Label htmlFor="observacoes">Observações</Label>
+                <Textarea
+                  id="observacoes"
+                  placeholder="Adicione quaisquer observações relevantes para o orçamento..."
+                  value={observacoes}
+                  onChange={(e) => setObservacoes(e.target.value)}
+                  rows={3}
+                />
+              </div>
+
+              <h3 className="text-lg font-semibold mt-6 mb-4">Itens do Orçamento</h3>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="grid gap-2 md:col-span-2">
+                  <Label htmlFor="newItemDescricao">Descrição</Label>
+                  <Input
+                    id="newItemDescricao"
+                    placeholder="Descrição do item"
+                    value={newItemDescricao}
+                    onChange={(e) => setNewItemDescricao(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="newItemQuantidade">Qtd.</Label>
+                  <Input
+                    id="newItemQuantidade"
+                    type="number"
+                    value={newItemQuantidade}
+                    onChange={(e) => setNewItemQuantidade(parseInt(e.target.value) || 0)}
+                    min="1"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="newItemValorUnitario">Valor Unitário</Label>
+                  <Input
+                    id="newItemValorUnitario"
+                    type="number"
+                    value={newItemValorUnitario}
+                    onChange={(e) => setNewItemValorUnitario(parseFloat(e.target.value) || 0)}
+                    step="0.01"
+                    min="0"
+                  />
+                </div>
+                <Button type="button" onClick={handleAddItem} className="md:col-span-4 lg:col-span-1">
+                  <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Item
+                </Button>
+              </div>
+
+              {items.length > 0 && (
+                <div className="mt-6">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Descrição</TableHead>
+                        <TableHead className="text-right">Qtd.</TableHead>
+                        <TableHead className="text-right">Valor Unitário</TableHead>
+                        <TableHead className="text-right">Total</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {items.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.descricao}</TableCell>
+                          <TableCell className="text-right">{item.quantidade}</TableCell>
+                          <TableCell className="text-right">{item.valor_unitario.toFixed(2)}</TableCell>
+                          <TableCell className="text-right">{item.total.toFixed(2)}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}>
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                              <span className="sr-only">Remover item</span>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <div className="flex justify-end items-center mt-4 text-lg font-bold">
+                    Total do Orçamento: {calculateTotalOrcamento().toFixed(2)} Kz
+                  </div>
+                </div>
+              )}
+
+              <Button type="submit" className="w-full mt-6" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Gerando Orçamento...
+                  </>
+                ) : (
+                  'Gerar Orçamento'
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
     </div>
   )
 }

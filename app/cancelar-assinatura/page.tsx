@@ -1,129 +1,115 @@
-"use client"
+'use client'
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
-import { useMobile } from "@/hooks/use-mobile"
-import { useRouter } from "next/navigation"
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
+import { toast } from '@/hooks/use-toast'
+import { Loader2 } from 'lucide-react'
+import { useIsMobile } from '@/hooks/use-mobile' // Importação corrigida
+import { TopHeader } from '@/components/top-header' // Import TopHeader
 
 export default function CancelarAssinaturaPage() {
-  const [reason, setReason] = useState("")
-  const [otherReason, setOtherReason] = useState("")
-  const [feedback, setFeedback] = useState("")
+  const [reason, setReason] = useState('')
+  const [feedback, setFeedback] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const isMobile = useMobile()
-  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const isMobile = useIsMobile() // Uso corrigido
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!confirmCancel) {
-      alert("Por favor, confirme que deseja cancelar a assinatura.")
+      toast({
+        title: 'Confirmação Necessária',
+        description: 'Por favor, confirme que deseja cancelar sua assinatura.',
+        variant: 'destructive',
+      })
       return
     }
-    // Here you would typically send the cancellation request to your backend
-    console.log("Reason:", reason === "other" ? otherReason : reason)
-    console.log("Feedback:", feedback)
-    console.log("Cancellation confirmed.")
-    alert("Sua assinatura foi cancelada com sucesso.")
-    router.push("/inicio") // Redirect to home or a confirmation page
+
+    setLoading(true)
+    // Simular uma chamada de API
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+
+    // Aqui você integraria a lógica real de cancelamento de assinatura
+    console.log('Motivo do cancelamento:', reason)
+    console.log('Feedback adicional:', feedback)
+
+    setLoading(false)
+    toast({
+      title: 'Assinatura Cancelada',
+      description: 'Sua assinatura foi cancelada com sucesso. Sentimos muito em vê-lo partir!',
+      variant: 'default',
+    })
+    // Redirecionar ou atualizar o estado da UI conforme necessário
   }
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-white">
-      <TopHeader title="Cancelar Assinatura" />
-      <div className="flex flex-1">
-        {!isMobile && <Sidebar />}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 flex justify-center items-start">
-          <Card className="w-full max-w-2xl shadow-lg border border-[#D1D5DB]">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-gray-800">Cancelar Assinatura</CardTitle>
-              <CardDescription className="text-gray-600">
-                Lamentamos vê-lo(a) partir. Por favor, ajude-nos a melhorar, informando o motivo do cancelamento.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-4">
-                  <Label htmlFor="reason" className="text-base font-semibold text-gray-700">
-                    Qual o principal motivo do cancelamento?
-                  </Label>
-                  <RadioGroup onValueChange={setReason} value={reason} className="space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="cost" id="cost" />
-                      <Label htmlFor="cost">Preço muito alto</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="features" id="features" />
-                      <Label htmlFor="features">Faltam recursos importantes</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="complexity" id="complexity" />
-                      <Label htmlFor="complexity">Muito complexo de usar</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="not-needed" id="not-needed" />
-                      <Label htmlFor="not-needed">Não preciso mais do serviço</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="other" id="other" />
-                      <Label htmlFor="other">Outro (por favor, especifique)</Label>
-                    </div>
-                  </RadioGroup>
-                  {reason === "other" && (
-                    <Textarea
-                      placeholder="Por favor, especifique o motivo..."
-                      value={otherReason}
-                      onChange={(e) => setOtherReason(e.target.value)}
-                      className="mt-2"
-                    />
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="feedback" className="text-base font-semibold text-gray-700">
-                    Algum feedback adicional? (Opcional)
-                  </Label>
-                  <Textarea
-                    id="feedback"
-                    placeholder="Compartilhe suas sugestões ou comentários..."
-                    value={feedback}
-                    onChange={(e) => setFeedback(e.target.value)}
-                    rows={4}
-                  />
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="confirmCancel"
-                    checked={confirmCancel}
-                    onCheckedChange={(checked) => setConfirmCancel(!!checked)}
-                  />
-                  <Label
-                    htmlFor="confirmCancel"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Eu entendo que o cancelamento da assinatura resultará na perda de acesso aos recursos premium.
-                  </Label>
-                </div>
-
-                <Button type="submit" className="w-full bg-red-600 hover:bg-red-700 text-white">
-                  Confirmar Cancelamento
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-      {isMobile && <BottomNav />}
+    <div className="flex min-h-screen w-full flex-col bg-gray-100 dark:bg-gray-950">
+      <TopHeader title="Cancelar Assinatura" showBackButton={true} /> {/* Adiciona o TopHeader */}
+      <main className="flex flex-1 flex-col items-center justify-center p-4 md:p-6">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center">Cancelar Assinatura</CardTitle>
+            <CardDescription className="text-center">
+              Lamentamos vê-lo partir. Por favor, nos diga o motivo do cancelamento.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid gap-2">
+                <Label htmlFor="reason">Motivo do Cancelamento</Label>
+                <Select value={reason} onValueChange={setReason}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um motivo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="custo">Custo muito alto</SelectItem>
+                    <SelectItem value="recursos_insuficientes">Recursos insuficientes</SelectItem>
+                    <SelectItem value="nao_uso">Não estou usando o suficiente</SelectItem>
+                    <SelectItem value="problemas_tecnicos">Problemas técnicos/bugs</SelectItem>
+                    <SelectItem value="concorrencia">Encontrei uma alternativa melhor</SelectItem>
+                    <SelectItem value="outros">Outro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="feedback">Feedback Adicional (Opcional)</Label>
+                <Textarea
+                  id="feedback"
+                  placeholder="Compartilhe qualquer feedback que possa nos ajudar a melhorar."
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="confirmCancel"
+                  checked={confirmCancel}
+                  onCheckedChange={(checked) => setConfirmCancel(!!checked)}
+                />
+                <Label htmlFor="confirmCancel" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                  Eu entendo que o cancelamento é irreversível e desejo prosseguir.
+                </Label>
+              </div>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Cancelando...
+                  </>
+                ) : (
+                  'Confirmar Cancelamento'
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
     </div>
   )
 }

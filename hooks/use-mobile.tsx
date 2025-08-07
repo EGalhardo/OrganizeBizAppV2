@@ -1,23 +1,31 @@
-// hooks/use-mobile.tsx
+'use client'
 
 import { useEffect, useState } from "react"
 
-export function useIsMobile() {
+/**
+ * Custom hook to detect if the current viewport width is considered mobile.
+ * @param breakpoint The maximum width for a mobile device (default is 768px).
+ * @returns A boolean indicating if the device is mobile.
+ */
+export function useIsMobile(breakpoint = 768) {
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768)
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < breakpoint)
     }
 
-    // Executa ao carregar a página
-    handleResize()
+    // Set initial state
+    checkIsMobile()
 
-    window.addEventListener("resize", handleResize)
+    // Add event listener for window resize
+    window.addEventListener("resize", checkIsMobile)
+
+    // Clean up event listener on component unmount
     return () => {
-      window.removeEventListener("resize", handleResize)
+      window.removeEventListener("resize", checkIsMobile)
     }
-  }, [])
+  }, [breakpoint]) // Re-run effect if breakpoint changes
 
   return isMobile
 }
