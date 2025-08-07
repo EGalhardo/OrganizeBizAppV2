@@ -89,13 +89,13 @@ export function Sidebar() {
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-              <Menu className="h-5 w-5" /> {/* Replaced MenuIcon with Menu from lucide-react */}
+              <Menu className="h-5 w-5" />
               <span className="sr-only">Toggle navigation menu</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="flex flex-col">
             <Link href="#" className="flex items-center gap-2 text-lg font-semibold">
-              <Package2 className="h-6 w-6" /> {/* Replaced Package2Icon with Package2 from lucide-react */}
+              <Package2 className="h-6 w-6" />
               <span className="sr-only">Acme Inc</span>
             </Link>
             <ScrollArea className="flex-1 py-2">
@@ -114,11 +114,11 @@ export function Sidebar() {
           <div className="flex h-full max-h-screen flex-col gap-2">
             <div className="flex h-[60px] items-center border-b px-6">
               <Link className="flex items-center gap-2 font-semibold" href="#">
-                <Package2 className="h-6 w-6" /> {/* Replaced Package2Icon with Package2 from lucide-react */}
+                <Package2 className="h-6 w-6" />
                 <span className="">Acme Inc</span>
               </Link>
               <Button className="ml-auto h-8 w-8" size="icon" variant="outline">
-                <Bell className="h-4 w-4" /> {/* Replaced BellIcon with Bell from lucide-react */}
+                <Bell className="h-4 w-4" />
                 <span className="sr-only">Toggle notifications</span>
               </Button>
             </div>

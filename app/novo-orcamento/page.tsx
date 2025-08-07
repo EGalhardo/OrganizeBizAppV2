@@ -6,11 +6,11 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { DollarSign, PhoneIcon as WhatsappIcon } from "lucide-react"
+import { DollarSign, PhoneIcon as WhatsappIcon } from 'lucide-react'
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import { CreateOrcamentoDialog } from "@/components/dialogs/create-orcamento-dialog"
 
 // Dummy data for categories and products
@@ -66,7 +66,7 @@ interface OrcamentoDetails {
 }
 
 export default function NovoOrcamentoPage() {
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(undefined)
   const [selectedProductId, setSelectedProductId] = useState<string | undefined>(undefined)
   const [quantity, setQuantity] = useState<number>(1) // New state for quantity

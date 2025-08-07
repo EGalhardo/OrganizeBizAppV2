@@ -4,14 +4,16 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Copy, DollarSign, Users, Percent, Info, PlayCircle } from "lucide-react"
+import { Copy, DollarSign, Users, Percent, Info, PlayCircle } from 'lucide-react'
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { useEffect } from "react" // Ensure useEffect is imported
+import { useMobile } from "@/hooks/use-mobile" // Updated import
 
 export default function AfiliadosPage() {
   const affiliateLink = "https://seusite.com/afiliado?ref=seucodigo"
+  const isMobile = useMobile() // Updated hook usage
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -153,7 +155,7 @@ export default function AfiliadosPage() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
+      <div className={isMobile ? "" : "hidden"}>
         <BottomNav activeTab="afiliados" />
       </div>
     </div>

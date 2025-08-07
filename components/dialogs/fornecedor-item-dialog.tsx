@@ -1,81 +1,172 @@
-'use client'
+"use client"
 
-import { Button } from "@/components/ui/button"
+import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useState } from "react"
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden" // Import VisuallyHidden for accessibility
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Fornecedor } from "@/lib/types"
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden" // Import VisuallyHidden
 
-export function FornecedorItemDialog() {
-  const [open, setOpen] = useState(false)
-  const [fornecedorName, setFornecedorName] = useState("")
-  const [fornecedorContact, setFornecedorContact] = useState("")
+interface FornecedorItemDialogProps {
+  isOpen: boolean
+  onClose: () => void
+  fornecedor?: Fornecedor | null
+  onSave: (fornecedor: Fornecedor) => void
+  isNew: boolean
+}
 
-  const handleSubmit = () => {
-    // Logic to handle form submission, e.g., save to database
-    console.log("Fornecedor Name:", fornecedorName)
-    console.log("Fornecedor Contact:", fornecedorContact)
-    setOpen(false)
-    // Reset form fields
-    setFornecedorName("")
-    setFornecedorContact("")
+export function FornecedorItemDialog({
+  isOpen,
+  onClose,
+  fornecedor,
+  onSave,
+  isNew,
+}: FornecedorItemDialogProps) {
+  const [formData, setFormData] = useState<Fornecedor>(
+    fornecedor || {
+      id: "",
+      nome: "",
+      contacto: "",
+      email: "",
+      nif: "",
+      endereco: "",
+      tipoFornecimento: "",
+      status: "ativo",
+      dataCadastro: new Date(),
+      observacoes: "",
+    },
+  )
+
+  useEffect(() => {
+    if (fornecedor) {
+      setFormData(fornecedor)
+    } else if (isNew) {
+      setFormData({
+        id: "",
+        nome: "",
+        contacto: "",
+        email: "",
+        nif: "",
+        endereco: "",
+        tipoFornecimento: "",
+        status: "ativo",
+        dataCadastro: new Date(),
+        observacoes: "",
+      })
+    }
+  }, [fornecedor, isNew])
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { id, value } = e.target
+    setFormData((prev) => ({ ...prev, [id]: value }))
+  }
+
+  const handleSelectChange = (value: string, id: string) => {
+    setFormData((prev) => ({ ...prev, [id]: value }))
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    onSave(formData)
+    onClose()
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline">Adicionar Fornecedor</Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        {/* Added DialogHeader, DialogTitle, and DialogDescription for accessibility */}
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[600px] p-6">
         <DialogHeader>
-          <DialogTitle>
-            <VisuallyHidden>Adicionar Novo Fornecedor</VisuallyHidden>
-          </DialogTitle>
-          <DialogDescription>
-            <VisuallyHidden>Preencha os detalhes para adicionar um novo fornecedor.</VisuallyHidden>
-          </DialogDescription>
+          {/* Adicionado DialogTitle e DialogDescription para acessibilidade */}
+          <VisuallyHidden>
+            <DialogTitle>{isNew ? "Adicionar Novo Fornecedor" : "Editar Fornecedor"}</DialogTitle>
+            <DialogDescription>
+              {isNew
+                ? "Preencha os detalhes para adicionar um novo fornecedor."
+                : "Edite os detalhes do fornecedor existente."}
+            </DialogDescription>
+          </VisuallyHidden>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">
+            {isNew ? "Adicionar Novo Fornecedor" : "Editar Fornecedor"}
+          </h2>
         </DialogHeader>
-        {/* Your existing visual header content can go here if needed, or rely on the form labels */}
-        <h2 className="text-lg font-semibold text-center mb-4">Adicionar Novo Fornecedor</h2>
-        <div className="grid gap-4 py-4">
+        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">
+            <Label htmlFor="nome" className="text-right">
               Nome
             </Label>
+            <Input id="nome" value={formData.nome} onChange={handleChange} className="col-span-3" required />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="contacto" className="text-right">
+              Contacto
+            </Label>
+            <Input id="contacto" value={formData.contacto} onChange={handleChange} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="email" className="text-right">
+              Email
+            </Label>
+            <Input id="email" type="email" value={formData.email} onChange={handleChange} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="nif" className="text-right">
+              NIF
+            </Label>
+            <Input id="nif" value={formData.nif} onChange={handleChange} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="endereco" className="text-right">
+              Endereço
+            </Label>
+            <Textarea id="endereco" value={formData.endereco} onChange={handleChange} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="tipoFornecimento" className="text-right">
+              Tipo de Fornecimento
+            </Label>
             <Input
-              id="name"
-              value={fornecedorName}
-              onChange={(e) => setFornecedorName(e.target.value)}
+              id="tipoFornecimento"
+              value={formData.tipoFornecimento}
+              onChange={handleChange}
               className="col-span-3"
             />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="contact" className="text-right">
-              Contacto
+            <Label htmlFor="status" className="text-right">
+              Status
             </Label>
-            <Input
-              id="contact"
-              value={fornecedorContact}
-              onChange={(e) => setFornecedorContact(e.target.value)}
-              className="col-span-3"
-            />
+            <Select value={formData.status} onValueChange={(value) => handleSelectChange(value, "status")}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Selecione o status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ativo">Ativo</SelectItem>
+                <SelectItem value="inativo">Inativo</SelectItem>
+                <SelectItem value="pendente">Pendente</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-        </div>
-        <DialogFooter>
-          <Button type="submit" onClick={handleSubmit}>
-            Salvar Fornecedor
-          </Button>
-        </DialogFooter>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="observacoes" className="text-right">
+              Observações
+            </Label>
+            <Textarea id="observacoes" value={formData.observacoes} onChange={handleChange} className="col-span-3" />
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit">{isNew ? "Adicionar" : "Salvar Alterações"}</Button>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   )

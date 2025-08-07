@@ -4,26 +4,12 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import {
-  DollarSign,
-  Calendar,
-  FileText,
-  Edit,
-  Send,
-  Download,
-  Trash2,
-  PlusCircle,
-  Users,
-  Search,
-  CheckCircle,
-  Clock,
-  Eye,
-} from "lucide-react"
+import { DollarSign, Calendar, FileText, Edit, Send, Download, Trash2, PlusCircle, Users, Search, CheckCircle, Clock, Eye } from 'lucide-react'
 import { Badge } from "@/components/ui/badge"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import { OrcamentoViewDialog } from "@/components/dialogs/orcamento-view-dialog"
 import { OrcamentoEditDialog } from "@/components/dialogs/orcamento-edit-dialog"
 import { Toaster } from "@/components/ui/toaster"
@@ -44,7 +30,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 export default function OrcamentoPage() {
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
   const { toast } = useToast()
   const router = useRouter()
 

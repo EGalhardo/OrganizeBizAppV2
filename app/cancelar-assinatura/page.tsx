@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import { useRouter } from "next/navigation"
 
 export default function CancelarAssinaturaPage() {
@@ -20,7 +20,7 @@ export default function CancelarAssinaturaPage() {
   const [otherReason, setOtherReason] = useState("")
   const [feedback, setFeedback] = useState("")
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
   const router = useRouter()
 
   const handleSubmit = (e: React.FormEvent) => {

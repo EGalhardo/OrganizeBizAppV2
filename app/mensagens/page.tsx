@@ -6,12 +6,12 @@ import { useState, useEffect } from "react"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { MessageSquare, Inbox, MailOpen, Trash2 } from "lucide-react"
+import { MessageSquare, Inbox, MailOpen, Trash2 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { MessageViewDialog } from "@/components/dialogs/message-view-dialog"
 import { Button } from "@/components/ui/button"
 import { BottomNav } from "@/components/bottom-nav"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import {
   AlertDialog,
@@ -84,7 +84,7 @@ export default function MensagensPage() {
 
   const unreadMessages = messages.filter((msg) => !msg.read)
   const readMessages = messages.filter((msg) => msg.read)
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-white">

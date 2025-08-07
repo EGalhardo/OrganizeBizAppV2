@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { cn } from "@/lib/utils" // Import cn for conditional class names
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
 import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
 import Image from "next/image" // Import the Image component
@@ -34,7 +34,7 @@ interface TopHeaderProps {
 export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
   const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false) // Novo estado para o comando de voz
   const { toast } = useToast()
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
   const router = useRouter()
@@ -246,7 +246,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                         "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
                         pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
-                      onClick={() => {
+                      onClick={()={() => {
                         handleMenuItemClick("Trabalhadores")
                         setIsSheetOpen(false)
                       }}

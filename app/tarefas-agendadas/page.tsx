@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react" // Ensure useEffect is imported
-import { CalendarIcon, Plus, Clock, ChevronLeft, ChevronRight, Trash2 } from "lucide-react"
+import { CalendarIcon, Plus, Clock, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +10,7 @@ import type { TarefaAgendada } from "@/lib/types"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useMobile } from "@/hooks/use-mobile"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 export default function TarefasAgendadasPage() {
-  const isMobile = useIsMobile()
+  const isMobile = useMobile()
   const [currentDate, setCurrentDate] = useState(new Date(2024, 5, 16))
   const [selectedDate, setSelectedDate] = useState(16)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
