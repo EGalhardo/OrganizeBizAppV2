@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useToast } from "@/hooks/use-toast"
+import { Progress } from "@/components/ui/progress" // Import Progress component
 import {
   CalendarIcon,
   TrendingUp,
@@ -19,25 +21,38 @@ import {
   ArrowUpDown,
   Target,
   Sparkles,
+  Pencil,
+  AlignLeft,
 } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import type { Meta } from "@/lib/types"
+import { Textarea } from "@/components/ui/textarea" // Import Textarea
 
 interface MetaDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit?: (data: Omit<Meta, "id" | "valorAtual" | "status">) => void
+  onSubmit?: (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => void // Adjusted Omit
   modulo: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Pagamentos" | "Transferencias"
   meta?: Meta | null
 }
 
 export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaDialogProps) {
+  const [isLoading, setIsLoading] = useState(false)
+  const [errors, setErrors] = useState<{
+    titulo?: string
+    tipo?: string
+    valor?: string
+    prazo?: string
+  }>({})
+  const { toast } = useToast()
   const [formData, setFormData] = useState({
     modulo: modulo,
     tipo: "",
     periodo: "Mensal" as "Mensal" | "Semanal" | "Diária",
-    valor: 0, // This will be updated in useEffect
+    titulo: "",
+    descricao: "",
+    valor: "" as string, // Alterado para string para permitir campo vazio
     prazo: new Date(),
   })
 
@@ -48,9 +63,12 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
         modulo: modulo,
         tipo: meta?.tipo || "",
         periodo: meta?.periodo || "Mensal",
-        valor: meta?.valor ?? null, // Changed to null for empty initial state when adding
-        prazo: meta?.prazo || new Date(),
+        titulo: meta?.titulo || "",
+        descricao: meta?.descricao || "",
+        valor: meta?.valorMeta?.toString() || "", // Converte para string
+        prazo: meta?.dataFim || new Date(),
       })
+      setErrors({}) // Clear errors on open
     }
   }, [open, modulo, meta])
 
@@ -121,18 +139,87 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
   const config = moduleConfig[modulo]
   const Icon = config.icon
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Ensure valor is a number before submission, converting null/empty string to 0
+    setIsLoading(true)
+    setErrors({})
+
+    let hasErrors = false
+    const newErrors: {
+      titulo?: string
+      tipo?: string
+      valor?: string
+      prazo?: string
+    } = {}
+
     const submittedValor = Number(formData.valor)
-    if (onSubmit && formData.tipo && submittedValor > 0) {
-      onSubmit({ ...formData, valor: submittedValor })
+
+    if (!formData.titulo) {
+      newErrors.titulo = "O título da meta é obrigatório."
+      hasErrors = true
     }
-    onOpenChange(false)
+    if (!formData.tipo) {
+      newErrors.tipo = "O tipo de meta é obrigatório."
+      hasErrors = true
+    }
+    // Validação para o campo de valor
+    if (formData.valor === "" || isNaN(submittedValor) || submittedValor <= 0) {
+      newErrors.valor = "O valor da meta deve ser um número positivo."
+      hasErrors = true
+    }
+    if (!formData.prazo || formData.prazo < new Date()) {
+      // Basic date validation
+      newErrors.prazo = "A data limite deve ser válida e no futuro."
+      hasErrors = true
+    }
+
+    if (hasErrors) {
+      setErrors(newErrors)
+      setIsLoading(false)
+      toast({
+        title: "Erro de Validação",
+        description: "Por favor, corrija os erros no formulário.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      if (onSubmit) {
+        await onSubmit({
+          modulo: formData.modulo,
+          tipo: formData.tipo,
+          periodo: formData.periodo,
+          titulo: formData.titulo,
+          descricao: formData.descricao,
+          valorMeta: submittedValor,
+          dataFim: formData.prazo,
+        })
+      }
+      toast({
+        title: "Sucesso!",
+        description: meta ? "Meta atualizada com sucesso." : "Meta criada com sucesso.",
+      })
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro ao salvar meta:", error)
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao salvar a meta. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleInputChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    // Para o campo 'valor', armazena a string diretamente
+    if (field === "valor") {
+      setFormData((prev) => ({ ...prev, [field]: value }))
+    } else {
+      setFormData((prev) => ({ ...prev, [field]: value }))
+    }
   }
 
   return (
@@ -160,6 +247,39 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form className="p-6 space-y-6" onSubmit={handleSubmit}>
+              {/* Título da Meta */}
+              <div className="space-y-3">
+                <Label htmlFor="titulo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Pencil className="w-4 h-4" />
+                  Título da Meta
+                </Label>
+                <Input
+                  id="titulo"
+                  type="text"
+                  value={formData.titulo}
+                  onChange={(e) => handleInputChange("titulo", e.target.value)}
+                  placeholder="Ex: Aumentar receita mensal"
+                  className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  required
+                />
+                {errors.titulo && <p className="text-red-500 text-sm mt-1">{errors.titulo}</p>}
+              </div>
+
+              {/* Descrição da Meta */}
+              <div className="space-y-3">
+                <Label htmlFor="descricao" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <AlignLeft className="w-4 h-4" />
+                  Descrição
+                </Label>
+                <Textarea
+                  id="descricao"
+                  value={formData.descricao}
+                  onChange={(e) => handleInputChange("descricao", e.target.value)}
+                  placeholder="Detalhes sobre como atingir esta meta..."
+                  className="min-h-[80px] border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                />
+              </div>
+
               {/* Tipo */}
               <div className="space-y-3">
                 <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
@@ -185,6 +305,7 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                     ))}
                   </SelectContent>
                 </Select>
+                {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
               </div>
 
               {/* Período */}
@@ -223,9 +344,9 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                   <Input
                     id="valor"
                     type="number"
-                    value={formData.valor ?? ""} // Display empty string if null
-                    onChange={(e) => handleInputChange("valor", e.target.value === "" ? null : Number(e.target.value))} // Set to null if empty
-                    placeholder="Digite o valor da meta"
+                    value={formData.valor} // Agora exibe a string diretamente
+                    onChange={(e) => handleInputChange("valor", e.target.value)} // Armazena a string diretamente
+                    placeholder={config.valorLabel.includes("Kz") ? "Ex: 50000.00" : "Ex: 100"}
                     min="0"
                     step="0.01"
                     className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 text-lg font-medium"
@@ -235,6 +356,7 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                     {config.valorLabel.includes("Kz") ? "Kz" : "Un"}
                   </div>
                 </div>
+                {errors.valor && <p className="text-red-500 text-sm mt-1">{errors.valor}</p>}
               </div>
 
               {/* Prazo */}
@@ -266,8 +388,21 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                     />
                   </PopoverContent>
                 </Popover>
+                {errors.prazo && <p className="text-red-500 text-sm mt-1">{errors.prazo}</p>}
               </div>
             </form>
+            {meta && meta.valorAtual !== undefined && (
+              <div className="space-y-3 pt-4 px-6">
+                {" "}
+                {/* Added px-6 for padding */}
+                <Label className="text-sm font-semibold text-gray-800 flex items-center gap-2">Progresso Atual</Label>
+                <Progress value={(meta.valorAtual / meta.valorMeta) * 100} className="h-3 rounded-full" />
+                <p className="text-sm text-gray-600">
+                  {config.valorLabel.includes("Kz") ? `Kz ${meta.valorAtual.toFixed(2)}` : `${meta.valorAtual} Un`} /{" "}
+                  {config.valorLabel.includes("Kz") ? `Kz ${meta.valorMeta.toFixed(2)}` : `${meta.valorMeta} Un`}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Footer com Botões Modernos */}
@@ -282,11 +417,17 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                 Cancelar
               </Button>
               <Button
-                type="submit" // Changed to submit to trigger form onSubmit
+                type="submit"
                 className={`flex-1 h-12 bg-gradient-to-r ${config.gradient} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
-                disabled={!formData.tipo || (formData.valor ?? 0) <= 0} // Check against 0 if null
+                disabled={
+                  isLoading ||
+                  !formData.titulo ||
+                  !formData.tipo ||
+                  formData.valor === "" ||
+                  Number(formData.valor) <= 0
+                }
               >
-                {meta ? "✨ Atualizar" : "🎯 Criar Meta"}
+                {isLoading ? (meta ? "Atualizando..." : "Criando...") : meta ? "✨ Atualizar" : "🎯 Criar Meta"}
               </Button>
             </div>
           </div>

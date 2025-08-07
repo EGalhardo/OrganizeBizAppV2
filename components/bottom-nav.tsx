@@ -7,7 +7,7 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab }: BottomNavProps) {
   const tabs = [
-    { id: "inicio", label: "Início", icon: Home, href: "/" },
+    { id: "inicio", label: "Início", icon: Home, href: "/inicio" },
     { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
     { id: "relatorio", label: "Relatório", icon: FileText, href: "/relatorio" },
     { id: "metas", label: "Metas", icon: Target, href: "/metas" },

@@ -69,7 +69,7 @@ export default function EmailPage() {
                     <Phone className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
                     <div>
                       <p className="text-gray-900 font-medium">Telefone</p>
-                      <p className="text-gray-600">+244 923 456 789</p>
+                      <p className="text-gray-600">+244 951 006 421</p>
                     </div>
                   </div>
 
@@ -78,10 +78,10 @@ export default function EmailPage() {
                     <div>
                       <p className="text-gray-900 font-medium">WhatsApp</p>
                       <a
-                        href="https://wa.me/244923456789"
+                        href="https://wa.me/244951006421"
                         className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
                       >
-                        +244 923 456 789
+                        +244 951 006 421
                       </a>
                     </div>
                   </div>
@@ -179,7 +179,7 @@ export default function EmailPage() {
                     className="bg-transparent border-white text-white hover:bg-white hover:text-indigo-600"
                   >
                     <Phone className="h-4 w-4 mr-2" />
-                    +244 923 456 789
+                    +244 951 006 421
                   </Button>
                 </div>
               </CardContent>

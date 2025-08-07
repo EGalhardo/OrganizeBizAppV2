@@ -158,7 +158,7 @@ export function VideoTutorials() {
                 {/* Thumbnail */}
                 <div className="relative">
                   <img
-                    src={tutorial.thumbnail || "/placeholder.svg?height=180&width=320&query=video tutorial"}
+                    src={"/images/youtube-background-logo otimizado.jpg"}
                     alt={tutorial.title}
                     className="w-full h-40 object-cover rounded-t-lg"
                   />

@@ -1,5 +1,7 @@
-import { Home, BarChart3, FileText, Target } from "lucide-react"
+import { Home, BarChart3, FileText, Target, LogOut } from "lucide-react"
 import Link from "next/link"
+import { LogoutDialog } from "@/components/dialogs/logout-dialog" // Import the LogoutDialog
+import { Button } from "@/components/ui/button" // Ensure Button is imported if used within LogoutDialog's trigger
 
 interface SidebarProps {
   activeTab: string
@@ -7,7 +9,7 @@ interface SidebarProps {
 
 export function Sidebar({ activeTab }: SidebarProps) {
   const tabs = [
-    { id: "inicio", label: "Início", icon: Home, href: "/" },
+    { id: "inicio", label: "Início", icon: Home, href: "/inicio" }, // Alterado de "/" para "/inicio"
     { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
     { id: "relatorio", label: "Relatório", icon: FileText, href: "/relatorio" },
     { id: "metas", label: "Metas", icon: Target, href: "/metas" },
@@ -34,7 +36,7 @@ export function Sidebar({ activeTab }: SidebarProps) {
               <li key={tab.id}>
                 <Link
                   href={tab.href}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 hover:scale-105 hover:shadow-md ${
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 hover:scale-105 hover:shadow-md text-base sm:text-sm ${
                     isActive
                       ? "bg-blue-50 text-blue-600 border border-blue-200 shadow-sm"
                       : "text-gray-700 hover:bg-gray-50"
@@ -61,6 +63,16 @@ export function Sidebar({ activeTab }: SidebarProps) {
             <p className="text-xs text-gray-500 truncate">Offline</p>
           </div>
         </div>
+        {/* Logout Dialog Trigger */}
+        <LogoutDialog>
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+          >
+            <LogOut className="mr-3 h-4 w-4" />
+            <span>Sair</span>
+          </Button>
+        </LogoutDialog>
       </div>
     </aside>
   )

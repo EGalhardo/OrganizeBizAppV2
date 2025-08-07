@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS estoque_transactions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  data DATE NOT NULL,
+  tipo TEXT NOT NULL, -- 'EntradaStock' | 'SaidaStock'
+  nome TEXT NOT NULL,
+  quantidade INTEGER NOT NULL,
+  valor_total NUMERIC(10, 2) NOT NULL,
+  anexo TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_estoque_transactions_data ON estoque_transactions (data);
+CREATE INDEX IF NOT EXISTS idx_estoque_transactions_tipo ON estoque_transactions (tipo);

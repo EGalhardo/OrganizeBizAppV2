@@ -1,15 +1,6 @@
 "use client"
-import { useState } from "react"
-import { SelectItem } from "@/components/ui/select"
-
-import { SelectContent } from "@/components/ui/select"
-
-import { SelectValue } from "@/components/ui/select"
-
-import { SelectTrigger } from "@/components/ui/select"
-
-import { Select } from "@/components/ui/select"
-
+import { useState, useEffect } from "react"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input" // Changed from Select
 import { Badge } from "@/components/ui/badge"
@@ -301,12 +292,15 @@ const mockReportData = {
 }
 
 export default function RelatorioPage() {
-  // Changed from selectedPeriod to selectedDate
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0]) // YYYY-MM-DD format
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0])
   const [selectedCategory, setSelectedCategory] = useState<Category>("caixa")
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
   const [selectedFormat, setSelectedFormat] = useState<"excel" | "pdf">("excel")
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   // Data now always refers to 'hoje' from mockReportData, as the date input doesn't filter mock data
   const data = mockReportData.hoje[selectedCategory] || mockReportData.hoje.caixa
@@ -904,6 +898,8 @@ export default function RelatorioPage() {
         category={selectedCategory}
         format={selectedFormat}
         onConfirmExport={handleConfirmExport}
+        reportData={data} // Pass the data object here
+        reportDate={selectedDate} // Pass the selected date here
       />
     </div>
   )

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, DollarSign, Users, CalendarDays } from "lucide-react"
+import { DollarSign, Users, CalendarDays } from "lucide-react"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TopHeader } from "@/components/top-header"
@@ -22,6 +22,10 @@ export default function TotalGanhoPage() {
   const [activeReferrals, setActiveReferrals] = useState(0)
   const [firstEarningDate, setFirstEarningDate] = useState<Date | null>(null)
   const [monthlyHistory, setMonthlyHistory] = useState<MonthlyEarning[]>([])
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   useEffect(() => {
     // Simulate fetching data for total earnings and referrals
@@ -48,11 +52,7 @@ export default function TotalGanhoPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Header */}
-      <TopHeader
-        title="Total Ganho"
-        leftContent={<ArrowLeft className="h-5 w-5" />}
-        onLeftContentClick={() => router.back()}
-      />
+      <TopHeader title="Total Ganho" showBackButton={true} />
 
       <div className="flex">
         {/* Desktop Sidebar */}
@@ -62,46 +62,48 @@ export default function TotalGanhoPage() {
 
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#2563eb]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Total Acumulado</CardTitle>
-                <DollarSign className="h-5 w-5 text-green-600" />
+                <CardTitle className="text-sm font-medium text-white">Total Acumulado</CardTitle>
+                <DollarSign className="h-5 w-5 text-white" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">Kz {totalAccumulatedEarnings.toLocaleString("pt-AO")}</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Desde o início do programa</p>
+                <div className="text-2xl font-bold text-white">
+                  Kz {totalAccumulatedEarnings.toLocaleString("pt-AO")}
+                </div>
+                <p className="text-xs text-gray-200 dark:text-gray-300">Desde o início do programa</p>
               </CardContent>
             </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#16a34a]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Total de Indicados</CardTitle>
-                <Users className="h-5 w-5 text-blue-600" />
+                <CardTitle className="text-sm font-medium text-white">Total de Indicados</CardTitle>
+                <Users className="h-5 w-5 text-white" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{totalReferrals}</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Pessoas que você indicou</p>
+                <div className="text-2xl font-bold text-white">{totalReferrals}</div>
+                <p className="text-xs text-gray-200 dark:text-gray-300">Pessoas que você indicou</p>
               </CardContent>
             </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#9333ea]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Indicados Ativos</CardTitle>
-                <Users className="h-5 w-5 text-purple-600" />
+                <CardTitle className="text-sm font-medium text-white">Indicados Ativos</CardTitle>
+                <Users className="h-5 w-5 text-white" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{activeReferrals}</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Com assinatura ativa</p>
+                <div className="text-2xl font-bold text-white">{activeReferrals}</div>
+                <p className="text-xs text-gray-200 dark:text-gray-300">Com assinatura ativa</p>
               </CardContent>
             </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#f97316]">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Primeiro Ganho</CardTitle>
-                <CalendarDays className="h-5 w-5 text-orange-600" />
+                <CardTitle className="text-sm font-medium text-white">Primeiro Ganho</CardTitle>
+                <CalendarDays className="h-5 w-5 text-white" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">
+                <div className="text-2xl font-bold text-white">
                   {firstEarningDate ? firstEarningDate.toLocaleDateString("pt-AO") : "N/A"}
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Data do seu primeiro rendimento</p>
+                <p className="text-xs text-gray-200 dark:text-gray-300">Data do seu primeiro rendimento</p>
               </CardContent>
             </Card>
           </div>
@@ -146,6 +148,10 @@ export default function TotalGanhoPage() {
               </div>
             </CardContent>
           </Card>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">
+            <span className="font-bold">Nota:</span> Página Rendimento Total – Afiliados. Mostra tudo o que já ganhaste
+            como afiliado desde o início!
+          </p>
         </main>
       </div>
 

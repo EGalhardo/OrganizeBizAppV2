@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { CalendarIcon, Plus, Clock, ChevronLeft, ChevronRight } from "lucide-react"
+import { useState, useEffect } from "react" // Ensure useEffect is imported
+import { CalendarIcon, Plus, Clock, ChevronLeft, ChevronRight, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -11,17 +11,32 @@ import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
 import { useIsMobile } from "@/hooks/use-mobile"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function TarefasAgendadasPage() {
   const isMobile = useIsMobile()
-  const [currentDate, setCurrentDate] = useState(new Date(2024, 5, 16)) // June 16, 2024
+  const [currentDate, setCurrentDate] = useState(new Date(2024, 5, 16))
   const [selectedDate, setSelectedDate] = useState(16)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [dialogTasks, setDialogTasks] = useState<TarefaAgendada[]>([])
+  const [taskToDeleteId, setTaskToDeleteId] = useState<number | null>(null)
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   // Mock data for scheduled tasks
-  const scheduledDates = [11, 16, 21] // Dates with tasks for calendar dots
-  const tasksForSelectedDate: TarefaAgendada[] = [
+  const [tasks, setTasks] = useState<TarefaAgendada[]>([
     {
       id: 1,
       employee: "Monica",
@@ -54,7 +69,17 @@ export default function TarefasAgendadasPage() {
       description: "Reunião com cliente X para acompanhamento de projeto.",
       priority: "high",
     },
-  ]
+  ])
+
+  const handleDeleteTask = (id: number) => {
+    setTasks(tasks.filter((task) => task.id !== id))
+    setTaskToDeleteId(null) // Reset the ID after deletion
+  }
+
+  const scheduledDates = [11, 16, 21] // Dates with tasks for calendar dots
+  const tasksForSelectedDate = tasks.filter(
+    (task) => true, // In a real app, you'd filter by selectedDate
+  )
 
   const monthNames = [
     "Janeiro",
@@ -141,7 +166,7 @@ export default function TarefasAgendadasPage() {
   }
 
   const handleTaskCardClick = (employeeName: string) => {
-    const tasksForEmployee = tasksForSelectedDate.filter((task) => task.employee === employeeName)
+    const tasksForEmployee = tasks.filter((task) => task.employee === employeeName)
     setDialogTasks(tasksForEmployee)
     setIsDialogOpen(true)
   }
@@ -234,12 +259,11 @@ export default function TarefasAgendadasPage() {
                 {tasksForSelectedDate.map((task) => (
                   <Card
                     key={task.id}
-                    className="border-l-4 border-l-blue-500 shadow-md hover:shadow-lg transition-shadow duration-200 cursor-pointer"
-                    onClick={() => handleTaskCardClick(task.employee)}
+                    className="border-l-4 border-l-blue-500 shadow-md hover:shadow-lg transition-shadow duration-200"
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 space-y-2">
+                        <div className="flex-1 space-y-2" onClick={() => handleTaskCardClick(task.employee)}>
                           <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-semibold text-gray-900">{task.employee}</h4>
                             <Badge variant="secondary" className={getDepartmentColor(task.department)}>
@@ -253,6 +277,35 @@ export default function TarefasAgendadasPage() {
                             <Clock className="h-3 w-3 mr-1" />
                             {task.time}
                           </Badge>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                                onClick={(e) => {
+                                  e.stopPropagation() // Prevent card click from firing
+                                  setTaskToDeleteId(task.id)
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza de que deseja eliminar esta tarefa? Esta ação não pode ser desfeita.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => taskToDeleteId && handleDeleteTask(taskToDeleteId)}>
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </div>
                     </CardContent>
@@ -278,26 +331,26 @@ export default function TarefasAgendadasPage() {
 
             {/* Summary Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-0 hover:shadow-lg transition-shadow duration-200">
+              <Card className="bg-[#2563eb] border-0 hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-blue-600 mb-1">{scheduledDates.length}</div>
-                  <div className="text-sm text-blue-700">Dias com Tarefas</div>
+                  <div className="text-2xl font-bold text-white mb-1">{scheduledDates.length}</div>
+                  <div className="text-sm text-white">Dias com Tarefas</div>
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-green-50 to-green-100/50 border-0 hover:shadow-lg transition-shadow duration-200">
+              <Card className="bg-[#16a34a] border-0 hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-green-600 mb-1">{tasksForSelectedDate.length}</div>
-                  <div className="text-sm text-green-700">Tarefas Hoje</div>
+                  <div className="text-2xl font-bold text-white mb-1">{tasksForSelectedDate.length}</div>
+                  <div className="text-sm text-white">Tarefas Hoje</div>
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-purple-50 to-purple-100/50 border-0 hover:shadow-lg transition-shadow duration-200">
+              <Card className="bg-[#9333ea] border-0 hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-purple-600 mb-1">
+                  <div className="text-2xl font-bold text-white mb-1">
                     {new Set(tasksForSelectedDate.map((t) => t.employee)).size}
                   </div>
-                  <div className="text-sm text-purple-700">Funcionários</div>
+                  <div className="text-sm text-white">Funcionários</div>
                 </CardContent>
               </Card>
             </div>

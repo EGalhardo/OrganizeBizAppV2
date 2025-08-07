@@ -4,18 +4,18 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Copy, DollarSign, Users, Percent, Info, PlayCircle, CheckCircle } from "lucide-react"
+import { Copy, DollarSign, Users, Percent, Info, PlayCircle } from "lucide-react"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
+import { useEffect } from "react" // Ensure useEffect is imported
 
 export default function AfiliadosPage() {
-  const affiliateLink = "https://seusite.com/afiliado?ref=seucodigo" // Placeholder link
+  const affiliateLink = "https://seusite.com/afiliado?ref=seucodigo"
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(affiliateLink)
-    alert("Link de afiliado copiado!")
-  }
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -43,10 +43,10 @@ export default function AfiliadosPage() {
               <Link href="/indicados" className="block">
                 {" "}
                 {/* Added Link wrapper */}
-                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#2563eb] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">N° Indicados</CardTitle>
-                    <Users className="h-4 w-4 text-gray-500" />
+                    <Users className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">123</div>
@@ -55,10 +55,10 @@ export default function AfiliadosPage() {
               </Link>
               {/* Wrap the "Total Ganho" card with a Link */}
               <Link href="/total-ganho" className="block">
-                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#16a34a] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Total Ganho</CardTitle>
-                    <DollarSign className="h-4 w-4 text-gray-500" />
+                    <DollarSign className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">Kz 1.234,56</div>
@@ -67,10 +67,10 @@ export default function AfiliadosPage() {
               </Link>
               {/* Link for Rendimento Mensal */}
               <Link href="/rendimento-mensal" className="block">
-                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#9333ea] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Rendimento Mensal</CardTitle>
-                    <Percent className="h-4 w-4 text-gray-500" />
+                    <Percent className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">Kz 30.000</div>
@@ -93,7 +93,7 @@ export default function AfiliadosPage() {
               <CardContent>
                 <div className="flex space-x-2">
                   <Input readOnly value={affiliateLink} className="flex-1" />
-                  <Button onClick={copyToClipboard} variant="outline" size="icon">
+                  <Button onClick={() => navigator.clipboard.writeText(affiliateLink)} variant="outline" size="icon">
                     <Copy className="h-4 w-4" />
                   </Button>
                 </div>
@@ -146,25 +146,6 @@ export default function AfiliadosPage() {
                     </p>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Ready to Start Section */}
-            <Card className="border-[#E6E6E6]">
-              <CardHeader className="text-center">
-                <CardTitle className="flex items-center justify-center gap-2">
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                  Pronto para Começar?
-                </CardTitle>
-                <CardDescription>Comece a ganhar hoje mesmo!</CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-center">
-                <Button
-                  size="lg"
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold w-full sm:w-auto px-10 py-5" // Changed w-[80%] to w-full
-                >
-                  Ver Detalhes do Programa
-                </Button>
               </CardContent>
             </Card>
           </div>

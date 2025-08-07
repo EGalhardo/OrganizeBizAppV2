@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,6 +15,10 @@ export default function RendimentoMensalPage() {
   const [indicados, setIndicados] = useState<RendimentoMensalIndicado[]>([])
   const [totalGanhoNoMes, setTotalGanhoNoMes] = useState(0)
   const [numeroIndicadosAtivos, setNumeroIndicadosAtivos] = useState(0)
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   useEffect(() => {
     // Simulate fetching data for referred users
@@ -91,11 +94,7 @@ export default function RendimentoMensalPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Header */}
-      <TopHeader
-        title="Rendimento Mensal"
-        leftContent={<ArrowLeft className="h-5 w-5" />}
-        onLeftContentClick={() => router.back()}
-      />
+      <TopHeader title="Rendimento Mensal" showBackButton={true} />
 
       <div className="flex">
         {/* Desktop Sidebar */}
@@ -109,24 +108,24 @@ export default function RendimentoMensalPage() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
             {" "}
             {/* Stacks on small, 2 columns on medium/large */}
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="bg-[#2563eb] text-white hover:shadow-lg transition-shadow duration-200">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">Total Ganho no Mês</CardTitle>
-                <span className="text-2xl font-bold text-green-600">Kz</span>
+                <span className="text-white text-2xl font-bold">Kz</span>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">Kz {totalGanhoNoMes.toLocaleString("pt-AO")}</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Baseado em indicados ativos</p>
+                <p className="text-xs text-white">Baseado em indicados ativos</p>
               </CardContent>
             </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+            <Card className="bg-[#16a34a] text-white hover:shadow-lg transition-shadow duration-200">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">Indicados Ativos</CardTitle>
-                <span className="text-2xl font-bold text-blue-600">#</span>
+                <span className="text-white text-2xl font-bold">#</span>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{numeroIndicadosAtivos}</div>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Indicados com assinatura ativa</p>
+                <p className="text-xs text-white">Indicados com assinatura ativa</p>
               </CardContent>
             </Card>
           </div>
@@ -187,6 +186,12 @@ export default function RendimentoMensalPage() {
               </div>
             </CardContent>
           </Card>
+          <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+            <p>
+              <span className="font-bold">Nota:</span> Página Rendimento Mensal – Afiliados. Mostra quanto ganhaste
+              neste mês com os teus indicados!
+            </p>
+          </div>
         </main>
       </div>
 

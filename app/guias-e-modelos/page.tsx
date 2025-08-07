@@ -15,16 +15,19 @@ export default function GuiasEModelosPage() {
       icon: FileText,
       title: "Formulários",
       description: "Formulários oficiais da AGT",
+      url: "https://www.agt.gov.ao/formularios", // Placeholder URL for AGT forms
     },
     {
       icon: Book,
       title: "Manuais",
       description: "Manuais e guias detalhados",
+      url: "https://www.agt.gov.ao/manuais", // Placeholder URL for AGT manuals
     },
     {
       icon: Calculator,
       title: "Tributos",
       description: "Informações sobre tributos",
+      url: "https://www.agt.gov.ao/tributos", // Placeholder URL for AGT taxes
     },
   ]
 
@@ -33,30 +36,36 @@ export default function GuiasEModelosPage() {
       title: "Modelo de Declaração IVA",
       date: "15/05/2023",
       type: "Formulário",
+      downloadUrl: "https://www.agt.gov.ao/download/declaracao-iva.pdf", // Placeholder URL for IVA declaration
     },
     {
       title: "Guia de Imposto Industrial",
       date: "03/04/2023",
       type: "Guia",
+      downloadUrl: "https://www.agt.gov.ao/download/guia-imposto-industrial.pdf", // Placeholder URL for Industrial Tax Guide
     },
     {
       title: "Formulário de Isenção Fiscal",
       date: "22/03/2023",
       type: "Formulário",
+      downloadUrl: "https://www.agt.gov.ao/download/isencao-fiscal.pdf", // Placeholder URL for Tax Exemption Form
     },
     {
       title: "Manual do Contribuinte 2023",
       date: "10/02/2023",
       type: "Manual",
+      downloadUrl: "https://www.agt.gov.ao/download/manual-contribuinte-2023.pdf", // Placeholder URL for Taxpayer Manual
     },
   ]
 
-  const handleCategoryClick = (category: string) => {
-    toast.info(`Abrindo categoria: ${category}`)
+  const handleCategoryClick = (categoryTitle: string, url: string) => {
+    toast.info(`Redirecionando para: ${categoryTitle}`)
+    window.open(url, "_blank") // Open the URL in a new tab
   }
 
-  const handleDownload = (document: string) => {
-    toast.success(`Baixando: ${document}`)
+  const handleDownload = (documentTitle: string, downloadUrl: string) => {
+    toast.success(`Baixando: ${documentTitle}`)
+    window.open(downloadUrl, "_blank") // Open the download URL in a new tab
   }
 
   const handleBackClick = () => {
@@ -128,7 +137,7 @@ export default function GuiasEModelosPage() {
                   <Card
                     key={index}
                     className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group"
-                    onClick={() => handleCategoryClick(category.title)}
+                    onClick={() => handleCategoryClick(category.title, category.url)}
                   >
                     <CardContent className="p-6 text-center text-white">
                       <div className="mb-4 flex justify-center">
@@ -172,7 +181,7 @@ export default function GuiasEModelosPage() {
                           size="sm"
                           variant="ghost"
                           className="text-white hover:bg-white/20 flex-shrink-0"
-                          onClick={() => handleDownload(doc.title)}
+                          onClick={() => handleDownload(doc.title, doc.downloadUrl)}
                         >
                           <Download className="w-4 h-4" />
                         </Button>

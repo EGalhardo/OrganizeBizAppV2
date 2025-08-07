@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
@@ -30,12 +30,27 @@ import { Toaster } from "@/components/ui/toaster"
 import { useToast } from "@/components/ui/use-toast"
 import { Input } from "@/components/ui/input"
 import type { Orcamento } from "@/lib/types"
-import { useRouter } from "next/navigation" // Import useRouter
+import { useRouter } from "next/navigation"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function OrcamentoPage() {
   const isMobile = useIsMobile()
   const { toast } = useToast()
-  const router = useRouter() // Initialize useRouter
+  const router = useRouter()
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const [orcamentos, setOrcamentos] = useState<Orcamento[]>([
     {
@@ -43,57 +58,83 @@ export default function OrcamentoPage() {
       cliente: "João Silva",
       dataCriacao: new Date("2024-07-10"),
       validade: new Date("2024-07-20"),
-      total: 5000,
+      total: 7000, // Updated total
       status: "enviado",
-      itens: [
-        { id: "I001", nome: "Consultoria", quantidade: 1, preco: 1500, total: 1500 },
-        { id: "I002", nome: "Desenvolvimento", quantidade: 1, preco: 4000, total: 4000 },
-      ],
-      subtotal: 5500,
-      desconto: 500,
-      observacoes: "Orçamento para projeto inicial.",
+      itens: [{ id: "I001", nome: "Funge com Galinha Rija", quantidade: 2, preco: 3500, total: 7000 }],
+      subtotal: 7000,
+      desconto: 0,
+      observacoes: "Orçamento para almoço de negócios.",
     },
     {
       id: "ORC002",
       cliente: "Maria Santos",
       dataCriacao: new Date("2024-07-12"),
       validade: new Date("2024-07-20"),
-      total: 1500,
+      total: 1200000, // Updated total
       status: "aprovado",
-      itens: [{ id: "I003", nome: "Design", quantidade: 1, preco: 1500, total: 1500 }],
-      subtotal: 1500,
+      itens: [{ id: "I003", nome: "iPhone 15 Pro", quantidade: 1, preco: 1200000, total: 1200000 }],
+      subtotal: 1200000,
       desconto: 0,
-      observacoes: "Proposta para novo website.",
+      observacoes: "Proposta para compra de novo smartphone.",
     },
     {
       id: "ORC003",
       cliente: "Pedro Costa",
       dataCriacao: new Date("2024-07-05"),
-      validade: new Date("2024-02-10"), // Changed to match image
-      total: 1100, // Changed to match image
+      validade: new Date("2024-07-15"), // Adjusted validity
+      total: 4000, // Updated total
       status: "rascunho",
-      itens: [{ id: "I005", nome: "Manutenção", quantidade: 1, preco: 1200, total: 1200 }], // Changed to match image
-      subtotal: 1200,
-      desconto: 100,
-      observacoes: "Rascunho para logo.",
+      itens: [{ id: "I005", nome: "Calulu de Peixe", quantidade: 1, preco: 4000, total: 4000 }],
+      subtotal: 4000,
+      desconto: 0,
+      observacoes: "Rascunho para pedido de jantar.",
     },
     {
       id: "ORC004",
-      cliente: "Ana Oliveira", // Changed to match image
+      cliente: "Ana Oliveira",
       dataCriacao: new Date("2024-07-01"),
-      validade: new Date("2024-01-30"), // Changed to match image
-      total: 1800, // Changed to match image
+      validade: new Date("2024-07-10"), // Adjusted validity
+      total: 1800000, // Updated total
       status: "expirado",
-      itens: [{ id: "I006", nome: "Treinamento", quantidade: 1, preco: 2000, total: 2000 }], // Changed to match image
-      subtotal: 2000,
-      desconto: 200,
-      observacoes: "Cliente optou por outra solução.",
+      itens: [{ id: "I006", nome: "MacBook Air M3", quantidade: 1, preco: 1800000, total: 1800000 }],
+      subtotal: 1800000,
+      desconto: 0,
+      observacoes: "Cliente optou por outro modelo de laptop.",
+    },
+    {
+      id: "ORC005",
+      cliente: "Carlos Pereira",
+      dataCriacao: new Date("2024-07-15"),
+      validade: new Date("2024-07-25"),
+      total: 5000,
+      status: "enviado",
+      itens: [
+        { id: "I007", nome: "Prato do Dia", quantidade: 1, preco: 2500, total: 2500 },
+        { id: "I008", nome: "Sumo Natural", quantidade: 2, preco: 800, total: 1600 },
+        { id: "I009", nome: "Água Mineral", quantidade: 2, preco: 500, total: 1000 },
+      ],
+      subtotal: 5100,
+      desconto: 100,
+      observacoes: "Orçamento para refeição e bebidas.",
+    },
+    {
+      id: "ORC006",
+      cliente: "Sofia Rodrigues",
+      dataCriacao: new Date("2024-07-18"),
+      validade: new Date("2024-07-28"),
+      total: 950000,
+      status: "rascunho",
+      itens: [{ id: "I010", nome: "Samsung Galaxy S24", quantidade: 1, preco: 950000, total: 950000 }],
+      subtotal: 950000,
+      desconto: 0,
+      observacoes: "Rascunho para novo celular.",
     },
   ])
 
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [selectedOrcamento, setSelectedOrcamento] = useState<Orcamento | null>(null)
+  const [orcamentoToDeleteId, setOrcamentoToDeleteId] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState<Orcamento["status"] | "Todos">("Todos")
 
@@ -138,6 +179,7 @@ export default function OrcamentoPage() {
       description: `O orçamento ${orcamentoId} foi excluído com sucesso.`,
       variant: "destructive",
     })
+    setOrcamentoToDeleteId(null) // Reset the ID after deletion
   }
 
   const getStatusColor = (status: string) => {
@@ -187,7 +229,7 @@ export default function OrcamentoPage() {
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-gray-100">
-      <TopHeader /> {/* TopHeader agora ocupa a largura total */}
+      <TopHeader title="Orçamento" />
       <div className="flex flex-1">
         {!isMobile && <Sidebar />}
         <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">
@@ -243,9 +285,7 @@ export default function OrcamentoPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Button
-                onClick={() => router.push("/novo-orcamento")} // Navigate to /novo-orcamento
-              >
+              <Button onClick={() => router.push("/novo-orcamento")}>
                 <PlusCircle className="mr-2 h-5 w-5" />
                 Novo Orçamento
               </Button>
@@ -333,10 +373,37 @@ export default function OrcamentoPage() {
                           <Download className="h-4 w-4" />
                           <span className="sr-only">Download</span>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteOrcamento(orcamento.id)}>
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                          <span className="sr-only">Excluir</span>
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setOrcamentoToDeleteId(orcamento.id)
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                              <span className="sr-only">Excluir</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Tem certeza de que deseja eliminar este orçamento? Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => orcamentoToDeleteId && handleDeleteOrcamento(orcamentoToDeleteId)}
+                              >
+                                Eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   </CardContent>

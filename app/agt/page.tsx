@@ -4,7 +4,7 @@ import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
 import { Card, CardContent } from "@/components/ui/card"
-import { FileText, HelpCircle, ExternalLink, Search, Shield } from "lucide-react"
+import { FileText, HelpCircle, ExternalLink, Search, Shield, Users, Award } from "lucide-react"
 import Link from "next/link"
 
 export default function AGTPage() {
@@ -33,8 +33,8 @@ export default function AGTPage() {
 
             {/* Grid de Serviços */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-              {/* Guias e Modelos Oficiais */}
-              <Link href="/guias-e-modelos">
+              {/* Serviços Fiscais */}
+              <Link href="/servicos-fiscais">
                 <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
                   <CardContent className="p-6 text-center text-white">
                     <div className="mb-4 flex justify-center">
@@ -42,14 +42,16 @@ export default function AGTPage() {
                         <FileText className="w-6 h-6" />
                       </div>
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">Guias e Modelos</h3>
-                    <p className="text-sm opacity-90">Oficiais</p>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Fiscais</h3>
+                    <p className="text-sm opacity-90">Gerais</p>
                   </CardContent>
                 </Card>
               </Link>
 
-              {/* FAQ Tributário Angolano */}
-              <Link href="/faq-tributario">
+              {/* Serviços Aduaneiros */}
+              <Link href="/servicos-aduaneiros">
+                {" "}
+                {/* Updated href here */}
                 <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
                   <CardContent className="p-6 text-center text-white">
                     <div className="mb-4 flex justify-center">
@@ -57,14 +59,14 @@ export default function AGTPage() {
                         <HelpCircle className="w-6 h-6" />
                       </div>
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">FAQ Tributário</h3>
-                    <p className="text-sm opacity-90">Angolano</p>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Aduaneiros</h3>
+                    <p className="text-sm opacity-90">Importação/Exportação</p>
                   </CardContent>
                 </Card>
               </Link>
 
-              {/* Links Diretos para a AGT */}
-              <Link href="/link-diretos">
+              {/* Serviços Electrónicos */}
+              <Link href="/servicos-electronicos">
                 <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
                   <CardContent className="p-6 text-center text-white">
                     <div className="mb-4 flex justify-center">
@@ -72,14 +74,14 @@ export default function AGTPage() {
                         <ExternalLink className="w-6 h-6" />
                       </div>
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">Links Diretos para a</h3>
-                    <p className="text-sm opacity-90">AGT</p>
+                    <h3 className="text-lg font-semibold mb-2">Serviços Electrónicos</h3>
+                    <p className="text-sm opacity-90">Online</p>
                   </CardContent>
                 </Card>
               </Link>
 
-              {/* Consulta de Situação Fiscal */}
-              <Link href="/consulta-situacao">
+              {/* Contribuinte Singular */}
+              <Link href="/contribuinte-singular">
                 <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
                   <CardContent className="p-6 text-center text-white">
                     <div className="mb-4 flex justify-center">
@@ -87,8 +89,38 @@ export default function AGTPage() {
                         <Search className="w-6 h-6" />
                       </div>
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">Consulta de Situação</h3>
-                    <p className="text-sm opacity-90">Fiscal</p>
+                    <h3 className="text-lg font-semibold mb-2">Contribuinte Singular</h3>
+                    <p className="text-sm opacity-90">Pessoa Física</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Contribuinte Colectivo */}
+              <Link href="/contribuinte-colectivo">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <Users className="w-6 h-6" /> {/* Using Users icon for collective */}
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Contribuinte Colectivo</h3>
+                    <p className="text-sm opacity-90">Pessoa Jurídica</p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              {/* Tributação Especial */}
+              <Link href="/tributacao-especial">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
+                  <CardContent className="p-6 text-center text-white">
+                    <div className="mb-4 flex justify-center">
+                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
+                        <Award className="w-6 h-6" /> {/* Using Award icon for special taxation */}
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">Tributação Especial</h3>
+                    <p className="text-sm opacity-90">Regimes Específicos</p>
                   </CardContent>
                 </Card>
               </Link>

@@ -64,7 +64,7 @@ export default function AssistenciaIAPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/50 to-white">
+    <div className="min-h-screen bg-white">
       <TopHeader title="Assistência IA" />
 
       <div className="flex">

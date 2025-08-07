@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react" // Ensure useEffect is imported
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -64,6 +64,10 @@ export default function TrabalhadorPage() {
     status: "ativo" as const,
     permissoes: [] as string[],
   })
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const [trabalhadores] = useState<Trabalhador[]>([
     {
@@ -428,56 +432,56 @@ export default function TrabalhadorPage() {
 
           {/* Stats Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 hover:shadow-lg transition-all duration-300">
+            <Card className="bg-[#2563eb] border-[#2563eb] hover:shadow-lg transition-all duration-300">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-blue-600 text-sm font-medium">Total</p>
-                    <p className="text-2xl font-bold text-blue-900">{trabalhadores.length}</p>
+                    <p className="text-white text-sm font-medium">Total</p>
+                    <p className="text-2xl font-bold text-white">{trabalhadores.length}</p>
                   </div>
-                  <Users className="w-8 h-8 text-blue-600" />
+                  <Users className="w-8 h-8 text-white" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 hover:shadow-lg transition-all duration-300">
+            <Card className="bg-[#16a34a] border-[#16a34a] hover:shadow-lg transition-all duration-300">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-green-600 text-sm font-medium">Ativos</p>
-                    <p className="text-2xl font-bold text-green-900">
+                    <p className="text-white text-sm font-medium">Ativos</p>
+                    <p className="text-2xl font-bold text-white">
                       {trabalhadores.filter((w) => w.status === "ativo").length}
                     </p>
                   </div>
-                  <CheckCircle className="w-8 h-8 text-green-600" />
+                  <CheckCircle className="w-8 h-8 text-white" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200 hover:shadow-lg transition-all duration-300">
+            <Card className="bg-[#9333ea] border-[#9333ea] hover:shadow-lg transition-all duration-300">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-yellow-600 text-sm font-medium">Pendentes</p>
-                    <p className="text-2xl font-bold text-yellow-900">
+                    <p className="text-white text-sm font-medium">Pendentes</p>
+                    <p className="text-2xl font-bold text-white">
                       {trabalhadores.filter((w) => w.status === "pendente").length}
                     </p>
                   </div>
-                  <Clock className="w-8 h-8 text-yellow-600" />
+                  <Clock className="w-8 h-8 text-white" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 hover:shadow-lg transition-all duration-300">
+            <Card className="bg-[#f97316] border-[#f97316] hover:shadow-lg transition-all duration-300">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-purple-600 text-sm font-medium">Departamentos</p>
-                    <p className="text-2xl font-bold text-purple-900">
+                    <p className="text-white text-sm font-medium">Departamentos</p>
+                    <p className="text-2xl font-bold text-white">
                       {new Set(trabalhadores.map((w) => w.departamento)).size}
                     </p>
                   </div>
-                  <Building className="w-8 h-8 text-purple-600" />
+                  <Building className="w-8 h-8 text-white" />
                 </div>
               </CardContent>
             </Card>
@@ -560,7 +564,7 @@ export default function TrabalhadorPage() {
                         <Edit className="w-4 h-4" />
                       </Button>
                       <Button size="sm" variant="ghost" className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600">
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4 text-red-500" /> {/* Added text-red-500 */}
                       </Button>
                     </div>
                   </div>

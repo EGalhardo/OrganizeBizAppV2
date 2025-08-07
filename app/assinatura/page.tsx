@@ -1,7 +1,7 @@
 "use client"
 
-import React from "react"
-import { useRouter } from "next/navigation" // Import useRouter
+import React, { useEffect } from "react" // Ensure useEffect is imported
+import { useRouter } from "next/navigation"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button"
 import { Check, X, Star, Crown, Zap, Headphones } from "lucide-react"
 
 export default function AssinaturaPage() {
-  const router = useRouter() // Initialize useRouter
+  const router = useRouter()
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const plans = [
     {
@@ -106,7 +110,7 @@ export default function AssinaturaPage() {
 
   const handleChoosePlan = (planName: string) => {
     console.log(`Chosen plan: ${planName}`)
-    router.push("/pagamento") // Navigate to the payment page
+    router.push("/metodo-de-pagamento") // Navigate to the payment method page
   }
 
   return (
@@ -229,9 +233,9 @@ export default function AssinaturaPage() {
 
           {/* Comparison Table */}
           <Card className="overflow-hidden mb-8">
-            <CardHeader className="text-center bg-gradient-to-r from-blue-100 to-white">
-              <CardTitle className="text-xl lg:text-2xl font-bold">Comparação Detalhada</CardTitle>
-              <CardDescription className="text-base">
+            <CardHeader className="text-center bg-[#2563eb]">
+              <CardTitle className="text-xl lg:text-2xl font-bold text-white">Comparação Detalhada</CardTitle>
+              <CardDescription className="text-base text-white">
                 Compare todos os recursos disponíveis em cada plano
               </CardDescription>
             </CardHeader>
@@ -240,7 +244,7 @@ export default function AssinaturaPage() {
               <div className="block lg:hidden">
                 {features.map((category, categoryIndex) => (
                   <div key={categoryIndex} className="border-b last:border-b-0">
-                    <div className="bg-blue-100 p-4 font-semibold text-blue-800">{category.category}</div>
+                    <div className="bg-[#2563eb] p-4 font-semibold text-white">{category.category}</div>
                     {category.items.map((item, itemIndex) => (
                       <div key={itemIndex} className="p-4 border-b last:border-b-0">
                         <div className="font-medium mb-3">{item.name}</div>
@@ -290,8 +294,8 @@ export default function AssinaturaPage() {
                   <tbody>
                     {features.map((category, categoryIndex) => (
                       <React.Fragment key={categoryIndex}>
-                        <tr className="bg-blue-100">
-                          <td colSpan={4} className="p-4 font-semibold text-blue-800">
+                        <tr className="bg-[#2563eb]">
+                          <td colSpan={4} className="p-4 font-semibold text-white">
                             {category.category}
                           </td>
                         </tr>
@@ -333,17 +337,17 @@ export default function AssinaturaPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-center">
-                <div className="bg-gradient-to-r from-blue-100 to-white rounded-2xl p-6">
-                  <Headphones className="h-12 w-12 text-blue-500 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-gray-900 mb-4">Precisa de Ajuda?</h3>
-                  <p className="text-gray-600 mb-6 leading-relaxed">
+                <div className="bg-[#2563eb] rounded-2xl p-6">
+                  <Headphones className="h-12 w-12 text-white mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-white mb-4">Precisa de Ajuda?</h3>
+                  <p className="text-white mb-6 leading-relaxed">
                     Nossa equipe está pronta para ajudar você a escolher o melhor plano e migrar seus dados.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <Button className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3">Falar com Vendas</Button>
+                    <Button className="bg-white text-[#2563eb] hover:bg-gray-100 px-6 py-3">Falar com Vendas</Button>
                     <Button
                       variant="outline"
-                      className="border-blue-500 text-blue-500 hover:bg-blue-50 px-6 py-3 bg-transparent"
+                      className="border-white text-white hover:bg-white hover:text-[#2563eb] px-6 py-3 bg-transparent"
                     >
                       Ver FAQ
                     </Button>

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
+import { useToast } from "@/hooks/use-toast"
 
 interface CaixaTransactionDialogProps {
   open: boolean
@@ -28,44 +29,105 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     anexo: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const [isLoading, setIsLoading] = useState(false)
+  const [errors, setErrors] = useState<{
+    tipo?: string
+    nome?: string
+    quantidade?: string
+    valorTotal?: string
+    metodoPagamento?: string
+    statusPagamento?: string
+  }>({})
+  const { toast } = useToast()
 
-    if (
-      !formData.tipo ||
-      !formData.nome ||
-      !formData.quantidade ||
-      !formData.valorTotal ||
-      !formData.metodoPagamento ||
-      !formData.statusPagamento
-    ) {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setErrors({})
+
+    let hasErrors = false
+    const newErrors: {
+      tipo?: string
+      nome?: string
+      quantidade?: string
+      valorTotal?: string
+      metodoPagamento?: string
+      statusPagamento?: string
+    } = {}
+
+    if (!formData.tipo) {
+      newErrors.tipo = "O tipo é obrigatório."
+      hasErrors = true
+    }
+    if (!formData.nome) {
+      newErrors.nome = "O nome é obrigatório."
+      hasErrors = true
+    }
+    if (!formData.quantidade || Number.parseInt(formData.quantidade) <= 0) {
+      newErrors.quantidade = "A quantidade deve ser um número positivo."
+      hasErrors = true
+    }
+    if (!formData.valorTotal || Number.parseFloat(formData.valorTotal) <= 0) {
+      newErrors.valorTotal = "O valor total deve ser um número positivo."
+      hasErrors = true
+    }
+    if (!formData.metodoPagamento) {
+      newErrors.metodoPagamento = "O método de pagamento é obrigatório."
+      hasErrors = true
+    }
+    if (!formData.statusPagamento) {
+      newErrors.statusPagamento = "O status de pagamento é obrigatório."
+      hasErrors = true
+    }
+
+    if (hasErrors) {
+      setErrors(newErrors)
+      setIsLoading(false)
+      toast({
+        title: "Erro de Validação",
+        description: "Por favor, corrija os erros no formulário.",
+        variant: "destructive",
+      })
       return
     }
 
-    onSubmit({
-      tipo: formData.tipo as "Receita" | "Despesa",
-      nome: formData.nome,
-      quantidade: Number.parseInt(formData.quantidade),
-      valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
-      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
-      entidadeDevedora: formData.entidadeDevedora,
-      anexo: formData.anexo || undefined,
-    })
-
-    // Reset form
-    setFormData({
-      tipo: "",
-      nome: "",
-      quantidade: "",
-      valorTotal: "",
-      metodoPagamento: "",
-      statusPagamento: "",
-      entidadeDevedora: "",
-      anexo: "",
-    })
-
-    onOpenChange(false)
+    try {
+      await onSubmit({
+        tipo: formData.tipo as "Receita" | "Despesa",
+        nome: formData.nome,
+        quantidade: Number.parseInt(formData.quantidade),
+        valorTotal: Number.parseFloat(formData.valorTotal),
+        metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
+        statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
+        entidadeDevedora: formData.entidadeDevedora,
+        anexo: formData.anexo || undefined,
+      })
+      toast({
+        title: "Sucesso!",
+        description: "Transação registrada com sucesso.",
+      })
+      // Reset form
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "",
+        valorTotal: "",
+        metodoPagamento: "",
+        statusPagamento: "",
+        entidadeDevedora: "",
+        anexo: "",
+      })
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro ao registrar transação:", error)
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao registrar a transação. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCancel = () => {
@@ -133,6 +195,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
                 </div>
 
                 {/* Nome */}
@@ -149,6 +212,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     required
                     className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                   />
+                  {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
 
                 {/* Quantidade */}
@@ -167,6 +231,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     required
                     className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                   />
+                  {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
                 </div>
 
                 {/* Valor Total */}
@@ -190,6 +255,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       Kz
                     </div>
                   </div>
+                  {errors.valorTotal && <p className="text-red-500 text-sm mt-1">{errors.valorTotal}</p>}
                 </div>
 
                 {/* Método de Pagamento */}
@@ -229,6 +295,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  {errors.metodoPagamento && <p className="text-red-500 text-sm mt-1">{errors.metodoPagamento}</p>}
                 </div>
 
                 {/* Status do Pagamento */}
@@ -262,6 +329,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
                 </div>
 
                 {/* Entidade Devedora */}
@@ -350,8 +418,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                 type="submit"
                 onClick={handleSubmit}
                 className="flex-1 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
               >
-                💰 Registrar Transação
+                {isLoading ? "Registrando..." : "💰 Registrar Transação"}
               </Button>
             </div>
           </div>

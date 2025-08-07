@@ -137,14 +137,14 @@ export default function TermosEPoliticasPage() {
           </div>
 
           <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-              <CardTitle className="flex items-center gap-2 text-blue-900">
-                <Shield className="h-6 w-6" />
+            <CardHeader className="bg-[#2563eb]">
+              <CardTitle className="flex items-center gap-2 text-white">
+                <Shield className="h-6 w-6 text-white" />
                 Informações Importantes
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
-              <p className="text-gray-700 leading-relaxed">
+              <p className="text-black leading-relaxed">
                 Estes termos regem o uso do nosso aplicativo de gestão empresarial. Leia atentamente cada cláusula antes
                 de aceitar. Ao utilizar nossos serviços, você concorda com todas as condições estabelecidas abaixo.
               </p>
@@ -173,12 +173,12 @@ export default function TermosEPoliticasPage() {
 
           <Separator className="my-6" />
 
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 mb-6 hover:shadow-lg transition-shadow duration-200">
+          <div className="bg-[#2563eb] rounded-lg p-6 mb-6 hover:shadow-lg transition-shadow duration-200">
             <div className="flex items-start gap-3 mb-4">
-              <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
+              <AlertTriangle className="h-5 w-5 text-white mt-0.5" />
               <div>
-                <h3 className="font-semibold text-gray-900 mb-2">Declaração de Consentimento</h3>
-                <p className="text-gray-700 text-sm leading-relaxed">
+                <h3 className="font-semibold text-white mb-2">Declaração de Consentimento</h3>
+                <p className="text-gray-100 text-sm leading-relaxed">
                   Ao clicar em "Aceitar", você confirma que leu, compreendeu e concorda em cumprir todos os termos e
                   condições estabelecidos neste documento. Este consentimento é necessário para continuar utilizando
                   nossos serviços.

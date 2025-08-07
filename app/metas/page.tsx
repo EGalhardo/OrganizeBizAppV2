@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,17 @@ import { EnhancedSearch } from "@/components/enhanced-search"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import {
   TrendingUp,
   TrendingDown,
   Users,
@@ -28,6 +39,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Trash2,
 } from "lucide-react"
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
@@ -84,9 +96,11 @@ const mockMetas: Record<Module, Meta[]> = {
   Caixa: [
     {
       id: "1",
+      modulo: "Caixa",
+      tipo: "Receita",
+      periodo: "Mensal",
       titulo: "Receita Mensal",
       descricao: "Atingir Kz 50.000 em receitas mensais",
-      modulo: "Caixa",
       valorMeta: 50000,
       valorAtual: 35000,
       dataInicio: new Date("2024-01-01"),
@@ -95,9 +109,11 @@ const mockMetas: Record<Module, Meta[]> = {
     },
     {
       id: "2",
+      modulo: "Caixa",
+      tipo: "Despesa",
+      periodo: "Mensal",
       titulo: "Redução de Despesas",
       descricao: "Manter despesas abaixo de Kz 15.000",
-      modulo: "Caixa",
       valorMeta: 15000,
       valorAtual: 12500,
       dataInicio: new Date("2024-01-01"),
@@ -108,9 +124,11 @@ const mockMetas: Record<Module, Meta[]> = {
   Estoque: [
     {
       id: "3",
+      modulo: "Estoque",
+      tipo: "TotalStock",
+      periodo: "Mensal",
       titulo: "Rotatividade de Estoque",
       descricao: "Aumentar rotatividade para 85%",
-      modulo: "Estoque",
       valorMeta: 85,
       valorAtual: 72,
       dataInicio: new Date("2024-01-01"),
@@ -121,9 +139,11 @@ const mockMetas: Record<Module, Meta[]> = {
   Clientes: [
     {
       id: "4",
+      modulo: "Clientes",
+      tipo: "Total",
+      periodo: "Mensal",
       titulo: "Novos Clientes",
       descricao: "Cadastrar 50 novos clientes",
-      modulo: "Clientes",
       valorMeta: 50,
       valorAtual: 32,
       dataInicio: new Date("2024-01-01"),
@@ -143,17 +163,25 @@ export default function MetasPage() {
   const [metas, setMetas] = useState<Record<Module, Meta[]>>(mockMetas)
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
+  const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "status">) => {
+  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
     const newMeta: Meta = {
       ...data,
       id: Date.now().toString(),
-      valorAtual: 0,
-      status: "Ativa",
+      valorAtual: 0, // Always start at 0 for new metas
+      dataInicio: new Date(), // Set current date as start date
+      status: "Ativa", // Default status for new metas
+      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
+      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
     }
 
     setMetas((prev) => ({
@@ -166,6 +194,21 @@ export default function MetasPage() {
       description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
       variant: "success",
     })
+  }
+
+  const handleDeleteMeta = () => {
+    if (metaToDeleteId) {
+      setMetas((prev) => ({
+        ...prev,
+        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
+      }))
+      toast({
+        title: "Meta eliminada! ✅",
+        description: "A meta foi removida com sucesso.",
+        variant: "success",
+      })
+      setMetaToDeleteId(null) // Reset the ID after deletion
+    }
   }
 
   const handleSearch = (query: string, filters: any[]) => {
@@ -230,7 +273,7 @@ export default function MetasPage() {
 
         {/* Main Content - Fixed Height, No Scroll */}
         <main className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto">
+          <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto overflow-x-hidden">
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Module Selector */}
               <Card
@@ -376,7 +419,40 @@ export default function MetasPage() {
                                     <span>Prazo: {meta.dataFim.toLocaleDateString()}</span>
                                   </div>
                                 </div>
-                                <Badge className={`${getStatusColor(meta.status)} text-white`}>{meta.status}</Badge>
+                                <div className="flex items-center gap-2">
+                                  <Badge className={`${getStatusColor(meta.status)} text-white`}>{meta.status}</Badge>
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="text-red-500 hover:text-red-700"
+                                        onClick={() => setMetaToDeleteId(meta.id)}
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                        <span className="sr-only">Eliminar meta</span>
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          Tem certeza de que deseja eliminar a meta &quot;{meta.titulo}&quot;? Esta ação
+                                          não pode ser desfeita.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={handleDeleteMeta}
+                                          className="bg-red-500 hover:bg-red-600"
+                                        >
+                                          Eliminar
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                </div>
                               </div>
 
                               <div className="space-y-3">

@@ -6,8 +6,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, X, TrendingUp, Package, Sparkles } from "lucide-react"
 import type { CaixaItem } from "@/lib/types"
+import { useToast } from "@/hooks/use-toast"
+import { Upload, X, TrendingUp, Package, Sparkles } from "lucide-react"
 
 interface CaixaItemDialogProps {
   open: boolean
@@ -22,27 +23,65 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     foto: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const [isLoading, setIsLoading] = useState(false)
+  const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string }>({})
+  const { toast } = useToast()
 
-    if (!formData.nome || !formData.precoUnitario) {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setErrors({})
+
+    let hasErrors = false
+    const newErrors: { nome?: string; precoUnitario?: string } = {}
+
+    if (!formData.nome) {
+      newErrors.nome = "O nome do item é obrigatório."
+      hasErrors = true
+    }
+    if (!formData.precoUnitario || Number.parseFloat(formData.precoUnitario) <= 0) {
+      newErrors.precoUnitario = "O preço unitário deve ser um número positivo."
+      hasErrors = true
+    }
+
+    if (hasErrors) {
+      setErrors(newErrors)
+      setIsLoading(false)
+      toast({
+        title: "Erro de Validação",
+        description: "Por favor, corrija os erros no formulário.",
+        variant: "destructive",
+      })
       return
     }
 
-    onSubmit({
-      nome: formData.nome,
-      precoUnitario: Number.parseFloat(formData.precoUnitario),
-      foto: formData.foto || undefined,
-    })
-
-    // Reset form
-    setFormData({
-      nome: "",
-      precoUnitario: "",
-      foto: "",
-    })
-
-    onOpenChange(false)
+    try {
+      await onSubmit({
+        nome: formData.nome,
+        precoUnitario: Number.parseFloat(formData.precoUnitario),
+        foto: formData.foto || undefined,
+      })
+      toast({
+        title: "Sucesso!",
+        description: "Item adicionado com sucesso.",
+      })
+      // Reset form
+      setFormData({
+        nome: "",
+        precoUnitario: "",
+        foto: "",
+      })
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro ao adicionar item:", error)
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao adicionar o item. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCancel = () => {
@@ -93,6 +132,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                   required
                   className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
                 />
+                {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
               </div>
 
               {/* Preço Unitário */}
@@ -113,6 +153,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                     required
                     className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12 text-lg font-medium"
                   />
+                  {errors.precoUnitario && <p className="text-red-500 text-sm mt-1">{errors.precoUnitario}</p>}
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">Kz</div>
                 </div>
               </div>
@@ -190,8 +231,9 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 type="submit"
                 onClick={handleSubmit}
                 className="flex-1 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
               >
-                ✨ Adicionar Item
+                {isLoading ? "Adicionando..." : "✨ Adicionar Item"}
               </Button>
             </div>
           </div>

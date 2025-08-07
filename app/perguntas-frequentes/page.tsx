@@ -166,7 +166,9 @@ export default function PerguntasFrequentes() {
                     {section.faqs.map((faq) => (
                       <Card
                         key={faq.id}
-                        className="border border-gray-200 hover:border-blue-300 transition-all duration-200 hover:shadow-md rounded-xl overflow-hidden"
+                        className={`border border-gray-200 hover:border-blue-300 transition-all duration-200 hover:shadow-md rounded-xl overflow-hidden ${
+                          expandedItems.includes(faq.id) ? "bg-white" : ""
+                        }`}
                       >
                         <CardContent className="p-0">
                           <button
@@ -206,10 +208,10 @@ export default function PerguntasFrequentes() {
           </div>
 
           {/* Help Section */}
-          <div className="mt-12 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-100">
+          <div className="mt-12 p-6 bg-blue-50 rounded-2xl border border-blue-100">
             <div className="text-center">
-              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <HelpCircle className="h-6 w-6 text-blue-600" />
+              <div className="w-12 h-12 bg-blue-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                <HelpCircle className="h-6 w-6 text-blue-700" />
               </div>
               <h3 className="text-lg font-bold text-gray-800 mb-2">Não encontrou o que procurava?</h3>
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
@@ -224,7 +226,7 @@ export default function PerguntasFrequentes() {
                 </Link>
                 <Button
                   variant="outline"
-                  className="border-blue-200 text-blue-600 hover:bg-blue-50 px-6 py-3 rounded-xl font-medium bg-transparent"
+                  className="border-blue-600 text-blue-600 hover:bg-blue-100 px-6 py-3 rounded-xl font-medium bg-transparent"
                 >
                   Contatar Suporte
                 </Button>
@@ -234,23 +236,23 @@ export default function PerguntasFrequentes() {
 
           {/* Quick Stats */}
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="text-center p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-2xl font-bold text-blue-600 mb-1">24/7</div>
-              <div className="text-sm text-gray-600">Suporte</div>
+            <div className="text-center p-4 bg-[#2563eb] rounded-xl border border-blue-200 shadow-sm">
+              <div className="text-2xl font-bold text-white mb-1">24/7</div>
+              <div className="text-sm text-white">Suporte</div>
             </div>
-            <div className="text-center p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-2xl font-bold text-green-600 mb-1">
+            <div className="text-center p-4 bg-[#16a34a] rounded-xl border border-green-200 shadow-sm">
+              <div className="text-2xl font-bold text-white mb-1">
                 {faqData.reduce((acc, section) => acc + section.faqs.length, 0)}
               </div>
-              <div className="text-sm text-gray-600">Perguntas</div>
+              <div className="text-sm text-white">Perguntas</div>
             </div>
-            <div className="text-center p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-2xl font-bold text-purple-600 mb-1">100%</div>
-              <div className="text-sm text-gray-600">Gratuito</div>
+            <div className="text-center p-4 bg-[#9333ea] rounded-xl border border-purple-200 shadow-sm">
+              <div className="text-2xl font-bold text-white mb-1">100%</div>
+              <div className="text-sm text-white">Gratuito</div>
             </div>
-            <div className="text-center p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-              <div className="text-2xl font-bold text-orange-600 mb-1">5min</div>
-              <div className="text-sm text-gray-600">Resposta</div>
+            <div className="text-center p-4 bg-[#f97316] rounded-xl border border-orange-200 shadow-sm">
+              <div className="text-2xl font-bold text-white mb-1">5min</div>
+              <div className="text-sm text-white">Resposta</div>
             </div>
           </div>
         </main>

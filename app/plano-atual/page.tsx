@@ -7,10 +7,12 @@ import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import Link from "next/link"
+import { useEffect } from "react" // Ensure useEffect is imported
 
 export default function PlanoAtualPage() {
-  // Removido o estado showRenewalDialog, pois o diálogo será eliminado
-  // const [showRenewalDialog, setShowRenewalDialog] = useState(false)
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   return (
     <div className="min-h-screen bg-white">
@@ -32,32 +34,32 @@ export default function PlanoAtualPage() {
             <CardContent className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-bold">Premium Plan</h3>
+                  <h3 className="text-xl sm:text-2xl font-bold">Plano Profissional</h3>
                 </div>
                 <Badge className="bg-blue-600 hover:bg-blue-700 text-white w-fit">Ativo</Badge>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="flex items-center gap-3 p-3 bg-white border border-[#D1D5DB] rounded-lg">
-                  <Calendar className="w-5 h-5 text-blue-600" />
+                <div className="flex items-center gap-3 p-3 bg-[#2563eb] border border-[#2563eb] rounded-lg text-white">
+                  <Calendar className="w-5 h-5 text-white" />
                   <div>
-                    <p className="text-sm text-gray-600">Data de Início</p>
+                    <p className="text-sm text-white">Data de Início</p>
                     <p className="font-medium">15/05/2025</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 bg-white border border-[#D1D5DB] rounded-lg">
-                  <Calendar className="w-5 h-5 text-green-600" />
+                <div className="flex items-center gap-3 p-3 bg-[#16a34a] border border-[#16a34a] rounded-lg text-white">
+                  <Calendar className="w-5 h-5 text-white" />
                   <div>
-                    <p className="text-sm text-gray-600">Próxima Renovação</p>
+                    <p className="text-sm text-white">Próxima Renovação</p>
                     <p className="font-medium">15/12/2025</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 bg-white border border-[#D1D5DB] rounded-lg sm:col-span-2 lg:col-span-1">
-                  <DollarSign className="w-5 h-5 text-orange-600" />
+                <div className="flex items-center gap-3 p-3 bg-[#9333ea] border border-[#9333ea] rounded-lg sm:col-span-2 lg:col-span-1 text-white">
+                  <DollarSign className="w-5 h-5 text-white" />
                   <div>
-                    <p className="text-sm text-gray-600">Valor</p>
+                    <p className="text-sm text-white">Valor</p>
                     <p className="font-medium">Kz 10,000/mês</p>
                   </div>
                 </div>
@@ -105,9 +107,9 @@ export default function PlanoAtualPage() {
                   </div>
                   <span className="text-sm sm:text-base font-medium">Cartão de Crédito</span>
                 </div>
-                <Link href="/pagamento">
+                <Link href="/metodo-de-pagamento">
                   {" "}
-                  {/* Added Link component */}
+                  {/* Updated Link href */}
                   <Button
                     variant="outline"
                     className="border-blue-600 text-blue-600 hover:bg-blue-50 w-fit bg-transparent"
@@ -126,13 +128,17 @@ export default function PlanoAtualPage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-col sm:flex-row gap-4">
-                {/* Removed Link wrapper */}
                 <Link href="/renovar-assinatura" className="flex-1">
                   <Button className="bg-blue-600 hover:bg-blue-700 w-full">Renovar Assinatura</Button>
                 </Link>
                 <Link href="/cancelar-assinatura" className="flex-1">
                   <Button variant="destructive" className="bg-red-600 hover:bg-red-700 w-full">
                     Cancelar Assinatura
+                  </Button>
+                </Link>
+                <Link href="/historico-cobranca" className="flex-1">
+                  <Button variant="outline" className="bg-[#16a34a] hover:bg-[#148a3e] text-white w-full">
+                    Histórico de Cobrança
                   </Button>
                 </Link>
               </div>

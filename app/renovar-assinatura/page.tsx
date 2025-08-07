@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react" // Ensure useEffect is imported
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
@@ -16,7 +17,6 @@ import {
   Star,
   Crown,
   Zap,
-  ArrowLeft,
   Shield,
   Clock,
   Headphones,
@@ -28,6 +28,10 @@ export default function RenovarAssinaturaPage() {
   const router = useRouter()
   const [selectedPlan, setSelectedPlan] = useState("basico")
   const [paymentMethod, setPaymentMethod] = useState("multicaixa")
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   // Current plan info
   const currentPlan = {
@@ -84,10 +88,10 @@ export default function RenovarAssinaturaPage() {
   ]
 
   const paymentMethods = [
-    { id: "multicaixa", name: "Multicaixa Express", icon: "💳" },
-    { id: "unitel", name: "Unitel Money", icon: "📱" },
-    { id: "bai", name: "BAI Directo", icon: "🏦" },
-    { id: "cartao", name: "Cartão de Crédito", icon: "💳" },
+    { id: "multicaixa", name: "Multicaixa Express", icon: "/images/multicaixa-express-logo.png" },
+    { id: "unitel", name: "Unitel Money", icon: "/images/unitel-money-logo.jpg" },
+    { id: "debito-direto", name: "Debito Direto", icon: "/images/multicaixa-logo.png" },
+    { id: "pagamento-referencia", name: "Pagamento por Referencia", icon: "/images/multicaixa-logo.png" },
   ]
 
   const selectedPlanData = plans.find((plan) => plan.id === selectedPlan)
@@ -101,11 +105,7 @@ export default function RenovarAssinaturaPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <TopHeader
-        title="Renovar Assinatura"
-        leftContent={<ArrowLeft className="h-5 w-5" />}
-        onLeftContentClick={() => router.back()}
-      />
+      <TopHeader title="Renovar Assinatura" showBackButton={true} />
 
       <div className="flex">
         {/* Desktop Sidebar */}
@@ -244,7 +244,18 @@ export default function RenovarAssinaturaPage() {
                     onClick={() => setPaymentMethod(method.id)}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl">{method.icon}</span>
+                      {/* Conditionally render Image or span based on icon type */}
+                      {typeof method.icon === "string" && method.icon.startsWith("/") ? (
+                        <Image
+                          src={method.icon || "/placeholder.svg"}
+                          alt={method.name}
+                          width={40}
+                          height={40}
+                          className="object-contain"
+                        />
+                      ) : (
+                        <span className="text-2xl">{method.icon}</span>
+                      )}
                       <div className="flex-1">
                         <p className="font-medium">{method.name}</p>
                       </div>

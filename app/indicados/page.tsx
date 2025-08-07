@@ -8,13 +8,16 @@ import { Sidebar } from "@/components/sidebar"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import type { Indicado } from "@/lib/types"
-import { ArrowLeft } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
 export default function IndicadosPage() {
   const router = useRouter()
   const [indicadosList, setIndicadosList] = useState<Indicado[]>([])
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   useEffect(() => {
     // Simulated data for referred users
@@ -64,11 +67,7 @@ export default function IndicadosPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <TopHeader
-        title="Nº de Indicados"
-        leftContent={<ArrowLeft className="h-5 w-5" />}
-        onLeftContentClick={() => router.back()}
-      />
+      <TopHeader title="Nº de Indicados" showBackButton={true} />
 
       <div className="flex">
         {/* Desktop Sidebar */}
@@ -84,7 +83,6 @@ export default function IndicadosPage() {
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
-                  {" "}
                   {/* Ensures table is scrollable on small screens */}
                   <Table>
                     <TableHeader>
@@ -126,13 +124,16 @@ export default function IndicadosPage() {
                 </div>
               </CardContent>
             </Card>
+            <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-bold">Nota:</span> Página Usuários Indicados – Afiliados. Mostra quem se registou
+              com o teu link de afiliado!
+            </div>
           </div>
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <div className="lg:hidden">
-        {" "}
         {/* Hidden on large screens, visible on small/medium */}
         <BottomNav activeTab="" />
       </div>

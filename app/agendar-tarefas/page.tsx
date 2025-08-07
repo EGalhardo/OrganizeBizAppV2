@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react" // Ensure useEffect is imported
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -25,6 +25,10 @@ export default function AgendarTarefasPage() {
     prioridade: "",
     observacoes: "",
   })
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -73,13 +77,13 @@ export default function AgendarTarefasPage() {
 
             {/* Form Card */}
             <Card className="shadow-xl border border-gray-300 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-shadow duration-300">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-white border-b">
-                <CardTitle className="text-xl text-blue-600 flex items-center gap-2">
+              <CardHeader className="bg-[#2563eb]">
+                <CardTitle className="text-xl text-white flex items-center gap-2">
                   <CheckCircle className="w-5 h-5" />
                   Detalhes da Tarefa
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6 space-y-6">
+              <CardContent className="p-6 space-y-6 text-white">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Funcionário */}
                   <div className="space-y-2">
@@ -244,27 +248,27 @@ export default function AgendarTarefasPage() {
 
             {/* Info Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
-              <Card className="border border-gray-300 bg-gradient-to-br from-blue-50 to-blue-100/50 shadow-md hover:shadow-lg transition-shadow duration-200">
+              <Card className="border border-gray-300 bg-[#2563eb] shadow-md hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <Calendar className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                  <h3 className="font-semibold text-blue-800">Agendamento</h3>
-                  <p className="text-sm text-blue-600">Organize tarefas por data</p>
+                  <Calendar className="w-8 h-8 text-white mx-auto mb-2" />
+                  <h3 className="font-semibold text-white">Agendamento</h3>
+                  <p className="text-sm text-white">Organize tarefas por data</p>
                 </CardContent>
               </Card>
 
-              <Card className="border border-gray-300 bg-gradient-to-br from-green-50 to-green-100/50 shadow-md hover:shadow-lg transition-shadow duration-200">
+              <Card className="border border-gray-300 bg-[#16a34a] shadow-md hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <User className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                  <h3 className="font-semibold text-green-800">Equipe</h3>
-                  <p className="text-sm text-green-600">Atribua a funcionários</p>
+                  <User className="w-8 h-8 text-white mx-auto mb-2" />
+                  <h3 className="font-semibold text-white">Equipe</h3>
+                  <p className="text-sm text-white">Atribua a funcionários</p>
                 </CardContent>
               </Card>
 
-              <Card className="border border-gray-300 bg-gradient-to-br from-purple-50 to-purple-100/50 shadow-md hover:shadow-lg transition-shadow duration-200">
+              <Card className="border border-gray-300 bg-[#9333ea] shadow-md hover:shadow-lg transition-shadow duration-200">
                 <CardContent className="p-4 text-center">
-                  <AlertCircle className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                  <h3 className="font-semibold text-purple-800">Prioridade</h3>
-                  <p className="text-sm text-purple-600">Defina importância</p>
+                  <AlertCircle className="w-8 h-8 text-white mx-auto mb-2" />
+                  <h3 className="font-semibold text-white">Prioridade</h3>
+                  <p className="text-sm text-white">Defina importância</p>
                 </CardContent>
               </Card>
             </div>
