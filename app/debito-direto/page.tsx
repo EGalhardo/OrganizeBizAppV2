@@ -1,200 +1,153 @@
-"use client"
-
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { ShieldCheck, Info } from "lucide-react"
-import { TopHeader } from "@/components/top-header"
-import { BottomNav } from "@/components/bottom-nav"
-import { Sidebar } from "@/components/sidebar"
 import Image from "next/image"
+import { CheckCircle, XCircle, Info, Banknote } from 'lucide-react'
+import { useState } from "react"
 
 export default function DebitoDiretoPage() {
-  const router = useRouter()
-  const [formData, setFormData] = useState({
-    nomeBanco: "",
-    numeroConta: "",
-    nibIban: "",
-    valor: "10.000,00 Kz",
-    aceiteTermos: false,
-  })
+  const [bankAccount, setBankAccount] = useState("")
+  const [amount, setAmount] = useState("")
+  const [description, setDescription] = useState("")
+  const [debitResult, setDebitResult] = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
-  }
+  const handleSimulateDebit = async () => {
+    setLoading(true)
+    setError(null)
+    setDebitResult(null)
 
-  const handleSubmit = () => {
-    // Handle form submission logic here
-    console.log("Dados de Débito Direto:", formData)
-    // Example: show a toast notification
-    // toast({
-    //   title: "Débito Direto",
-    //   description: "Pagamento via Débito Direto confirmado!",
-    // });
-    // router.push("/confirmacao-pagamento"); // Redirect to a confirmation page
+    // Simulação de débito direto
+    await new Promise(resolve => setTimeout(resolve, 2000))
+
+    if (bankAccount.length >= 10 && parseFloat(amount) > 0) {
+      setDebitResult({
+        status: "success",
+        message: `Débito de Kz ${parseFloat(amount).toFixed(2)} da conta ${bankAccount} processado com sucesso!`,
+        transactionId: "DD" + Date.now(),
+      })
+    } else {
+      setError("Número de conta bancária ou valor inválido. Verifique os dados.")
+    }
+    setLoading(false)
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      {/* Header with Arrow Back icon */}
-      <TopHeader title="Débito Direto" showBackButton={true} />
-
-      <div className="flex flex-1">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 lg:pb-8 max-w-7xl mx-auto w-full">
-          <div className="max-w-md mx-auto space-y-6 w-full">
-            {/* Header */}
-            <div className="text-center space-y-3">
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900">Débito Direto</h1>
-              <p className="text-lg text-gray-700">Configure seu pagamento via débito direto</p>
-            </div>
-
-            {/* Direct Debit Info Card */}
-            <Card className="shadow-xl border-[#D1D5DB]">
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2 text-xl">
-                  <Image
-                    src="/images/multicaixa-debito-direto.png"
-                    alt="Multicaixa Icon"
-                    width={32}
-                    height={32}
-                    className="w-8 h-8 mr-2 object-contain"
-                  />
-                  Detalhes da Conta Bancária
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {/* Nome do Banco */}
-                <div className="space-y-2">
-                  <Label htmlFor="nomeBanco" className="text-base font-medium text-gray-700">
-                    Nome do Banco
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-4">
+                <Image src="/images/multicaixa-debito-direto.png" alt="Multicaixa Débito Direto Logo" width={120} height={40} className="object-contain" />
+                <CardTitle>Débito Direto Multicaixa</CardTitle>
+              </div>
+              <CardDescription>
+                Autorize débitos diretos da sua conta bancária para pagamentos recorrentes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="bankAccount" className="text-right">
+                    Nº da Conta Bancária
                   </Label>
                   <Input
-                    id="nomeBanco"
-                    placeholder="Ex: Banco Nacional de Angola"
-                    value={formData.nomeBanco}
-                    onChange={(e) => handleInputChange("nomeBanco", e.target.value)}
-                    className="h-14 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                    id="bankAccount"
+                    value={bankAccount}
+                    onChange={(e) => setBankAccount(e.target.value)}
+                    className="col-span-3"
+                    placeholder="Ex: 0000000000"
                   />
                 </div>
-
-                {/* Número da Conta */}
-                <div className="space-y-2">
-                  <Label htmlFor="numeroConta" className="text-base font-medium text-gray-700">
-                    Número da Conta
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="amount" className="text-right">
+                    Valor do Débito (Kz)
                   </Label>
                   <Input
-                    id="numeroConta"
-                    placeholder="Ex: 1234567890"
-                    value={formData.numeroConta}
-                    onChange={(e) => handleInputChange("numeroConta", e.target.value.replace(/[^0-9]/g, ""))}
-                    className="h-14 border-gray-200 focus:border-blue-500 focus:ring-blue-500 font-mono"
-                    maxLength={20}
+                    id="amount"
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="col-span-3"
+                    placeholder="0.00"
                   />
                 </div>
-
-                {/* NIB/IBAN */}
-                <div className="space-y-2">
-                  <Label htmlFor="nibIban" className="text-base font-medium text-gray-700">
-                    NIB / IBAN
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="description" className="text-right">
+                    Descrição
                   </Label>
                   <Input
-                    id="nibIban"
-                    placeholder="Ex: AO06.0000.0000.0000.0000.0000.0"
-                    value={formData.nibIban}
-                    onChange={(e) => handleInputChange("nibIban", e.target.value.toUpperCase())}
-                    className="h-14 border-gray-200 focus:border-blue-500 focus:ring-blue-500 font-mono"
-                    maxLength={27}
+                    id="description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="col-span-3"
+                    placeholder="Ex: Pagamento de aluguel"
                   />
                 </div>
-
-                {/* Valor */}
-                <div className="space-y-2">
-                  <Label htmlFor="valor" className="text-base font-medium text-gray-700">
-                    Valor
-                  </Label>
-                  <Input
-                    id="valor"
-                    placeholder="Ex: 10.000,00 Kz"
-                    value={formData.valor}
-                    onChange={(e) => handleInputChange("valor", e.target.value)}
-                    className="h-14 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    readOnly
-                  />
-                </div>
-
-                {/* Checkbox Termos e Condições */}
-                <div className="flex items-center space-x-2 pt-2">
-                  <Checkbox
-                    id="aceiteTermos"
-                    checked={formData.aceiteTermos}
-                    onCheckedChange={(checked) => handleInputChange("aceiteTermos", checked as boolean)}
-                    className="border-gray-300"
-                  />
-                  <Label htmlFor="aceiteTermos" className="text-base text-gray-700 cursor-pointer">
-                    Eu aceito os termos e condições do débito direto.
-                  </Label>
-                </div>
-
-                {/* Security Info */}
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-5">
-                  <div className="flex items-center gap-2 text-green-800">
-                    <ShieldCheck className="w-5 h-5" />
-                    <span className="text-sm font-medium">
-                      Suas informações bancárias são seguras e criptografadas.
-                    </span>
-                  </div>
-                </div>
-
-                {/* Important Note */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-5">
-                  <div className="flex items-center gap-2 text-blue-800">
-                    <Info className="w-5 h-5" />
-                    <span className="text-sm font-medium">
-                      Ao confirmar, você autoriza o débito automático para pagamentos futuros.
-                    </span>
-                  </div>
-                </div>
-
-                {/* Submit Button */}
-                <Button
-                  className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 mt-8"
-                  onClick={handleSubmit}
-                  disabled={
-                    !formData.aceiteTermos ||
-                    !formData.nomeBanco ||
-                    !formData.numeroConta ||
-                    !formData.nibIban ||
-                    !formData.valor
-                  }
-                >
-                  Confirmar Pagamento
+                <Button onClick={handleSimulateDebit} disabled={loading || !bankAccount || !amount}>
+                  {loading ? "Processando Débito..." : "Autorizar Débito Direto"}
+                  {loading ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Banknote className="ml-2 h-4 w-4" />}
                 </Button>
-              </CardContent>
-            </Card>
-            {/* Footer Info */}
-            <div className="text-center text-sm text-gray-500 space-y-1">
-              <p>Pagamentos processados de forma segura através do seu banco.</p>
-              <p>Verifique os detalhes antes de confirmar.</p>
-            </div>
-          </div>
-        </main>
-      </div>
+              </div>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="configuracao" />
+              {error && (
+                <div className="mt-4 flex items-center gap-2 text-red-500">
+                  <XCircle className="h-5 w-5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {debitResult && (
+                <Card className="mt-6 border-2 border-blue-200 dark:border-blue-800">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-lg font-medium">Resultado do Débito</CardTitle>
+                    {debitResult.status === "success" ? (
+                      <CheckCircle className="h-6 w-6 text-green-500" />
+                    ) : (
+                      <XCircle className="h-6 w-6 text-red-500" />
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <p className={`text-lg font-semibold ${debitResult.status === "success" ? "text-green-600" : "text-red-600"}`}>
+                      {debitResult.message}
+                    </p>
+                    {debitResult.transactionId && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        ID da Transação: {debitResult.transactionId}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle>Informações Importantes</CardTitle>
+                  <CardDescription>
+                    Orientações sobre o débito direto.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm text-muted-foreground">
+                  <p className="flex items-start gap-2 mb-2">
+                    <Info className="h-4 w-4 shrink-0 mt-1" />
+                    <span>O débito direto requer uma autorização prévia do titular da conta.</span>
+                  </p>
+                  <p className="flex items-start gap-2 mb-2">
+                    <Info className="h-4 w-4 shrink-0 mt-1" />
+                    <span>É ideal para pagamentos recorrentes como aluguel, serviços públicos, etc.</span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <Info className="h-4 w-4 shrink-0 mt-1" />
+                    <span>Mantenha saldo suficiente na conta para evitar falhas no débito.</span>
+                  </p>
+                </CardContent>
+              </Card>
+            </CardContent>
+          </Card>
+        </main>
       </div>
     </div>
   )

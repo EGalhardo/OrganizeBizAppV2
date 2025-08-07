@@ -1,205 +1,155 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
-import type { RendimentoMensalIndicado } from "@/lib/types"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { DollarSign, TrendingUp, TrendingDown, Calendar } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { AnalysisChart } from "@/components/analysis-chart"
 
 export default function RendimentoMensalPage() {
-  const router = useRouter()
-  const [indicados, setIndicados] = useState<RendimentoMensalIndicado[]>([])
-  const [totalGanhoNoMes, setTotalGanhoNoMes] = useState(0)
-  const [numeroIndicadosAtivos, setNumeroIndicadosAtivos] = useState(0)
+  const monthlyIncomeData = [
+    { month: "Jan", receita: 15000, despesa: 8000, lucro: 7000 },
+    { month: "Fev", receita: 16000, despesa: 8500, lucro: 7500 },
+    { month: "Mar", receita: 14000, despesa: 7000, lucro: 7000 },
+    { month: "Abr", receita: 17000, despesa: 9000, lucro: 8000 },
+    { month: "Mai", receita: 18000, despesa: 9500, lucro: 8500 },
+    { month: "Jun", receita: 17500, despesa: 9200, lucro: 8300 },
+    { month: "Jul", receita: 19000, despesa: 9800, lucro: 9200 },
+  ]
 
-  useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
-
-  useEffect(() => {
-    // Simulate fetching data for referred users
-    const mockIndicados: RendimentoMensalIndicado[] = [
-      {
-        id: "1",
-        nome: "João Silva",
-        foto: "/placeholder.svg?height=40&width=40",
-        status: "ativo",
-        dataIndicacao: new Date("2024-07-15"),
-        statusAssinatura: "Ativo",
-        valorMensalGerado: 100,
-      },
-      {
-        id: "2",
-        nome: "Maria Souza",
-        foto: "/placeholder.svg?height=40&width=40",
-        status: "ativo",
-        dataIndicacao: new Date("2024-07-10"),
-        statusAssinatura: "Inativo", // This user is inactive for the month
-        valorMensalGerado: 0,
-      },
-      {
-        id: "3",
-        nome: "Carlos Pereira",
-        foto: "/placeholder.svg?height=40&width=40",
-        status: "ativo",
-        dataIndicacao: new Date("2024-06-20"),
-        statusAssinatura: "Ativo",
-        valorMensalGerado: 100,
-      },
-      {
-        id: "4",
-        nome: "Ana Costa",
-        foto: "/placeholder.svg?height=40&width=40",
-        status: "inativo",
-        dataIndicacao: new Date("2024-07-01"),
-        statusAssinatura: "Inativo", // This user is inactive for the month
-        valorMensalGerado: 0,
-      },
-      {
-        id: "5",
-        nome: "Pedro Santos",
-        foto: "/placeholder.svg?height=40&width=40",
-        status: "ativo",
-        dataIndicacao: new Date("2024-07-20"),
-        statusAssinatura: "Ativo",
-        valorMensalGerado: 100,
-      },
-    ]
-
-    // Sort all indicados by dataIndicacao from most recent to oldest
-    const sortedIndicados = [...mockIndicados].sort((a, b) => b.dataIndicacao.getTime() - a.dataIndicacao.getTime())
-
-    // Filter indicados to show only those with active subscriptions for the table display
-    const indicadosForTable = sortedIndicados.filter((indicado) => indicado.statusAssinatura === "Ativo")
-    setIndicados(indicadosForTable)
-
-    // Calculate total earned and active referrals from the *original* mock data
-    // to ensure summary reflects all relevant active users, not just those in the filtered table.
-    let totalEarned = 0
-    let activeReferrals = 0
-    mockIndicados.forEach((indicado) => {
-      if (indicado.statusAssinatura === "Ativo") {
-        totalEarned += 100 // Kz 100 per active referral
-        activeReferrals += 1
-      }
-    })
-    setTotalGanhoNoMes(totalEarned)
-    setNumeroIndicadosAtivos(activeReferrals)
-  }, [])
+  const currentMonth = monthlyIncomeData[monthlyIncomeData.length - 1]
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950">
-      {/* Header */}
-      <TopHeader title="Rendimento Mensal" showBackButton={true} />
-
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          {" "}
-          {/* Hidden on small/medium screens, visible on large */}
-          <Sidebar activeTab="" /> {/* No specific active tab for this page in the current sidebar structure */}
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
-            {" "}
-            {/* Stacks on small, 2 columns on medium/large */}
-            <Card className="bg-[#2563eb] text-white hover:shadow-lg transition-shadow duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Total Ganho no Mês</CardTitle>
-                <span className="text-white text-2xl font-bold">Kz</span>
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
+          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
+              <Card className="sm:col-span-2">
+                <CardHeader className="pb-3">
+                  <CardTitle>Rendimento Mensal</CardTitle>
+                  <CardDescription className="max-w-lg text-balance leading-relaxed">
+                    Acompanhe sua receita, despesa e lucro mês a mês.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button>
+                    Ver Relatório Financeiro <Calendar className="ml-2 h-4 w-4" />
+                  </Button>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Receita do Mês Atual</CardDescription>
+                  <CardTitle className="text-4xl">Kz {currentMonth.receita.toFixed(2)}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-xs text-muted-foreground">
+                    Comparado ao mês anterior
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <TrendingUp className="h-4 w-4 text-green-500" />
+                </CardFooter>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Lucro do Mês Atual</CardDescription>
+                  <CardTitle className="text-4xl">Kz {currentMonth.lucro.toFixed(2)}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-xs text-muted-foreground">
+                    Lucratividade do mês
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <DollarSign className="h-4 w-4 text-blue-500" />
+                </CardFooter>
+              </Card>
+            </div>
+            <AnalysisChart
+              title="Desempenho Mensal"
+              description="Receita, Despesa e Lucro ao longo dos meses."
+              data={monthlyIncomeData}
+              dataKeys={[
+                { name: "receita", color: "hsl(var(--chart-1))", type: "line" },
+                { name: "despesa", color: "hsl(var(--chart-2))", type: "line" },
+                { name: "lucro", color: "hsl(var(--chart-3))", type: "line" },
+              ]}
+              xAxisKey="month"
+            />
+            <Card>
+              <CardHeader className="px-7">
+                <CardTitle>Detalhes Mensais</CardTitle>
+                <CardDescription>
+                  Visão detalhada de receita, despesa e lucro por mês.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">Kz {totalGanhoNoMes.toLocaleString("pt-AO")}</div>
-                <p className="text-xs text-white">Baseado em indicados ativos</p>
-              </CardContent>
-            </Card>
-            <Card className="bg-[#16a34a] text-white hover:shadow-lg transition-shadow duration-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium">Indicados Ativos</CardTitle>
-                <span className="text-white text-2xl font-bold">#</span>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{numeroIndicadosAtivos}</div>
-                <p className="text-xs text-white">Indicados com assinatura ativa</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="hover:shadow-lg transition-shadow duration-200">
-            <CardHeader>
-              <CardTitle>Lista de Indicados Ativos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                {" "}
-                {/* Ensures table is scrollable on small screens */}
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[60px]">Foto</TableHead>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>Data Indicação</TableHead>
-                      <TableHead>Status Assinatura</TableHead>
-                      <TableHead className="text-right">Valor Mensal</TableHead>
+                      <TableHead>Mês</TableHead>
+                      <TableHead className="text-right">Receita</TableHead>
+                      <TableHead className="text-right">Despesa</TableHead>
+                      <TableHead className="text-right">Lucro</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {indicados.map((indicado) => (
-                      <TableRow
-                        key={indicado.id}
-                        className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors duration-150"
-                      >
-                        <TableCell>
-                          <Avatar className="h-10 w-10">
-                            <AvatarImage src={indicado.foto || "/placeholder.svg"} alt={indicado.nome} />
-                            <AvatarFallback>
-                              {indicado.nome.split(" ")[0][0]}
-                              {indicado.nome.split(" ").length > 1 ? indicado.nome.split(" ")[1][0] : ""}
-                            </AvatarFallback>
-                          </Avatar>
-                        </TableCell>
-                        <TableCell className="font-medium">{indicado.nome}</TableCell>
-                        <TableCell>{indicado.dataIndicacao.toLocaleDateString("pt-AO")}</TableCell>
-                        <TableCell>
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              indicado.statusAssinatura === "Ativo"
-                                ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                                : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
-                            }`}
-                          >
-                            {indicado.statusAssinatura}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          Kz {indicado.valorMensalGerado.toLocaleString("pt-AO")}
-                        </TableCell>
+                    {monthlyIncomeData.map((data, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{data.month}</TableCell>
+                        <TableCell className="text-right text-green-600">Kz {data.receita.toFixed(2)}</TableCell>
+                        <TableCell className="text-right text-red-600">Kz {data.despesa.toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-semibold">Kz {data.lucro.toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="grid gap-4 md:gap-8">
+            <Card className="flex flex-col items-center justify-center p-6">
+              <CardTitle className="text-lg font-semibold mb-4">Lucratividade Média</CardTitle>
+              <div className="flex items-center gap-2 text-2xl font-bold text-blue-600">
+                <DollarSign className="h-6 w-6" />
+                <span>Kz {(monthlyIncomeData.reduce((sum, d) => sum + d.lucro, 0) / monthlyIncomeData.length).toFixed(2)}</span>
               </div>
-            </CardContent>
-          </Card>
-          <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
-            <p>
-              <span className="font-bold">Nota:</span> Página Rendimento Mensal – Afiliados. Mostra quanto ganhaste
-              neste mês com os teus indicados!
-            </p>
+              <CardDescription className="text-center mt-2">
+                Lucro médio por mês.
+              </CardDescription>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Comparativo Anual</CardTitle>
+                <CardDescription>
+                  Comparação de rendimento com o ano anterior.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ano</TableHead>
+                      <TableHead className="text-right">Receita Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell className="font-medium">2023</TableCell>
+                      <TableCell className="text-right">Kz 115.000,00</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">2022</TableCell>
+                      <TableCell className="text-right">Kz 90.000,00</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </div>
         </main>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        {" "}
-        {/* Hidden on large screens, visible on small/medium */}
-        <BottomNav activeTab="" /> {/* No specific active tab for this page in the current bottom nav structure */}
       </div>
     </div>
   )

@@ -1,10 +1,11 @@
 "use client"
 import { useState, useEffect } from "react"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input" // Changed from Select
-import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -12,22 +13,9 @@ import { AnalysisChart } from "@/components/analysis-chart"
 import { ExportDialog } from "@/components/dialogs/export-dialog"
 import { ReportPreviewDialog } from "@/components/dialogs/report-preview-dialog"
 import { AnimatedCounter } from "@/components/animated-counter"
-import {
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  CreditCard,
-  Wallet,
-  Download,
-  FileText,
-  Package,
-  Users,
-  Truck,
-  ArrowUpDown,
-} from "lucide-react"
+import { TrendingUp, TrendingDown, DollarSign, CreditCard, Wallet, Download, FileText, Package, Users, Truck, ArrowUpDown } from 'lucide-react'
 import { cn } from "@/lib/utils" // Import cn utility
 
-// Removed ReportPeriod type as it's no longer used for the date input
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
 
 const categoryConfig = {
@@ -297,6 +285,11 @@ export default function RelatorioPage() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
   const [selectedFormat, setSelectedFormat] = useState<"excel" | "pdf">("excel")
+  const [reportType, setReportType] = useState("")
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
+  const [notes, setNotes] = useState("")
+  const [generatedReport, setGeneratedReport] = useState<any>(null)
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -327,6 +320,48 @@ export default function RelatorioPage() {
       // Lógica para exportar PDF
       console.log("Exportando para PDF...")
     }
+  }
+
+  const handleGenerateReport = () => {
+    // Simulação de geração de relatório
+    const report = {
+      title: `Relatório de ${reportType === "financeiro" ? "Desempenho Financeiro" : reportType === "estoque" ? "Estoque" : "Clientes"}`,
+      period: `${startDate} a ${endDate}`,
+      summary: "Este é um resumo executivo do relatório gerado, destacando os principais pontos e conclusões.",
+      sections: [
+        {
+          title: "Visão Geral",
+          content: "Esta seção apresenta uma visão geral dos dados analisados no período selecionado.",
+          tableData: {
+            headers: ["Métrica", "Valor"],
+            rows: [
+              ["Receita Total", "R$ 50.000,00"],
+              ["Despesa Total", "R$ 25.000,00"],
+              ["Lucro Líquido", "R$ 25.000,00"],
+            ],
+          },
+        },
+        {
+          title: "Gráfico de Desempenho",
+          content: "Gráfico ilustrando a evolução das métricas chave ao longo do tempo.",
+          chartData: {
+            type: "line",
+            data: [
+              { name: "Jan", valor: 4000 },
+              { name: "Fev", valor: 3000 },
+              { name: "Mar", valor: 2000 },
+              { name: "Abr", valor: 2780 },
+              { name: "Mai", valor: 1890 },
+              { name: "Jun", valor: 2390 },
+            ],
+            dataKeys: [{ name: "valor", color: "hsl(var(--chart-1))" }],
+            xAxisKey: "name",
+          },
+        },
+      ],
+    }
+    setGeneratedReport(report)
+    setIsPreviewOpen(true)
   }
 
   const getResumoLabels = (category: Category) => {
@@ -901,6 +936,81 @@ export default function RelatorioPage() {
         reportData={data} // Pass the data object here
         reportDate={selectedDate} // Pass the selected date here
       />
+
+      {/* Gerador de Relatórios */}
+      <div className="flex min-h-screen w-full flex-col bg-muted/40">
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+          <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle>Gerador de Relatórios</CardTitle>
+                <CardDescription>
+                  Crie relatórios personalizados para acompanhar o desempenho do seu negócio.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="reportType" className="text-right">
+                      Tipo de Relatório
+                    </Label>
+                    <Select onValueChange={setReportType} value={reportType}>
+                      <SelectTrigger className="col-span-3">
+                        <SelectValue placeholder="Selecione o tipo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="financeiro">Financeiro</SelectItem>
+                        <SelectItem value="estoque">Estoque</SelectItem>
+                        <SelectItem value="clientes">Clientes</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="startDate" className="text-right">
+                      Data de Início
+                    </Label>
+                    <Input
+                      id="startDate"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="col-span-3"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="endDate" className="text-right">
+                      Data de Fim
+                    </Label>
+                    <Input
+                      id="endDate"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="col-span-3"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="notes" className="text-right">
+                      Observações
+                    </Label>
+                    <Textarea
+                      id="notes"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="col-span-3"
+                      placeholder="Adicione notas ou requisitos específicos para o relatório."
+                    />
+                  </div>
+                  <Button onClick={handleGenerateReport} disabled={!reportType || !startDate || !endDate}>
+                    Gerar Relatório
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </main>
+        </div>
+        <ReportPreviewDialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen} reportData={generatedReport} />
+      </div>
     </div>
   )
 }

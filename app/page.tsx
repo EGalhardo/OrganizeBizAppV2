@@ -1,52 +1,106 @@
-"use client"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { ArrowRight } from 'lucide-react'
+import Link from "next/link"
 
-import Image from "next/image"
-import { useState, useEffect } from "react"
-import { Progress } from "@/components/ui/progress"
-import { useRouter } from "next/navigation" // Import useRouter
-
-export default function SplashScreenPage() {
-  const [progress, setProgress] = useState(0)
-  const router = useRouter() // Initialize useRouter
-
-  useEffect(() => {
-    const duration = 5000 // 5 seconds
-    const intervalTime = 50 // Update every 50ms
-    const totalSteps = duration / intervalTime
-    let currentStep = 0
-
-    const interval = setInterval(() => {
-      currentStep += 1
-      const newProgress = (currentStep / totalSteps) * 100
-      setProgress(Math.min(newProgress, 100)) // Ensure it doesn't go over 100
-
-      if (currentStep >= totalSteps) {
-        clearInterval(interval)
-        router.push("/onboarding") // Redirect to onboarding page
-      }
-    }, intervalTime)
-
-    return () => clearInterval(interval) // Cleanup on unmount
-  }, [router]) // Add router to dependency array
-
+export default function HomePage() {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-4 z-50">
-      {" "}
-      {/* Updated this line */}
-      <div className="flex flex-col items-center space-y-4 w-full max-w-sm sm:max-w-md md:max-w-lg px-4 sm:px-6 lg:px-8">
-        <Image
-          src="/images/OrganizeBiz Logomarca.jpg"
-          alt="OrganizeBiz Logo"
-          width={300}
-          height={300}
-          className="w-32 h-32 sm:w-48 sm:h-48 md:w-64 md:h-64 object-contain"
-          priority
-        />
-        <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground text-center">Carregando...</h1>
-        <div className="w-full">
-          <Progress value={progress} className="w-full h-3 sm:h-4 md:h-5" />
-          <p className="text-center text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
-        </div>
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-2 xl:grid-cols-2">
+          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
+            <Card className="sm:col-span-2">
+              <CardHeader className="pb-3">
+                <CardTitle>Bem-vindo ao OrganizeBiz!</CardTitle>
+                <CardDescription className="max-w-lg text-balance leading-relaxed">
+                  Sua plataforma completa para gerenciar seu negócio de forma eficiente.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link href="/onboarding">
+                  <Button>
+                    Começar <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Gestão Financeira</CardDescription>
+                  <CardTitle className="text-2xl">Controle seu Caixa</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Acompanhe entradas, saídas e o saldo do seu caixa em tempo real.
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Link href="/caixa">
+                    <Button variant="link" className="px-0">
+                      Ir para Caixa <ArrowRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </CardFooter>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Gestão de Produtos</CardDescription>
+                  <CardTitle className="text-2xl">Gerencie seu Estoque</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Mantenha seu estoque organizado, controle entradas e saídas de produtos.
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Link href="/estoque">
+                    <Button variant="link" className="px-0">
+                      Ir para Estoque <ArrowRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </CardFooter>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Relacionamento</CardDescription>
+                  <CardTitle className="text-2xl">Administre Clientes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Cadastre clientes, registre interações e acompanhe o histórico.
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Link href="/clientes">
+                    <Button variant="link" className="px-0">
+                      Ir para Clientes <ArrowRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </CardFooter>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Parcerias</CardDescription>
+                  <CardTitle className="text-2xl">Controle Fornecedores</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Gerencie seus fornecedores, pagamentos e contratos.
+                  </p>
+                </CardContent>
+                <CardFooter>
+                  <Link href="/fornecedores">
+                    <Button variant="link" className="px-0">
+                      Ir para Fornecedores <ArrowRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </Link>
+                </CardFooter>
+              </Card>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   )

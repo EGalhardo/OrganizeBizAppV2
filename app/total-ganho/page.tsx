@@ -1,163 +1,155 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { DollarSign, Users, CalendarDays } from "lucide-react"
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
-
-interface MonthlyEarning {
-  month: string
-  year: number
-  amount: number
-}
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { DollarSign, TrendingUp, TrendingDown, Wallet } from 'lucide-react'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { AnalysisChart } from "@/components/analysis-chart"
 
 export default function TotalGanhoPage() {
-  const router = useRouter()
-  const [totalAccumulatedEarnings, setTotalAccumulatedEarnings] = useState(0)
-  const [totalReferrals, setTotalReferrals] = useState(0)
-  const [activeReferrals, setActiveReferrals] = useState(0)
-  const [firstEarningDate, setFirstEarningDate] = useState<Date | null>(null)
-  const [monthlyHistory, setMonthlyHistory] = useState<MonthlyEarning[]>([])
+  const earningsData = [
+    { month: "Jan", total: 15000 },
+    { month: "Fev", total: 16500 },
+    { month: "Mar", total: 14000 },
+    { month: "Abr", total: 17200 },
+    { month: "Mai", total: 18500 },
+    { month: "Jun", total: 17800 },
+    { month: "Jul", total: 19000 },
+  ]
 
-  useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+  const sourcesOfIncome = [
+    { source: "Vendas de Produtos", amount: 50000.00, percentage: "60%" },
+    { source: "Prestação de Serviços", amount: 25000.00, percentage: "30%" },
+    { source: "Aluguéis", amount: 8000.00, percentage: "10%" },
+  ]
 
-  useEffect(() => {
-    // Simulate fetching data for total earnings and referrals
-    const mockOverallAffiliateData = {
-      totalAccumulatedEarnings: 45000, // Kz
-      totalReferrals: 15,
-      activeReferrals: 5,
-      firstEarningDate: new Date("2024-05-01"),
-    }
-
-    const mockMonthlyHistoryData: MonthlyEarning[] = [
-      { month: "Julho", year: 2024, amount: 15000 },
-      { month: "Junho", year: 2024, amount: 10000 },
-      { month: "Maio", year: 2024, amount: 20000 },
-    ]
-
-    setTotalAccumulatedEarnings(mockOverallAffiliateData.totalAccumulatedEarnings)
-    setTotalReferrals(mockOverallAffiliateData.totalReferrals)
-    setActiveReferrals(mockOverallAffiliateData.activeReferrals)
-    setFirstEarningDate(mockOverallAffiliateData.firstEarningDate)
-    setMonthlyHistory(mockMonthlyHistoryData)
-  }, [])
+  const totalRevenue = earningsData.reduce((sum, data) => sum + data.total, 0)
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950">
-      {/* Header */}
-      <TopHeader title="Total Ganho" showBackButton={true} />
-
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="total-ganho" />
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
-            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#2563eb]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-white">Total Acumulado</CardTitle>
-                <DollarSign className="h-5 w-5 text-white" />
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
+          <div className="grid auto-rows-max items-start gap-4 md:gap-8 lg:col-span-2">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
+              <Card className="sm:col-span-2">
+                <CardHeader className="pb-3">
+                  <CardTitle>Total Ganho</CardTitle>
+                  <CardDescription className="max-w-lg text-balance leading-relaxed">
+                    Visão geral de todas as suas receitas e fontes de ganhos.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button>
+                    Ver Detalhes Financeiros <TrendingUp className="ml-2 h-4 w-4" />
+                  </Button>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Receita Média Mensal</CardDescription>
+                  <CardTitle className="text-4xl">Kz 16.571,43</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-xs text-muted-foreground">
+                    Média dos últimos 7 meses
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <TrendingUp className="h-4 w-4 text-green-500" />
+                </CardFooter>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Maior Ganho Mensal</CardDescription>
+                  <CardTitle className="text-4xl">Kz 19.000,00</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-xs text-muted-foreground">
+                    Registrado em Julho
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <DollarSign className="h-4 w-4 text-blue-500" />
+                </CardFooter>
+              </Card>
+            </div>
+            <AnalysisChart
+              title="Evolução da Receita Mensal"
+              description="Total de ganhos ao longo dos últimos meses."
+              data={earningsData}
+              dataKeys={[{ name: "total", color: "hsl(var(--chart-1))", type: "line" }]}
+              xAxisKey="month"
+            />
+            <Card>
+              <CardHeader className="px-7">
+                <CardTitle>Fontes de Renda</CardTitle>
+                <CardDescription>
+                  Detalhes das suas principais fontes de receita.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-white">
-                  Kz {totalAccumulatedEarnings.toLocaleString("pt-AO")}
-                </div>
-                <p className="text-xs text-gray-200 dark:text-gray-300">Desde o início do programa</p>
-              </CardContent>
-            </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#16a34a]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-white">Total de Indicados</CardTitle>
-                <Users className="h-5 w-5 text-white" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-white">{totalReferrals}</div>
-                <p className="text-xs text-gray-200 dark:text-gray-300">Pessoas que você indicou</p>
-              </CardContent>
-            </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#9333ea]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-white">Indicados Ativos</CardTitle>
-                <Users className="h-5 w-5 text-white" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-white">{activeReferrals}</div>
-                <p className="text-xs text-gray-200 dark:text-gray-300">Com assinatura ativa</p>
-              </CardContent>
-            </Card>
-            <Card className="hover:shadow-lg transition-shadow duration-200 bg-[#f97316]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-white">Primeiro Ganho</CardTitle>
-                <CalendarDays className="h-5 w-5 text-white" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-white">
-                  {firstEarningDate ? firstEarningDate.toLocaleDateString("pt-AO") : "N/A"}
-                </div>
-                <p className="text-xs text-gray-200 dark:text-gray-300">Data do seu primeiro rendimento</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="hover:shadow-lg transition-shadow duration-200 mt-6">
-            <CardHeader>
-              <CardTitle>Histórico Mensal de Ganhos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Mês</TableHead>
-                      <TableHead>Ano</TableHead>
-                      <TableHead className="text-right">Valor Ganho</TableHead>
+                      <TableHead>Fonte</TableHead>
+                      <TableHead className="hidden sm:table-cell">Valor</TableHead>
+                      <TableHead className="text-right">Percentual</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {monthlyHistory.length > 0 ? (
-                      monthlyHistory.map((entry, index) => (
-                        <TableRow
-                          key={index}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors duration-150"
-                        >
-                          <TableCell className="font-medium">{entry.month}</TableCell>
-                          <TableCell>{entry.year}</TableCell>
-                          <TableCell className="text-right font-semibold">
-                            Kz {entry.amount.toLocaleString("pt-AO")}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-center text-gray-500">
-                          Nenhum histórico de ganhos disponível.
-                        </TableCell>
+                    {sourcesOfIncome.map((source, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{source.source}</TableCell>
+                        <TableCell className="hidden sm:table-cell">Kz {source.amount.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">{source.percentage}</TableCell>
                       </TableRow>
-                    )}
+                    ))}
                   </TableBody>
                 </Table>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="grid gap-4 md:gap-8">
+            <Card className="flex flex-col items-center justify-center p-6">
+              <CardTitle className="text-lg font-semibold mb-4">Receita Acumulada</CardTitle>
+              <div className="flex items-center gap-2 text-2xl font-bold text-green-600">
+                <Wallet className="h-6 w-6" />
+                <span>Kz {totalRevenue.toFixed(2)}</span>
               </div>
-            </CardContent>
-          </Card>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">
-            <span className="font-bold">Nota:</span> Página Rendimento Total – Afiliados. Mostra tudo o que já ganhaste
-            como afiliado desde o início!
-          </p>
+              <CardDescription className="text-center mt-2">
+                Total de ganhos acumulados até o momento.
+              </CardDescription>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Comparativo Anual</CardTitle>
+                <CardDescription>
+                  Comparação de ganhos com o ano anterior.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ano</TableHead>
+                      <TableHead className="text-right">Total Ganho</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell className="font-medium">2023</TableCell>
+                      <TableCell className="text-right">Kz 115.000,00</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="font-medium">2022</TableCell>
+                      <TableCell className="text-right">Kz 90.000,00</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </main>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="total-ganho" />
       </div>
     </div>
   )

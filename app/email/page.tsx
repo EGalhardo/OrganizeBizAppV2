@@ -1,196 +1,152 @@
-"use client"
-
-import { Mail, MapPin, Phone, Clock, Send, MessageCircle } from "lucide-react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Send, Inbox, Archive, Trash2, Star, Mail, PlusCircle } from 'lucide-react'
+import { useState } from "react"
 
 export default function EmailPage() {
+  const [selectedMailbox, setSelectedMailbox] = useState("inbox")
+  const [isComposing, setIsComposing] = useState(false)
+  const [to, setTo] = useState("")
+  const [subject, setSubject] = useState("")
+  const [body, setBody] = useState("")
+
+  const emails = {
+    inbox: [
+      { id: "1", from: "suporte@example.com", subject: "Sua fatura de Outubro", snippet: "Prezado cliente, sua fatura de outubro está disponível...", date: "2023-10-25", read: false },
+      { id: "2", from: "marketing@empresa.com", subject: "Novas funcionalidades na plataforma", snippet: "Descubra as últimas atualizações que preparamos para você...", date: "2023-10-24", read: true },
+      { id: "3", from: "notificacoes@app.com", subject: "Lembrete: Reunião amanhã", snippet: "Não se esqueça da reunião agendada para amanhã às 10h...", date: "2023-10-23", read: false },
+    ],
+    sent: [
+      { id: "4", to: "cliente@example.com", subject: "Proposta de Projeto", snippet: "Segue em anexo a proposta detalhada para o projeto X...", date: "2023-10-25", read: true },
+      { id: "5", to: "parceiro@example.com", subject: "Confirmação de Parceria", snippet: "Confirmamos o início da nossa parceria a partir de hoje...", date: "2023-10-22", read: true },
+    ],
+    archive: [
+      { id: "6", from: "antigo@example.com", subject: "Email Antigo Arquivado", snippet: "Este é um email de teste que foi arquivado...", date: "2023-09-01", read: true },
+    ],
+    trash: [
+      { id: "7", from: "spam@example.com", subject: "Oferta Imperdível", snippet: "Ganhe 1 milhão de dólares agora...", date: "2023-10-20", read: true },
+    ],
+  }
+
+  const currentEmails = emails[selectedMailbox as keyof typeof emails] || []
+
+  const handleSendEmail = () => {
+    console.log({ to, subject, body })
+    // Lógica para enviar o email
+    setIsComposing(false)
+    setTo("")
+    setSubject("")
+    setBody("")
+  }
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <TopHeader title="Contactos" />
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-4 xl:grid-cols-4">
+          <Card className="lg:col-span-1">
+            <CardHeader className="pb-3">
+              <CardTitle>Caixas de Correio</CardTitle>
+              <CardDescription>
+                Gerencie seus emails.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              <Button
+                variant={selectedMailbox === "inbox" ? "secondary" : "ghost"}
+                className="justify-start"
+                onClick={() => { setSelectedMailbox("inbox"); setIsComposing(false) }}
+              >
+                <Inbox className="h-4 w-4 mr-2" />
+                Caixa de Entrada ({emails.inbox.filter(e => !e.read).length})
+              </Button>
+              <Button
+                variant={selectedMailbox === "sent" ? "secondary" : "ghost"}
+                className="justify-start"
+                onClick={() => { setSelectedMailbox("sent"); setIsComposing(false) }}
+              >
+                <Send className="h-4 w-4 mr-2" />
+                Enviados
+              </Button>
+              <Button
+                variant={selectedMailbox === "archive" ? "secondary" : "ghost"}
+                className="justify-start"
+                onClick={() => { setSelectedMailbox("archive"); setIsComposing(false) }}
+              >
+                <Archive className="h-4 w-4 mr-2" />
+                Arquivados
+              </Button>
+              <Button
+                variant={selectedMailbox === "trash" ? "secondary" : "ghost"}
+                className="justify-start"
+                onClick={() => { setSelectedMailbox("trash"); setIsComposing(false) }}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Lixeira
+              </Button>
+              <Button
+                variant="outline"
+                className="justify-start mt-4"
+                onClick={() => setIsComposing(true)}
+              >
+                <PlusCircle className="h-4 w-4 mr-2" />
+                Escrever Email
+              </Button>
+            </CardContent>
+          </Card>
 
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-6xl mx-auto">
-          {/* Header Section */}
-          <div className="text-center mb-8 md:mb-12">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4">Entre em Contacto</h1>
-            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-              {/* Text removed as requested */}
-            </p>
-          </div>
-
-          {/* Map Section */}
-          <div className="mb-8 md:mb-12">
-            <Card className="overflow-hidden shadow-2xl border-0">
-              <CardContent className="p-0">
-                <div className="relative h-80 md:h-96 lg:h-[500px] bg-gradient-to-r from-blue-400 to-blue-600">
-                  <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3942.4234567890123!2d13.234567890123456!3d-8.838888888888889!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1a51f1234567890a%3A0x1234567890abcdef!2sR.%20Cmte.%20Stona%2084%2C%20Luanda%2C%20Angola!5e0!3m2!1sen!2sus!4v1642678901234!5m2!1sen!2sus"
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    className="absolute inset-0"
-                  />
-                  {/* Removed "Luanda" container as requested */}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Contact Information Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-            {/* Contact Details */}
-            <Card className="shadow-xl border-0 bg-white transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]">
-              <CardContent className="p-6 md:p-8">
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-6">Escritório Principal</h2>
-
-                <div className="space-y-4">
-                  <div className="flex items-start space-x-3">
-                    <MapPin className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="text-gray-900 font-medium">Endereço</p>
-                      <p className="text-gray-600">R. Cmte. Stona 84, Luanda, Angola</p>
-                    </div>
+          <Card className="lg:col-span-3">
+            <CardHeader className="pb-3">
+              <CardTitle>{isComposing ? "Novo Email" : `Caixa de ${selectedMailbox === "inbox" ? "Entrada" : selectedMailbox === "sent" ? "Enviados" : selectedMailbox === "archive" ? "Arquivados" : "Lixeira"}`}</CardTitle>
+              <CardDescription>
+                {isComposing ? "Crie e envie um novo email." : `Visualize seus emails em ${selectedMailbox}.`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isComposing ? (
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="to">Para</Label>
+                    <Input id="to" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="destinatario@example.com" />
                   </div>
-
-                  <div className="flex items-start space-x-3">
-                    <Phone className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="text-gray-900 font-medium">Telefone</p>
-                      <p className="text-gray-600">+244 951 006 421</p>
-                    </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="subject">Assunto</Label>
+                    <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Assunto do email" />
                   </div>
-
-                  <div className="flex items-start space-x-3">
-                    <MessageCircle className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="text-gray-900 font-medium">WhatsApp</p>
-                      <a
-                        href="https://wa.me/244951006421"
-                        className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
-                      >
-                        +244 951 006 421
-                      </a>
-                    </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="body">Corpo do Email</Label>
+                    <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Escreva seu email aqui..." className="min-h-[200px]" />
                   </div>
-
-                  <div className="flex items-start space-x-3">
-                    <Mail className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="text-gray-900 font-medium">Email</p>
-                      <a
-                        href="mailto:support@gmail.com"
-                        className="text-blue-600 hover:text-blue-800 transition-colors duration-200"
-                      >
-                        support@gmail.com
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start space-x-3">
-                    <Clock className="h-5 w-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <div>
-                      <p className="text-gray-900 font-medium">Horário de Funcionamento</p>
-                      <p className="text-gray-600">Segunda - Sexta: 8:00 - 17:00</p>
-                      <p className="text-gray-600">Sábado: 9:00 - 13:00</p>
-                    </div>
-                  </div>
-                </div>
-
-                <Button className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white">
-                  <Send className="h-4 w-4 mr-2" />
-                  Enviar Email
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* More Info Section */}
-            <Card className="shadow-xl border-0 bg-gradient-to-br from-blue-500 to-blue-600 text-white transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]">
-              <CardContent className="p-6 md:p-8">
-                <h2 className="text-2xl md:text-3xl font-bold mb-6">Mais Informações</h2>
-
-                <p className="text-blue-100 leading-relaxed mb-6">
-                  Simplifique a gestão do seu negócio com o OrganizeBiz.Controle vendas, despesas, transferências,
-                  tarefas e relatórios em um só lugar — tudo com praticidade e eficiência.
-                </p>
-
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-blue-200 rounded-full"></div>
-                    <p className="text-blue-100">
-                      Suporte técnico dedicadoConte com ajuda especializada sempre que precisar.
-                    </p>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-blue-200 rounded-full"></div>
-                    <p className="text-blue-100">
-                      Atendimento personalizadoAdaptado à realidade e ritmo da sua empresa.
-                    </p>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-blue-200 rounded-full"></div>
-                    <p className="text-blue-100">
-                      Respostas rápidas e eficazesFoco na solução para que você não perca tempo.
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  variant="outline"
-                  className="w-full mt-6 bg-transparent border-blue-200 text-white hover:bg-blue-400 hover:border-blue-300"
-                >
-                  Saiba Mais
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Quick Contact Section */}
-          <div className="mt-8 md:mt-12">
-            <Card className="shadow-xl border-0 bg-gradient-to-r from-indigo-500 to-purple-600 text-white">
-              <CardContent className="p-6 md:p-8 text-center">
-                <h3 className="text-xl md:text-2xl font-bold mb-4">Precisa de Ajuda Imediata?</h3>
-                <p className="text-indigo-100 mb-6 max-w-2xl mx-auto">
-                  Nossa equipe está pronta para ajudar você. Entre em contato conosco através do email ou telefone para
-                  suporte imediato.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                  <Button
-                    variant="outline"
-                    className="bg-transparent border-white text-white hover:bg-white hover:text-indigo-600"
-                  >
-                    <Mail className="h-4 w-4 mr-2" />
-                    support@gmail.com
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="bg-transparent border-white text-white hover:bg-white hover:text-indigo-600"
-                  >
-                    <Phone className="h-4 w-4 mr-2" />
-                    +244 951 006 421
+                  <Button onClick={handleSendEmail}>
+                    <Send className="h-4 w-4 mr-2" />
+                    Enviar Email
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              ) : (
+                <div className="grid gap-4">
+                  {currentEmails.length > 0 ? (
+                    currentEmails.map((email) => (
+                      <Card key={email.id} className="p-4 cursor-pointer hover:bg-muted transition-colors">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="font-semibold">{email.from || email.to}</div>
+                          <div className="text-sm text-muted-foreground">{email.date}</div>
+                        </div>
+                        <div className="font-medium">{email.subject}</div>
+                        <div className="text-sm text-muted-foreground line-clamp-1">{email.snippet}</div>
+                      </Card>
+                    ))
+                  ) : (
+                    <div className="text-center text-muted-foreground py-8">
+                      Nenhum email nesta caixa de correio.
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </main>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="" />
       </div>
     </div>
   )

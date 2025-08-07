@@ -1,15 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2, DollarSign } from 'lucide-react'
 import { Input } from "@/components/ui/input"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { Button } from "@/components/ui/button"
@@ -24,6 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
 
@@ -193,6 +193,28 @@ export default function AnalisePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [data, setData] = useState(initialMockData) // Use state for mutable data
   const [itemToDelete, setItemToDelete] = useState<{ category: Category; tab: string; id: number } | null>(null)
+
+  const financialData = [
+    { month: "Jan", receita: 15000, despesa: 8000, lucro: 7000 },
+    { month: "Fev", receita: 16000, despesa: 8500, lucro: 7500 },
+    { month: "Mar", receita: 14000, despesa: 7000, lucro: 7000 },
+    { month: "Abr", receita: 17000, despesa: 9000, lucro: 8000 },
+    { month: "Mai", receita: 18000, despesa: 9500, lucro: 8500 },
+    { month: "Jun", receita: 17500, despesa: 9200, lucro: 8300 },
+  ]
+
+  const inventoryData = [
+    { category: "Eletrônicos", value: 25000, quantity: 500 },
+    { category: "Vestuário", value: 30000, quantity: 1200 },
+    { category: "Alimentos", value: 15000, quantity: 800 },
+    { category: "Livros", value: 10000, quantity: 600 },
+  ]
+
+  const customerData = [
+    { segment: "Novos Clientes", count: 120, revenue: 10000 },
+    { segment: "Clientes Recorrentes", count: 350, revenue: 45000 },
+    { segment: "Clientes VIP", count: 30, revenue: 20000 },
+  ]
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load

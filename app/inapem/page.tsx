@@ -1,155 +1,75 @@
-"use client"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { ExternalLink, Building, FileText, Lightbulb, Users } from 'lucide-react'
 
-import { TopHeader } from "@/components/top-header"
-import { Sidebar } from "@/components/sidebar"
-import { BottomNav } from "@/components/bottom-nav"
-import { Card, CardContent } from "@/components/ui/card"
-import { Award, Lightbulb, DollarSign, HelpCircle, FileText, Flag, Shield } from "lucide-react"
-import Link from "next/link"
+export default function InapemPage() {
+  const inapemServices = [
+    {
+      title: "Registo de Empresas",
+      description: "Apoio na formalização e registo de micro, pequenas e médias empresas.",
+      icon: Building,
+      link: "https://www.inapem.gov.ao/servicos-online/registo-de-empresas",
+    },
+    {
+      title: "Licenciamento Simplificado",
+      description: "Processos simplificados para obtenção de licenças de atividade.",
+      icon: FileText,
+      link: "https://www.inapem.gov.ao/servicos-online/licenciamento-simplificado",
+    },
+    {
+      title: "Consultoria e Capacitação",
+      description: "Programas de consultoria e formação para empreendedores e gestores.",
+      icon: Lightbulb,
+      link: "https://www.inapem.gov.ao/servicos-online/consultoria-e-capacitacao",
+    },
+    {
+      title: "Apoio ao Empreendedorismo",
+      description: "Iniciativas e programas de fomento ao empreendedorismo em Angola.",
+      icon: Users,
+      link: "https://www.inapem.gov.ao/servicos-online/apoio-ao-empreendedorismo",
+    },
+  ]
 
-export default function INAPEMPage() {
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <TopHeader title="INAPEM" />
-
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
-        </div>
-
-        {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="space-y-6">
-            {/* Header Principal */}
-            <Card className="bg-gradient-to-r from-inapemOrange-600 to-inapemOrange-700 border-0 shadow-lg">
-              <CardContent className="p-6 sm:p-8 text-center">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
-                  Apoio e Desenvolvimento para Micro, Pequenas e Médias Empresas
-                </h1>
-              </CardContent>
-            </Card>
-
-            {/* Grid de Serviços */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-              {/* Certificação */}
-              <Link href="https://www.inapem.gov.ao/servicos/certificacao" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <Award className="w-6 h-6" />
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle>INAPEM - Instituto Nacional de Apoio às MPME</CardTitle>
+              <CardDescription>
+                Acesse os serviços e informações do INAPEM para micro, pequenas e médias empresas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {inapemServices.map((service, index) => {
+                const Icon = service.icon
+                return (
+                  <Card key={index} className="flex flex-col">
+                    <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
+                      <div className="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                        <Icon className="h-6 w-6" />
                       </div>
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">Certificação</h3>
-                    <p className="text-sm opacity-90">Qualidade e Reconhecimento</p>
-                  </CardContent>
-                </Card>
-              </Link>
-
-              {/* Fomento, Promoção e Capacitação Empresarial */}
-              <Link href="https://www.inapem.gov.ao/servicos/fomento" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <Lightbulb className="w-6 h-6" />
+                      <div className="grid gap-0.5">
+                        <CardTitle className="text-lg">{service.title}</CardTitle>
                       </div>
+                    </CardHeader>
+                    <CardContent className="flex-1 text-sm text-muted-foreground">
+                      {service.description}
+                    </CardContent>
+                    <div className="p-4 border-t">
+                      <Button asChild className="w-full">
+                        <a href={service.link} target="_blank" rel="noopener noreferrer">
+                          Acessar <ExternalLink className="h-4 w-4 ml-2" />
+                        </a>
+                      </Button>
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">Fomento, Promoção e Capacitação Empresarial</h3>
-                    <p className="text-sm opacity-90">Incentivo ao Crescimento e Desenvolvimento</p>
-                  </CardContent>
-                </Card>
-              </Link>
-
-              {/* Acesso ao Financiamento */}
-              <Link href="https://www.inapem.gov.ao/servicos/financiamento" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <DollarSign className="w-6 h-6" />
-                      </div>
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">Acesso ao Financiamento</h3>
-                    <p className="text-sm opacity-90">Linhas de Crédito e Apoio Financeiro</p>
-                  </CardContent>
-                </Card>
-              </Link>
-
-              {/* Consulta e Assistência */}
-              <Link href="https://www.inapem.gov.ao/servicos/consultoria" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <HelpCircle className="w-6 h-6" />
-                      </div>
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">Consulta e Assistência</h3>
-                    <p className="text-sm opacity-90">Apoio Especializado</p>
-                  </CardContent>
-                </Card>
-              </Link>
-
-              {/* Formalização da Atividade Económica */}
-              <Link href="https://www.inapem.gov.ao/servicos/economia" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">Formalização da Atividade Económica</h3>
-                    <p className="text-sm opacity-90">Legalização e Registro</p>
-                  </CardContent>
-                </Card>
-              </Link>
-
-              {/* Feito em Angola */}
-              <Link href="https://www.inapem.gov.ao/servicos/feito-angola" target="_blank" rel="noopener noreferrer">
-                <Card className="bg-gradient-to-br from-inapemOrange-500 to-inapemOrange-600 border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-pointer group">
-                  <CardContent className="p-6 text-center text-white">
-                    <div className="mb-4 flex justify-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center group-hover:bg-white/30 transition-colors duration-300">
-                        <Flag className="w-6 h-6" />
-                      </div>
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">Feito em Angola</h3>
-                    <p className="text-sm opacity-90">Valorização da Produção Nacional</p>
-                  </CardContent>
-                </Card>
-              </Link>
-            </div>
-
-            {/* Seção de Segurança e Conformidade */}
-            <Card className="bg-gradient-to-r from-inapemOrange-600 to-inapemOrange-700 border-0 shadow-lg">
-              <CardContent className="p-6 sm:p-8">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                  <div className="flex-shrink-0">
-                    <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                      <Shield className="w-6 h-6 text-white" />
-                    </div>
-                  </div>
-                  <div className="text-white">
-                    <h3 className="text-lg sm:text-xl font-bold mb-2">Promovendo o Crescimento Sustentável</h3>
-                    <p className="text-sm sm:text-base opacity-90 leading-relaxed">
-                      O INAPEM apoia o desenvolvimento e a sustentabilidade das micro, pequenas e médias empresas
-                      angolanas, contribuindo para o crescimento económico do país.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                  </Card>
+                )
+              })}
+            </CardContent>
+          </Card>
         </main>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="" />
       </div>
     </div>
   )

@@ -1,146 +1,196 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { TopHeader } from "@/components/top-header"
-import { BottomNav } from "@/components/bottom-nav"
-import { Sidebar } from "@/components/sidebar"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Label } from "@/components/ui/label"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import Image from "next/image"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useState } from "react"
+import { CreditCard, Banknote, QrCode, Save, PlusCircle } from 'lucide-react'
 
 export default function MetodoDePagamentoPage() {
-  const router = useRouter()
-  const [selectedPayment, setSelectedPayment] = useState("")
+  const [paymentMethodType, setPaymentMethodType] = useState("credit_card")
+  const [cardNumber, setCardNumber] = useState("")
+  const [expiryDate, setExpiryDate] = useState("")
+  const [cvv, setCvv] = useState("")
+  const [bankName, setBankName] = useState("")
+  const [accountNumber, setAccountNumber] = useState("")
+  const [iban, setIban] = useState("")
+  const [pixKey, setPixKey] = useState("")
+  const [pixKeyType, setPixKeyType] = useState("")
 
-  useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
-
-  const paymentMethods = [
-    {
-      id: "multicaixa-express",
-      name: "Multicaixa Express",
-      imageSrc: "/images/multicaixa-express.png",
-      description: "Pagamento rápido e seguro via Multicaixa Express",
-    },
-    {
-      id: "pagamento-por-referencia",
-      name: "Pagamento por Referência",
-      imageSrc: "/images/multicaixa.png",
-      description: "Gere uma referência para pagar em qualquer Multicaixa",
-    },
-    {
-      id: "debito-direto",
-      name: "Débito Direto",
-      imageSrc: "/images/multicaixa.png",
-      description: "Autorize débitos automáticos na sua conta",
-    },
-    {
-      id: "unitel-money",
-      name: "Unitel Money",
-      imageSrc: "/images/unitel-money.jpg",
-      description: "Pagamento via carteira digital Unitel Money",
-    },
-  ]
-
-  const handleConfirmPaymentMethod = () => {
-    console.log("Método de pagamento selecionado:", selectedPayment)
-    if (selectedPayment === "multicaixa-express") {
-      router.push("/multicaixa-express")
-    } else if (selectedPayment === "pagamento-por-referencia") {
-      router.push("/pagamento-por-referencia")
-    } else if (selectedPayment === "debito-direto") {
-      router.push("/debito-direto")
-    } else if (selectedPayment === "unitel-money") {
-      router.push("/unitel-money")
-    } else {
-      router.push("/plano-atual")
-    }
-  }
-
-  const handleOkClick = () => {
-    console.log("Botão OK clicado")
-    router.back()
+  const handleSavePaymentMethod = () => {
+    console.log("Salvando método de pagamento:", {
+      paymentMethodType,
+      cardNumber,
+      expiryDate,
+      cvv,
+      bankName,
+      accountNumber,
+      iban,
+      pixKey,
+      pixKeyType,
+    })
+    alert("Método de pagamento salvo com sucesso!")
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <TopHeader title="Método de Pagamento" showBackButton={true} />
-
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <Card className="mb-6 border border-[#D1D5DB] hover:shadow-lg transition-shadow duration-200">
-            <CardHeader>
-              <CardTitle className="text-lg sm:text-xl">Escolha seu Método de Pagamento</CardTitle>
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-1">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle>Método de Pagamento</CardTitle>
+              <CardDescription>
+                Gerencie seus métodos de pagamento para assinaturas e serviços.
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
-                <div className="grid gap-4">
-                  {paymentMethods.map((method) => {
-                    return (
-                      <Label
-                        key={method.id}
-                        htmlFor={method.id}
-                        className={cn(
-                          "flex items-center gap-6 p-6 md:p-8 rounded-2xl border-2 cursor-pointer transition-all duration-300",
-                          "shadow-sm hover:shadow-xl hover:scale-[1.02]",
-                          selectedPayment === method.id
-                            ? "border-blue-500 bg-gradient-to-r from-blue-50 to-indigo-50 shadow-xl ring-2 ring-blue-200"
-                            : "border-gray-200 hover:border-blue-300 bg-white",
-                        )}
-                      >
-                        <RadioGroupItem value={method.id} id={method.id} className="w-6 h-6 border-2" />
-                        <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden">
-                          <Image
-                            src={method.imageSrc || "/placeholder.svg"}
-                            alt={method.name}
-                            width={40}
-                            height={40}
-                            className="object-contain"
-                          />
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-lg md:text-xl font-bold text-gray-900 mb-1">{method.name}</div>
-                          <div className="text-gray-600">{method.description}</div>
-                        </div>
-                      </Label>
-                    )
-                  })}
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="paymentMethodType" className="text-right">
+                    Tipo de Método
+                  </Label>
+                  <Select onValueChange={setPaymentMethodType} value={paymentMethodType}>
+                    <SelectTrigger className="col-span-3">
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="credit_card">Cartão de Crédito/Débito</SelectItem>
+                      <SelectItem value="bank_transfer">Transferência Bancária</SelectItem>
+                      <SelectItem value="pix">PIX</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-              </RadioGroup>
 
-              <div className="flex gap-4 mt-8">
-                <Button
-                  onClick={handleOkClick}
-                  className="flex-1 bg-white border border-[#D1D5DB] hover:bg-[#F9FBFD] text-gray-800 py-3 text-lg font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-                >
-                  OK
-                </Button>
-                <Button
-                  onClick={handleConfirmPaymentMethod}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 text-lg font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-                >
-                  Detalhe de Pagamento
+                {paymentMethodType === "credit_card" && (
+                  <>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="cardNumber" className="text-right">
+                        Número do Cartão
+                      </Label>
+                      <Input
+                        id="cardNumber"
+                        type="text"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(e.target.value)}
+                        placeholder="**** **** **** ****"
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="expiryDate" className="text-right">
+                        Validade
+                      </Label>
+                      <Input
+                        id="expiryDate"
+                        type="text"
+                        value={expiryDate}
+                        onChange={(e) => setExpiryDate(e.target.value)}
+                        placeholder="MM/AA"
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="cvv" className="text-right">
+                        CVV
+                      </Label>
+                      <Input
+                        id="cvv"
+                        type="text"
+                        value={cvv}
+                        onChange={(e) => setCvv(e.target.value)}
+                        placeholder="***"
+                        className="col-span-3"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {paymentMethodType === "bank_transfer" && (
+                  <>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="bankName" className="text-right">
+                        Nome do Banco
+                      </Label>
+                      <Input
+                        id="bankName"
+                        type="text"
+                        value={bankName}
+                        onChange={(e) => setBankName(e.target.value)}
+                        placeholder="Nome do Banco"
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="accountNumber" className="text-right">
+                        Número da Conta
+                      </Label>
+                      <Input
+                        id="accountNumber"
+                        type="text"
+                        value={accountNumber}
+                        onChange={(e) => setAccountNumber(e.target.value)}
+                        placeholder="Número da Conta"
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="iban" className="text-right">
+                        IBAN
+                      </Label>
+                      <Input
+                        id="iban"
+                        type="text"
+                        value={iban}
+                        onChange={(e) => setIban(e.target.value)}
+                        placeholder="IBAN"
+                        className="col-span-3"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {paymentMethodType === "pix" && (
+                  <>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="pixKeyType" className="text-right">
+                        Tipo de Chave PIX
+                      </Label>
+                      <Select onValueChange={setPixKeyType} value={pixKeyType}>
+                        <SelectTrigger className="col-span-3">
+                          <SelectValue placeholder="Selecione o tipo de chave" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cpf">CPF/CNPJ</SelectItem>
+                          <SelectItem value="email">Email</SelectItem>
+                          <SelectItem value="phone">Telefone</SelectItem>
+                          <SelectItem value="random">Chave Aleatória</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="pixKey" className="text-right">
+                        Chave PIX
+                      </Label>
+                      <Input
+                        id="pixKey"
+                        type="text"
+                        value={pixKey}
+                        onChange={(e) => setPixKey(e.target.value)}
+                        placeholder="Sua chave PIX"
+                        className="col-span-3"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <Button onClick={handleSavePaymentMethod} className="mt-4">
+                  <Save className="h-4 w-4 mr-2" />
+                  Salvar Método de Pagamento
                 </Button>
               </div>
             </CardContent>
           </Card>
         </main>
-      </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="" />
       </div>
     </div>
   )
