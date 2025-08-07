@@ -1,42 +1,45 @@
 "use client"
 
 import type React from "react"
-import { useState, useActionState, useEffect } from "react" // Import useEffect
+
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from 'lucide-react'
-import { loginUser } from "@/app/actions/auth" // Import the Server Action
+import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from "lucide-react"
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
-  const [state, formAction, isPending] = useActionState(loginUser, null) // Use useActionState
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword)
   }
 
-  // Handle redirection or error message display after action completes
-  useEffect(() => {
-    if (state) {
-      if (state.success) {
-        router.push("/inicio") // Redirect on successful login
-      }
-      // If state.success is false, the message will be displayed below the form
-    }
-  }, [state, router])
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault() // Prevent default form submission
+    // Here you would typically handle authentication logic
+    // For now, we just navigate
+    router.push("/inicio") // Navigate to the /inicio page
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-sm space-y-6">
+        {" "}
+        {/* Adjusted max-w-md to max-w-sm and space-y-8 to space-y-6 */}
         <div>
-          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Log in</h2>
+          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Log in</h2>{" "}
+          {/* Adjusted text-3xl to text-2xl and mt-6 to mt-4 */}
         </div>
-        <form className="mt-6 space-y-5" action={formAction}> {/* Use formAction here */}
+        <form className="mt-6 space-y-5" onSubmit={handleLogin}>
+          {" "}
+          {/* Adjusted mt-8 to mt-6 and space-y-6 to space-y-5 */}
           <div className="space-y-3">
+            {" "}
+            {/* Adjusted space-y-4 to space-y-3 */}
             <div>
               <Label htmlFor="email" className="sr-only">
                 Email
@@ -50,7 +53,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   required
                   placeholder="Insira o Email"
-                  className="pl-10 py-2"
+                  className="pl-10 py-2" // Added py-2 for slightly smaller height
                 />
               </div>
             </div>
@@ -67,7 +70,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                   placeholder="Insira a Senha"
-                  className="pr-10 pl-10 py-2"
+                  className="pr-10 pl-10 py-2" // Added py-2 for slightly smaller height
                 />
                 <button
                   type="button"
@@ -82,6 +85,8 @@ export default function LoginPage() {
           </div>
           <div className="flex items-center justify-end">
             <div className="text-xs">
+              {" "}
+              {/* Adjusted text-sm to text-xs */}
               <Link href="/reset-password" className="font-medium text-blue-600 hover:text-blue-500">
                 Esqueci
               </Link>
@@ -91,37 +96,42 @@ export default function LoginPage() {
             <Button
               type="submit"
               className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-              disabled={isPending} // Disable button while pending
             >
-              {isPending ? 'Entrando...' : 'Login'} {/* Change button text while pending */}
+              Login
             </Button>
           </div>
-          {state && !state.success && ( // Display error message if authentication fails
-            <p className="mt-2 text-center text-sm text-red-600">
-              {state.message}
-            </p>
-          )}
         </form>
         <div className="relative flex items-center">
           <div className="flex-grow border-t border-gray-300" />
-          <span className="mx-3 flex-shrink text-xs text-gray-500">ou</span>
+          <span className="mx-3 flex-shrink text-xs text-gray-500">ou</span>{" "}
+          {/* Adjusted mx-4 to mx-3 and text-sm to text-xs */}
           <div className="flex-grow border-t border-gray-300" />
         </div>
         <div className="flex justify-center space-x-3">
+          {" "}
+          {/* Adjusted space-x-4 to space-x-3 */}
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            <Apple className="h-5 w-5" />
+            {" "}
+            {/* Adjusted h-12 w-12 to h-10 w-10 */}
+            <Apple className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
             <span className="sr-only">Login with Apple</span>
           </Button>
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            <Facebook className="h-5 w-5" />
+            {" "}
+            {/* Adjusted h-12 w-12 to h-10 w-10 */}
+            <Facebook className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
             <span className="sr-only">Login with Facebook</span>
           </Button>
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            <Google className="h-5 w-5" />
+            {" "}
+            {/* Adjusted h-12 w-12 to h-10 w-10 */}
+            <Google className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
             <span className="sr-only">Login with Google</span>
           </Button>
         </div>
         <div className="text-center text-xs text-gray-600">
+          {" "}
+          {/* Adjusted text-sm to text-xs */}
           Ainda não tem conta?{" "}
           <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
             Signin
