@@ -25,24 +25,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Package,
-  CreditCard,
-  ArrowUpDown,
-  Target,
-  Plus,
-  Calendar,
-  Trophy,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Trash2,
-} from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Target, Plus, Calendar, Trophy, AlertCircle, CheckCircle2, Clock, Trash2 } from 'lucide-react'
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { createClient } from "@/utils/supabase/client" // Import Supabase client
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
 
@@ -164,49 +150,127 @@ export default function MetasPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
   const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
+  const supabase = createClient() // Initialize Supabase client
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+    // Optionally, fetch existing metas from Supabase on load
+    fetchMetas()
+  }, [selectedModule]) // Refetch metas when module changes
+
+  const fetchMetas = async () => {
+    const { data, error } = await supabase
+      .from("metas")
+      .select("*")
+      .eq("modulo", selectedModule) // Filter by selected module
+      .order("created_at", { ascending: false })
+
+    if (error) {
+      console.error("Error fetching metas:", error)
+      toast({
+        title: "Erro ao carregar metas",
+        description: "Não foi possível carregar as metas do Supabase.",
+        variant: "destructive",
+      })
+    } else if (data) {
+      // Map Supabase data to Meta type, converting date strings to Date objects
+      const fetchedMetas: Meta[] = data.map((item) => ({
+        id: item.id,
+        modulo: item.modulo,
+        tipo: item.tipo,
+        periodo: item.periodo,
+        titulo: item.name, // Map 'name' from DB to 'titulo'
+        descricao: item.description,
+        valorMeta: item.target_amount,
+        valorAtual: item.current_amount,
+        dataInicio: new Date(item.created_at), // Assuming created_at is dataInicio
+        dataFim: new Date(item.due_date),
+        status: item.status === "pending" ? "Ativa" : item.status === "achieved" ? "Concluida" : "Pausada", // Map DB status to frontend status
+      }))
+
+      setMetas((prev) => ({
+        ...prev,
+        [selectedModule]: fetchedMetas,
+      }))
+    }
+  }
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    const newMeta: Meta = {
-      ...data,
-      id: Date.now().toString(),
-      valorAtual: 0, // Always start at 0 for new metas
-      dataInicio: new Date(), // Set current date as start date
-      status: "Ativa", // Default status for new metas
-      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
-      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
+  const handleMetaSubmit = async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+    const newMetaForDB = {
+      modulo: data.modulo,
+      tipo: data.tipo,
+      periodo: data.periodo,
+      name: data.titulo, // Map to 'name' column in DB
+      description: data.descricao,
+      target_amount: data.valorMeta,
+      current_amount: 0, // Always start at 0 for new metas
+      due_date: data.dataFim.toISOString().split("T")[0], // Format date for DB
+      status: "pending", // Default status for new metas in DB
     }
 
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
+    const { data: insertedData, error } = await supabase.from("metas").insert([newMetaForDB]).select()
 
-    toast({
-      title: "Meta criada com sucesso! 🎯",
-      description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-      variant: "success",
-    })
-  }
+    if (error) {
+      console.error("Error inserting meta:", error)
+      toast({
+        title: "Erro ao criar meta",
+        description: `Não foi possível adicionar a meta "${data.titulo}".`,
+        variant: "destructive",
+      })
+    } else if (insertedData && insertedData.length > 0) {
+      const newMeta: Meta = {
+        id: insertedData[0].id,
+        modulo: insertedData[0].modulo,
+        tipo: insertedData[0].tipo,
+        periodo: insertedData[0].periodo,
+        titulo: insertedData[0].name,
+        descricao: insertedData[0].description,
+        valorMeta: insertedData[0].target_amount,
+        valorAtual: insertedData[0].current_amount,
+        dataInicio: new Date(insertedData[0].created_at),
+        dataFim: new Date(insertedData[0].due_date),
+        status: insertedData[0].status === "pending" ? "Ativa" : "Ativa", // Ensure frontend status is 'Ativa'
+      }
 
-  const handleDeleteMeta = () => {
-    if (metaToDeleteId) {
       setMetas((prev) => ({
         ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
+        [selectedModule]: [...(prev[selectedModule] || []), newMeta],
       }))
+
       toast({
-        title: "Meta eliminada! ✅",
-        description: "A meta foi removida com sucesso.",
+        title: "Meta criada com sucesso! 🎯",
+        description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
         variant: "success",
       })
+    }
+  }
+
+  const handleDeleteMeta = async () => {
+    if (metaToDeleteId) {
+      const { error } = await supabase.from("metas").delete().eq("id", metaToDeleteId)
+
+      if (error) {
+        console.error("Error deleting meta:", error)
+        toast({
+          title: "Erro ao eliminar meta",
+          description: "Não foi possível eliminar a meta do Supabase.",
+          variant: "destructive",
+        })
+      } else {
+        setMetas((prev) => ({
+          ...prev,
+          [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
+        }))
+        toast({
+          title: "Meta eliminada! ✅",
+          description: "A meta foi removida com sucesso.",
+          variant: "success",
+        })
+      }
       setMetaToDeleteId(null) // Reset the ID after deletion
     }
   }

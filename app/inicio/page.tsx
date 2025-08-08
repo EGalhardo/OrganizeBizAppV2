@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -58,9 +58,9 @@ export default function HomePage() {
 
     // Fetch Caixa Items from Supabase
     const fetchCaixaItems = async () => {
-      const { data, error } = await supabase.from('caixa_items').select('*')
+      const { data, error } = await supabase.from("caixa_items").select("*")
       if (error) {
-        console.error('Error fetching caixa items:', error)
+        console.error("Error fetching caixa items:", error)
         toast({
           title: "Erro ao carregar itens de caixa",
           description: error.message,
@@ -107,9 +107,9 @@ export default function HomePage() {
 
   // Handlers para submissão dos formulários de itens
   const handleCaixaItemSubmit = async (data: Omit<CaixaItem, "id">) => {
-    const { data: newItem, error } = await supabase.from('caixa_items').insert(data).select().single()
+    const { data: newItem, error } = await supabase.from("caixa_items").insert(data).select().single()
     if (error) {
-      console.error('Error adding caixa item:', error)
+      console.error("Error adding caixa item:", error)
       toast({
         title: "Erro ao adicionar item de caixa",
         description: error.message,
@@ -125,128 +125,230 @@ export default function HomePage() {
     }
   }
 
-  const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
-    const newItem: EstoqueItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleEstoqueItemSubmit = async (data: Omit<EstoqueItem, "id">) => {
+    const { data: newItem, error } = await supabase.from("estoque_items").insert(data).select().single()
+    if (error) {
+      console.error("Error adding estoque item:", error)
+      toast({
+        title: "Erro ao adicionar produto ao estoque",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setEstoqueItems([...estoqueItems, newItem])
+      toast({
+        title: "Produto adicionado ao estoque!",
+        description: `${newItem.nome} foi adicionado com sucesso.`,
+        variant: "success",
+      })
     }
-    setEstoqueItems([...estoqueItems, newItem])
-    toast({
-      title: "Produto adicionado ao estoque!",
-      description: `${data.nome} foi adicionado com sucesso.`,
-      variant: "success",
-    })
   }
 
-  const handleClienteItemSubmit = (data: Omit<ClienteItem, "id">) => {
-    const newItem: ClienteItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleClienteItemSubmit = async (data: Omit<ClienteItem, "id">) => {
+    const { data: newItem, error } = await supabase.from("clientes").insert(data).select().single()
+    if (error) {
+      console.error("Error adding cliente item:", error)
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setClienteItems([...clienteItems, newItem])
+      toast({
+        title: "Cliente cadastrado!",
+        description: `${newItem.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
     }
-    setClienteItems([...clienteItems, newItem])
-    toast({
-      title: "Cliente cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
   }
 
-  const handleFornecedorItemSubmit = (data: Omit<FornecedorItem, "id">) => {
-    const newItem: FornecedorItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleFornecedorItemSubmit = async (data: Omit<FornecedorItem, "id">) => {
+    const { data: newItem, error } = await supabase.from("fornecedores").insert(data).select().single()
+    if (error) {
+      console.error("Error adding fornecedor item:", error)
+      toast({
+        title: "Erro ao cadastrar fornecedor",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setFornecedorItems([...fornecedorItems, newItem])
+      toast({
+        title: "Fornecedor cadastrado!",
+        description: `${newItem.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
     }
-    setFornecedorItems([...fornecedorItems, newItem])
-    toast({
-      title: "Fornecedor cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
   }
 
   // Handlers para submissão dos formulários de transações
-  const handleCaixaTransactionSubmit = (data: Omit<CaixaTransaction, "id" | "data">) => {
+  const handleCaixaTransactionSubmit = async (data: Omit<CaixaTransaction, "id" | "data">) => {
     const newTransaction: CaixaTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(), // Convert Date to ISO string for consistency
     }
-    setCaixaTransactions([...caixaTransactions, newTransaction])
-    toast({
-      title: "Transação registrada!",
-      description: `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("caixa_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding caixa transaction:", error)
+      toast({
+        title: "Erro ao registrar transação de caixa",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setCaixaTransactions([...caixaTransactions, insertedTransaction])
+      toast({
+        title: "Transação registrada!",
+        description: `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
+    }
   }
 
-  const handleEstoqueTransactionSubmit = (data: Omit<EstoqueTransaction, "id" | "data">) => {
+  const handleEstoqueTransactionSubmit = async (data: Omit<EstoqueTransaction, "id" | "data">) => {
     const newTransaction: EstoqueTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(),
     }
-    setEstoqueTransactions([...estoqueTransactions, newTransaction])
-    toast({
-      title: "Movimentação de estoque registrada!",
-      description: `${data.tipo} de ${data.quantidade} unidades foi registrada.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("estoque_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding estoque transaction:", error)
+      toast({
+        title: "Erro ao registrar movimentação de estoque",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setEstoqueTransactions([...estoqueTransactions, insertedTransaction])
+      toast({
+        title: "Movimentação de estoque registrada!",
+        description: `${data.tipo} de ${data.quantidade} unidades foi registrada.`,
+        variant: "success",
+      })
+    }
   }
 
-  const handleClienteTransactionSubmit = (data: Omit<ClienteTransaction, "id" | "data">) => {
+  const handleClienteTransactionSubmit = async (data: Omit<ClienteTransaction, "id" | "data">) => {
     const newTransaction: ClienteTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(),
     }
-    setClienteTransactions([...clienteTransactions, newTransaction])
-    toast({
-      title: "Transação de cliente registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("cliente_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding cliente transaction:", error)
+      toast({
+        title: "Erro ao registrar transação de cliente",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setClienteTransactions([...clienteTransactions, insertedTransaction])
+      toast({
+        title: "Transação de cliente registrada!",
+        description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
+    }
   }
 
-  const handleFornecedorTransactionSubmit = (data: Omit<FornecedorTransaction, "id" | "data">) => {
+  const handleFornecedorTransactionSubmit = async (data: Omit<FornecedorTransaction, "id" | "data">) => {
     const newTransaction: FornecedorTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(),
     }
-    setFornecedorTransactions([...fornecedorTransactions, newTransaction])
-    toast({
-      title: "Transação de fornecedor registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("fornecedor_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding fornecedor transaction:", error)
+      toast({
+        title: "Erro ao registrar transação de fornecedor",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setFornecedorTransactions([...fornecedorTransactions, insertedTransaction])
+      toast({
+        title: "Transação de fornecedor registrada!",
+        description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
+    }
   }
 
-  const handlePagamentoTransactionSubmit = (data: Omit<PagamentoTransaction, "id" | "data">) => {
+  const handlePagamentoTransactionSubmit = async (data: Omit<PagamentoTransaction, "id" | "data">) => {
     const newTransaction: PagamentoTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(),
     }
-    setPagamentoTransactions([...pagamentoTransactions, newTransaction])
-    toast({
-      title: "Pagamento registrado!",
-      description: `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("pagamento_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding pagamento transaction:", error)
+      toast({
+        title: "Erro ao registrar pagamento",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setPagamentoTransactions([...pagamentoTransactions, insertedTransaction])
+      toast({
+        title: "Pagamento registrado!",
+        description: `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`,
+        variant: "success",
+      })
+    }
   }
 
-  const handleTransferenciaTransactionSubmit = (data: Omit<TransferenciaTransaction, "id" | "data">) => {
+  const handleTransferenciaTransactionSubmit = async (data: Omit<TransferenciaTransaction, "id" | "data">) => {
     const newTransaction: TransferenciaTransaction = {
       ...data,
       id: Date.now().toString(),
       data: new Date().toISOString(),
     }
-    setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
-    toast({
-      title: "Transferência registrada!",
-      description: `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
+    const { data: insertedTransaction, error } = await supabase
+      .from("transferencia_transactions")
+      .insert(newTransaction)
+      .select()
+      .single()
+    if (error) {
+      console.error("Error adding transferencia transaction:", error)
+      toast({
+        title: "Erro ao registrar transferência",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (insertedTransaction) {
+      setTransferenciaTransactions([...transferenciaTransactions, insertedTransaction])
+      toast({
+        title: "Transferência registrada!",
+        description: `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
+    }
   }
 
   // Sample data for demonstration - in a real app, this would come from an API or database
