@@ -125,43 +125,61 @@ export default function HomePage() {
     }
   }
 
-  const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
-    const newItem: EstoqueItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleEstoqueItemSubmit = async (data: Omit<EstoqueItem, "id">) => {
+    const { data: newItem, error } = await supabase.from('estoque_items').insert(data).select().single()
+    if (error) {
+      console.error('Error adding estoque item:', error)
+      toast({
+        title: "Erro ao adicionar produto ao estoque",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setEstoqueItems([...estoqueItems, newItem])
+      toast({
+        title: "Produto adicionado ao estoque!",
+        description: `${newItem.nome} foi adicionado com sucesso.`,
+        variant: "success",
+      })
     }
-    setEstoqueItems([...estoqueItems, newItem])
-    toast({
-      title: "Produto adicionado ao estoque!",
-      description: `${data.nome} foi adicionado com sucesso.`,
-      variant: "success",
-    })
   }
 
-  const handleClienteItemSubmit = (data: Omit<ClienteItem, "id">) => {
-    const newItem: ClienteItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleClienteItemSubmit = async (data: Omit<ClienteItem, "id">) => {
+    const { data: newItem, error } = await supabase.from('clientes').insert(data).select().single()
+    if (error) {
+      console.error('Error adding cliente item:', error)
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setClienteItems([...clienteItems, newItem])
+      toast({
+        title: "Cliente cadastrado!",
+        description: `${newItem.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
     }
-    setClienteItems([...clienteItems, newItem])
-    toast({
-      title: "Cliente cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
   }
 
-  const handleFornecedorItemSubmit = (data: Omit<FornecedorItem, "id">) => {
-    const newItem: FornecedorItem = {
-      ...data,
-      id: Date.now().toString(),
+  const handleFornecedorItemSubmit = async (data: Omit<FornecedorItem, "id">) => {
+    const { data: newItem, error } = await supabase.from('fornecedores').insert(data).select().single()
+    if (error) {
+      console.error('Error adding fornecedor item:', error)
+      toast({
+        title: "Erro ao cadastrar fornecedor",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else if (newItem) {
+      setFornecedorItems([...fornecedorItems, newItem])
+      toast({
+        title: "Fornecedor cadastrado!",
+        description: `${newItem.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
     }
-    setFornecedorItems([...fornecedorItems, newItem])
-    toast({
-      title: "Fornecedor cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
   }
 
   // Handlers para submissão dos formulários de transações
