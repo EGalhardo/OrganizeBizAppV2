@@ -58,20 +58,29 @@ export default function HomePage() {
 
     // Fetch Caixa Items from Supabase
     const fetchCaixaItems = async () => {
-      const { data, error } = await supabase.from('caixa_items').select('*')
-      if (error) {
-        console.error('Error fetching caixa items:', error)
+      try {
+        const { data, error } = await supabase.from('caixa_items').select('*')
+        if (error) {
+          console.error('Error fetching caixa items from Supabase:', error)
+          toast({
+            title: "Erro ao carregar itens de caixa",
+            description: `Supabase error: ${error.message}. Verifique a configuração do seu projeto Supabase.`,
+            variant: "destructive",
+          })
+        } else {
+          setCaixaItems(data as CaixaItem[])
+          toast({
+            title: "Itens de caixa carregados!",
+            description: `Foram encontrados ${data.length} itens de caixa.`,
+            variant: "success",
+          })
+        }
+      } catch (err) {
+        console.error('Network or unexpected error fetching caixa items:', err)
         toast({
-          title: "Erro ao carregar itens de caixa",
-          description: error.message,
+          title: "Erro de conexão",
+          description: "Não foi possível conectar ao Supabase. Verifique sua conexão com a internet e as variáveis de ambiente NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY.",
           variant: "destructive",
-        })
-      } else {
-        setCaixaItems(data as CaixaItem[])
-        toast({
-          title: "Itens de caixa carregados!",
-          description: `Foram encontrados ${data.length} itens de caixa.`,
-          variant: "success",
         })
       }
     }

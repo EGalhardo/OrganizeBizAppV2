@@ -47,120 +47,104 @@ export interface GanhoAfiliado {
 export interface CaixaItem {
   id: string
   nome: string
-  precoUnitario: number
-  foto?: string
+  descricao?: string
+  valorInicial: number
+  dataCriacao: string
 }
 
 // Corrigido para refletir o que CaixaTransactionDialog coleta
 export interface CaixaTransaction {
   id: string
-  data: string
   tipo: "Receita" | "Despesa"
-  nome: string
-  quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  statusPagamento: "Pago" | "Não Pago"
-  entidadeDevedora: string
-  anexo?: string
+  descricao?: string
+  data: string
+  categoria: string
+  metodoPagamento?: string
 }
 
 // Corrigido para refletir o que EstoqueItemDialog coleta
 export interface EstoqueItem {
   id: string
   nome: string
-  precoUnitario: number
-  foto?: string
+  descricao?: string
+  quantidade: number
+  unidadeMedida: string
+  precoCusto: number
+  precoVenda: number
+  dataEntrada: string
 }
 
 // Corrigido para refletir o que EstoqueTransactionDialog coleta
 export interface EstoqueTransaction {
   id: string
-  data: string
   tipo: "EntradaStock" | "SaidaStock"
-  nome: string
+  produtoId: string
   quantidade: number
-  valorTotal: number
-  anexo?: string
+  data: string
+  observacoes?: string
 }
 
 // Adicionado para refletir o que ClienteItemDialog coleta
 export interface ClienteItem {
   id: string
   nome: string
-  contacto: string
-  nif: string
-  foto?: string
+  email?: string
+  telefone?: string
+  endereco?: string
+  dataCadastro: string
 }
 
 // Adicionado para refletir o que ClienteTransactionDialog coleta
 export interface ClienteTransaction {
   id: string
-  data: string
-  tipo: "Venda" | "Pagamento" | "Devolução"
-  nome: string
-  quantidade: number
+  clienteId: string
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  data: string
+  tipoServico: string
   statusPagamento: "Pago" | "Não Pago"
-  entidadeDevedora: string
-  anexo?: string
+  observacoes?: string
 }
 
 // Adicionado para refletir o que FornecedorItemDialog coleta
 export interface FornecedorItem {
   id: string
   nome: string
-  contacto: string
-  nif: string
-  foto?: string
+  contacto?: string
+  email?: string
+  endereco?: string
+  dataCadastro: string
 }
 
 // Adicionado para refletir o que FornecedorTransactionDialog coleta
 export interface FornecedorTransaction {
   id: string
-  data: string
-  tipo: "Compra" | "Pagamento"
-  nome: string
-  quantidade: number
+  fornecedorId: string
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  data: string
+  tipoServico: string
   statusPagamento: "Pago" | "Não Pago"
-  entidadeDevedora: string
-  anexo?: string
+  observacoes?: string
 }
 
 // Adicionado para refletir o que PagamentoTransactionDialog coleta
 export interface PagamentoTransaction {
   id: string
-  data: string
-  tipo: "Cliente" | "Fornecedor"
-  nome: string
-  quantidade: number
   valorTotal: number
   metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  statusPagamento: "Pago" | "Não Pago"
-  entidadeDevedora: string
-  anexo?: string
+  data: string
+  descricao?: string
 }
 
 // Adicionado para refletir o que TransferenciaTransactionDialog coleta
 export interface TransferenciaTransaction {
   id: string
-  data: string
-  tipo:
-    | "Depósito na Conta"
-    | "Conta Banco-Caixa"
-    | "Conta Empresa-Salários"
-    | "Aplicação Financeira"
-    | "Empréstimo-Trabalhador"
-  nome: string
-  quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  origem: string
+  destino: string
+  data: string
   statusPagamento: "Pago" | "Não Pago"
-  entidadeDevedora: string
-  anexo?: string
+  observacoes?: string
 }
 
 export interface Usuario {
