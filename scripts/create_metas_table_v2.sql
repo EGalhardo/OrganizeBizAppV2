@@ -1,4 +1,0 @@
-ALTER TABLE metas
-ADD COLUMN modulo TEXT,
-ADD COLUMN tipo TEXT,
-ADD COLUMN periodo TEXT;
