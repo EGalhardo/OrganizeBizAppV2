@@ -836,7 +836,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center overflow-hidden">
                 {/* Replace the content inside this div */}
                 <Image
-                  src="/images/eddie-murphy.jpeg"
+                  src="/images/edlasio-1.jpeg"
                   alt="Profile Picture"
                   width={36} // Adjust width/height as needed for the 36x36 container
                   height={36}
