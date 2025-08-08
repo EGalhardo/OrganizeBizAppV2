@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
@@ -25,24 +25,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Package,
-  CreditCard,
-  ArrowUpDown,
-  Target,
-  Plus,
-  Calendar,
-  Trophy,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Trash2,
-} from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Target, Plus, Calendar, Trophy, AlertCircle, CheckCircle2, Clock, Trash2 } from 'lucide-react'
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { createClient } from "@/utils/supabase/client" // Import Supabase client
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
 
@@ -91,133 +77,121 @@ const moduleConfig = {
   },
 }
 
-// Dados simulados para demonstração
-const mockMetas: Record<Module, Meta[]> = {
-  Caixa: [
-    {
-      id: "1",
-      modulo: "Caixa",
-      tipo: "Receita",
-      periodo: "Mensal",
-      titulo: "Receita Mensal",
-      descricao: "Atingir Kz 50.000 em receitas mensais",
-      valorMeta: 50000,
-      valorAtual: 35000,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-    {
-      id: "2",
-      modulo: "Caixa",
-      tipo: "Despesa",
-      periodo: "Mensal",
-      titulo: "Redução de Despesas",
-      descricao: "Manter despesas abaixo de Kz 15.000",
-      valorMeta: 15000,
-      valorAtual: 12500,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Estoque: [
-    {
-      id: "3",
-      modulo: "Estoque",
-      tipo: "TotalStock",
-      periodo: "Mensal",
-      titulo: "Rotatividade de Estoque",
-      descricao: "Aumentar rotatividade para 85%",
-      valorMeta: 85,
-      valorAtual: 72,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-02-15"),
-      status: "Ativa",
-    },
-  ],
-  Clientes: [
-    {
-      id: "4",
-      modulo: "Clientes",
-      tipo: "Total",
-      periodo: "Mensal",
-      titulo: "Novos Clientes",
-      descricao: "Cadastrar 50 novos clientes",
-      valorMeta: 50,
-      valorAtual: 32,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Fornecedores: [],
-  Transferencias: [],
-  Pagamentos: [],
-}
-
 export default function MetasPage() {
   const { toast } = useToast()
+  const supabase = createClient() // Initialize Supabase client [^3]
   const [selectedModule, setSelectedModule] = useState<Module>("Caixa")
   const [showMetaDialog, setShowMetaDialog] = useState(false)
-  const [metas, setMetas] = useState<Record<Module, Meta[]>>(mockMetas)
+  const [metas, setMetas] = useState<Meta[]>([]) // Changed to array, data will come from Supabase
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
   const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const fetchMetas = useCallback(async () => {
+    setLoading(true)
+    const { data, error } = await supabase
+      .from("metas")
+      .select("*")
+      .eq("modulo", selectedModule) // Filter by selected module
+      .order("created_at", { ascending: false }) // Order by creation date [^1]
+
+    if (error) {
+      console.error("Error fetching metas:", error)
+      toast({
+        title: "Erro ao carregar metas",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else {
+      // Map data to match frontend Meta type, especially Date objects
+      const formattedData: Meta[] = data.map((item: any) => ({
+        ...item,
+        dataInicio: new Date(item.data_inicio),
+        dataFim: item.data_fim ? new Date(item.data_fim) : undefined,
+        valorMeta: parseFloat(item.valor_meta),
+        valorAtual: parseFloat(item.valor_atual),
+        titulo: item.titulo,
+        descricao: item.descricao,
+      }))
+      setMetas(formattedData)
+    }
+    setLoading(false)
+  }, [selectedModule, supabase, toast])
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+    fetchMetas()
+  }, [fetchMetas])
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
-  const currentMetas = metas[selectedModule] || []
+  const currentMetas = metas || [] // Use fetched metas
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    const newMeta: Meta = {
-      ...data,
-      id: Date.now().toString(),
-      valorAtual: 0, // Always start at 0 for new metas
-      dataInicio: new Date(), // Set current date as start date
+  const handleMetaSubmit = async (
+    data: Omit<Meta, "id" | "created_at" | "user_id" | "valorAtual" | "dataInicio" | "status">,
+  ) => {
+    const newMeta = {
+      modulo: data.modulo,
+      tipo: data.tipo,
+      periodo: data.periodo,
+      titulo: data.titulo,
+      descricao: data.descricao,
+      valor_meta: data.valorMeta, // Map to database column name
+      valor_atual: 0, // Always start at 0 for new metas
+      data_inicio: new Date().toISOString().split("T")[0], // Set current date as start date, format for DB
+      data_fim: data.dataFim ? data.dataFim.toISOString().split("T")[0] : null, // Format for DB
       status: "Ativa", // Default status for new metas
-      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
-      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
     }
 
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
+    const { error } = await supabase.from("metas").insert(newMeta)
 
-    toast({
-      title: "Meta criada com sucesso! 🎯",
-      description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-      variant: "success",
-    })
-  }
-
-  const handleDeleteMeta = () => {
-    if (metaToDeleteId) {
-      setMetas((prev) => ({
-        ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
-      }))
+    if (error) {
+      console.error("Error inserting meta:", error)
       toast({
-        title: "Meta eliminada! ✅",
-        description: "A meta foi removida com sucesso.",
+        title: "Erro ao criar meta",
+        description: error.message,
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Meta criada com sucesso! 🎯",
+        description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
         variant: "success",
       })
-      setMetaToDeleteId(null) // Reset the ID after deletion
+      fetchMetas() // Re-fetch metas to update the list
+    }
+  }
+
+  const handleDeleteMeta = async () => {
+    if (metaToDeleteId) {
+      const { error } = await supabase.from("metas").delete().eq("id", metaToDeleteId)
+
+      if (error) {
+        console.error("Error deleting meta:", error)
+        toast({
+          title: "Erro ao eliminar meta",
+          description: error.message,
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: "Meta eliminada! ✅",
+          description: "A meta foi removida com sucesso.",
+          variant: "success",
+        })
+        setMetaToDeleteId(null) // Reset the ID after deletion
+        fetchMetas() // Re-fetch metas to update the list
+      }
     }
   }
 
   const handleSearch = (query: string, filters: any[]) => {
     setSearchQuery(query)
-    // Implementar lógica de busca aqui
     const filtered = currentMetas.filter(
       (meta) =>
         meta.titulo.toLowerCase().includes(query.toLowerCase()) ||
-        meta.descricao.toLowerCase().includes(query.toLowerCase()),
+        (meta.descricao && meta.descricao.toLowerCase().includes(query.toLowerCase())),
     )
     setFilteredMetas(filtered)
   }
@@ -354,9 +328,19 @@ export default function MetasPage() {
                       key: "status",
                       label: "Status",
                       options: [
-                        { value: "ativa", label: "Ativa" },
-                        { value: "concluida", label: "Concluída" },
-                        { value: "pausada", label: "Pausada" },
+                        { value: "Ativa", label: "Ativa" },
+                        { value: "Concluida", label: "Concluída" },
+                        { value: "Pausada", label: "Pausada" },
+                      ],
+                    },
+                    {
+                      key: "periodo",
+                      label: "Período",
+                      options: [
+                        { value: "Diária", label: "Diária" },
+                        { value: "Semanal", label: "Semanal" },
+                        { value: "Mensal", label: "Mensal" },
+                        { value: "Anual", label: "Anual" },
                       ],
                     },
                   ]}
@@ -382,7 +366,30 @@ export default function MetasPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {displayMetas.length > 0 ? (
+                  {loading ? (
+                    <div className="flex justify-center items-center h-48">
+                      <svg
+                        className="animate-spin h-8 w-8 text-blue-600"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                    </div>
+                  ) : displayMetas.length > 0 ? (
                     <div className="space-y-4">
                       {displayMetas.map((meta) => {
                         const progress = calculateProgress(meta.valorAtual, meta.valorMeta)
@@ -416,7 +423,9 @@ export default function MetasPage() {
                                   </p>
                                   <div className="flex items-center gap-2 text-xs text-gray-500">
                                     <Calendar className="w-3 h-3" />
-                                    <span>Prazo: {meta.dataFim.toLocaleDateString()}</span>
+                                    <span>
+                                      Prazo: {meta.dataFim ? meta.dataFim.toLocaleDateString() : "Não definido"}
+                                    </span>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2">
