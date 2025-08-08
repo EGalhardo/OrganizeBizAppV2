@@ -1,5 +1,4 @@
 import type { LucideIcon } from "lucide-react"
-import { TypeIcon as type } from 'lucide-react'
 
 export interface OrcamentoItem {
   id: string
@@ -49,20 +48,21 @@ export interface CaixaItem {
   id: string
   nome: string
   precoUnitario: number
-  foto?: string | null
+  foto?: string
 }
 
 // Corrigido para refletir o que CaixaTransactionDialog coleta
 export interface CaixaTransaction {
   id: string
   data: string
-  tipo: "entrada" | "saida"
-  categoria: string
-  descricao: string
+  tipo: "Receita" | "Despesa"
+  nome: string
   quantidade: number
-  valorUnitario: number
   valorTotal: number
-  anexo?: string | null
+  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  statusPagamento: "Pago" | "Não Pago"
+  entidadeDevedora: string
+  anexo?: string
 }
 
 // Corrigido para refletir o que EstoqueItemDialog coleta
@@ -70,87 +70,97 @@ export interface EstoqueItem {
   id: string
   nome: string
   precoUnitario: number
-  foto?: string | null
+  foto?: string
 }
 
 // Corrigido para refletir o que EstoqueTransactionDialog coleta
 export interface EstoqueTransaction {
   id: string
   data: string
-  tipo: "entrada" | "saida"
-  produto: string
+  tipo: "EntradaStock" | "SaidaStock"
+  nome: string
   quantidade: number
-  valorUnitario: number
   valorTotal: number
-  anexo?: string | null
+  anexo?: string
 }
 
 // Adicionado para refletir o que ClienteItemDialog coleta
-export interface Cliente {
+export interface ClienteItem {
   id: string
   nome: string
-  email?: string | null
-  telefone?: string | null
-  endereco?: string | null
-  foto?: string | null
+  contacto: string
+  nif: string
+  foto?: string
 }
 
 // Adicionado para refletir o que ClienteTransactionDialog coleta
 export interface ClienteTransaction {
   id: string
   data: string
-  cliente: string
-  tipo: "venda" | "pagamento" | "devolucao"
-  descricao: string
+  tipo: "Venda" | "Pagamento" | "Devolução"
+  nome: string
   quantidade: number
-  valorUnitario: number
   valorTotal: number
-  anexo?: string | null
+  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  statusPagamento: "Pago" | "Não Pago"
+  entidadeDevedora: string
+  anexo?: string
 }
 
 // Adicionado para refletir o que FornecedorItemDialog coleta
-export interface Fornecedor {
+export interface FornecedorItem {
   id: string
   nome: string
-  email?: string | null
-  telefone?: string | null
-  endereco?: string | null
-  foto?: string | null
+  contacto: string
+  nif: string
+  foto?: string
 }
 
 // Adicionado para refletir o que FornecedorTransactionDialog coleta
 export interface FornecedorTransaction {
   id: string
   data: string
-  fornecedor: string
-  tipo: "compra" | "pagamento" | "devolucao"
-  descricao: string
+  tipo: "Compra" | "Pagamento"
+  nome: string
   quantidade: number
-  valorUnitario: number
   valorTotal: number
-  anexo?: string | null
+  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  statusPagamento: "Pago" | "Não Pago"
+  entidadeDevedora: string
+  anexo?: string
 }
 
 // Adicionado para refletir o que PagamentoTransactionDialog coleta
 export interface PagamentoTransaction {
   id: string
   data: string
-  tipo: "entrada" | "saida"
-  metodo: string
-  valor: number
-  descricao: string
-  anexo?: string | null
+  tipo: "Cliente" | "Fornecedor"
+  nome: string
+  quantidade: number
+  valorTotal: number
+  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  statusPagamento: "Pago" | "Não Pago"
+  entidadeDevedora: string
+  anexo?: string
 }
 
 // Adicionado para refletir o que TransferenciaTransactionDialog coleta
 export interface TransferenciaTransaction {
   id: string
   data: string
-  origem: string
-  destino: string
-  valor: number
-  descricao: string
-  anexo?: string | null
+  tipo:
+    | "Depósito na Conta"
+    | "Conta Banco-Caixa"
+    | "Conta Empresa-Salários"
+    | "Aplicação Financeira"
+    | "Empréstimo-Trabalhador"
+  nome: string
+  quantidade: number
+  valorTotal: number
+  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  statusPagamento: "Pago" | "Não Pago"
+  entidadeDevedora: string
+  anexo?: string
 }
 
 export interface Usuario {
@@ -175,29 +185,28 @@ export interface Agendamento {
 export interface TarefaAgendada {
   id: string
   titulo: string
-  descricao?: string
-  dataHora: Date
-  prioridade: "Baixa" | "Média" | "Alta"
+  descricao: string
+  data: string
+  hora: string
   status: "Pendente" | "Concluída" | "Cancelada"
-  tipo: "Lembrete" | "Reunião" | "Prazo" | "Outro"
+  prioridade: "Baixa" | "Média" | "Alta"
 }
 
 export interface Meta {
   id: string
-  created_at: string
-  user_id?: string
-  modulo: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
-  tipo: string // Specific type within module, e.g., "Receita", "Despesa", "TotalStock", "NovosClientes"
-  periodo: "Diária" | "Semanal" | "Mensal" | "Anual"
+  modulo: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Pagamentos" | "Transferencias"
+  tipo: string
+  periodo: "Mensal" | "Semanal" | "Diária"
   titulo: string
   descricao?: string
   valorMeta: number
-  valorAtual: number
+  valorAtual?: number // Adicionado para exibir o progresso
   dataInicio: Date
-  dataFim?: Date
-  status: "Ativa" | "Concluida" | "Pausada"
+  dataFim: Date
+  status: "Em Progresso" | "Concluída" | "Atrasada"
 }
 
+// New interfaces for Balance and Balance History
 export interface Balance {
   id: string
   userId: string
@@ -249,66 +258,4 @@ export type Invoice = {
   totalAmount: number
   status: "paid" | "pending" | "overdue"
   items: { description: string; quantity: number; unitPrice: number; total: number }[]
-}
-
-export type Trabalhador = {
-  id: string
-  nome: string
-  cargo: string
-  salario: number
-  dataContratacao: string
-  email?: string
-  telefone?: string
-}
-
-export type Tarefa = {
-  id: string
-  titulo: string
-  descricao?: string
-  dataVencimento: string
-  prioridade: "Baixa" | "Média" | "Alta"
-  status: "Pendente" | "Em Progresso" | "Concluída"
-  responsavel?: string
-}
-
-export type AIInteraction = {
-  id: string
-  user_id: string
-  timestamp: string
-  prompt: string
-  response: string
-  model_used: string
-}
-
-export type FAQ = {
-  id: string
-  pergunta: string
-  resposta: string
-  categoria: string
-}
-
-export type LegalDocument = {
-  id: string
-  titulo: string
-  conteudo: string
-  tipo: string // e.g., "Termos de Serviço", "Política de Privacidade"
-  data_atualizacao: string
-}
-
-export type Contacto = {
-  id: string
-  nome: string
-  email: string
-  assunto: string
-  mensagem: string
-  data_envio: string
-  status: "Pendente" | "Respondido" | "Arquivado"
-}
-
-export type ModuleConfig = {
-  title: string
-  icon: LucideIcon
-  color: string
-  bgColor: string
-  borderColor: string
 }
