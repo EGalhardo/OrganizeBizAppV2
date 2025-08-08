@@ -9,7 +9,7 @@ import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from 'lucide-react'
 import { Input } from "@/components/ui/input"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { Button } from "@/components/ui/button"
@@ -193,6 +193,7 @@ export default function AnalisePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [data, setData] = useState(initialMockData) // Use state for mutable data
   const [itemToDelete, setItemToDelete] = useState<{ category: Category; tab: string; id: number } | null>(null)
+  const [selectedComparisonData, setSelectedComparisonData] = useState<any | null>(null)
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -227,6 +228,10 @@ export default function AnalisePage() {
             : selectedCategory === "clientes" || selectedCategory === "fornecedores"
               ? ("pie" as const)
               : ("line" as const),
+        onPointSelect:
+          selectedCategory === "caixa" && tab === "comparacao"
+            ? (dataPoint: any) => setSelectedComparisonData(dataPoint)
+            : undefined,
       }
     }
     return {
@@ -240,6 +245,7 @@ export default function AnalisePage() {
             : selectedCategory === "transferencias" || selectedCategory === "pagamentos"
               ? ("line" as const)
               : ("area" as const),
+      onPointSelect: undefined, // Ensure onPointSelect is undefined for other charts
     }
   }
 
@@ -498,6 +504,31 @@ export default function AnalisePage() {
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
                                 />
+                                {selectedComparisonData && (
+                                  <Card className="border shadow-md transition-all duration-300" style={{ borderColor: "#D1D5DB" }}>
+                                    <CardContent className="p-4">
+                                      <h4 className="font-semibold text-gray-800 mb-3">Detalhes do Período Selecionado</h4>
+                                      <div className="space-y-2">
+                                        <div className="flex justify-between">
+                                          <span className="text-sm text-gray-600">Dia da Semana:</span>
+                                          <span className="font-medium text-gray-800">{selectedComparisonData.periodo}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                          <span className="text-sm text-gray-600">Receita:</span>
+                                          <span className="font-medium text-emerald-600">
+                                            <AnimatedCounter value={selectedComparisonData.receitas} prefix="Kz " />
+                                          </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                          <span className="text-sm text-gray-600">Despesa:</span>
+                                          <span className="font-medium text-red-600">
+                                            <AnimatedCounter value={selectedComparisonData.despesas} prefix="Kz " />
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </CardContent>
+                                  </Card>
+                                )}
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                   {data.caixa.comparacao.map((item, index) => (
                                     <Card
