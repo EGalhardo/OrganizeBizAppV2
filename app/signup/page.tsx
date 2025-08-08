@@ -3,12 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 
 export default function SignupPage() {
@@ -49,9 +48,9 @@ export default function SignupPage() {
           data: {
             first_name: firstName,
             last_name: lastName,
-            contact,
-            nif,
-            dob,
+            contact: contact,
+            nif: nif,
+            dob: dob,
             company_name: companyName,
             company_address: companyAddress,
           },
@@ -59,174 +58,144 @@ export default function SignupPage() {
       })
 
       if (signUpError) {
-        toast.error(`Erro ao cadastrar: ${signUpError.message}`)
-        setLoading(false)
-        return
+        throw signUpError
       }
 
       const userId = signUpData.user?.id
 
       if (!userId) {
-        toast.error('Erro: ID do usuário não encontrado após o cadastro.')
-        setLoading(false)
-        return
+        throw new Error('Usuário não criado. ID do usuário ausente.')
       }
 
       let profilePictureUrl: string | null = null
-      let companyLogoUrl: string | null = null
-
-      // 2. Upload profile picture
       if (profilePictureFile && profilePictureFile.size > 0) {
-        const fileExt = profilePictureFile.name.split('.').pop()
-        const filePath = `${userId}/profile_picture.${fileExt}`
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('avatars') // Assuming 'avatars' bucket exists
-          .upload(filePath, profilePictureFile, {
+        const { data: profilePicData, error: profilePicError } = await supabase.storage
+          .from('avatars')
+          .upload(`${userId}/${profilePictureFile.name}`, profilePictureFile, {
             cacheControl: '3600',
-            upsert: true,
+            upsert: false,
           })
 
-        if (uploadError) {
-          console.error('Erro ao fazer upload da foto de perfil:', uploadError)
-          toast.error(`Erro ao fazer upload da foto de perfil: ${uploadError.message}`)
-        } else {
-          const { data: publicUrlData } = supabase.storage
-            .from('avatars')
-            .getPublicUrl(filePath)
-          profilePictureUrl = publicUrlData.publicUrl
+        if (profilePicError) {
+          throw profilePicError
         }
+        profilePictureUrl = supabase.storage.from('avatars').getPublicUrl(profilePicData.path).data.publicUrl
       }
 
-      // 3. Upload company logo
+      let companyLogoUrl: string | null = null
       if (companyLogoFile && companyLogoFile.size > 0) {
-        const fileExt = companyLogoFile.name.split('.').pop()
-        const filePath = `${userId}/company_logo.${fileExt}`
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('company-logos') // Assuming 'company-logos' bucket exists
-          .upload(filePath, companyLogoFile, {
+        const { data: companyLogoData, error: companyLogoError } = await supabase.storage
+          .from('company-logos')
+          .upload(`${userId}/${companyLogoFile.name}`, companyLogoFile, {
             cacheControl: '3600',
-            upsert: true,
+            upsert: false,
           })
 
-        if (uploadError) {
-          console.error('Erro ao fazer upload do logotipo da empresa:', uploadError)
-          toast.error(`Erro ao fazer upload do logotipo da empresa: ${uploadError.message}`)
-        } else {
-          const { data: publicUrlData } = supabase.storage
-            .from('company-logos')
-            .getPublicUrl(filePath)
-          companyLogoUrl = publicUrlData.publicUrl
+        if (companyLogoError) {
+          throw companyLogoError
         }
+        companyLogoUrl = supabase.storage.from('company-logos').getPublicUrl(companyLogoData.path).data.publicUrl
       }
 
-      // 4. Update profiles table
-      const { error: profileError } = await supabase
+      // 3. Update profiles table with additional data and image URLs
+      const { error: updateProfileError } = await supabase
         .from('profiles')
-        .upsert({
-          id: userId,
-          username: `${firstName} ${lastName}`, // Combine first and last name for username
-          avatar_url: profilePictureUrl,
-          user_metadata: {
-            contact,
-            nif,
-            dob,
-            company_name: companyName,
-            company_address: companyAddress,
-            company_logo_url: companyLogoUrl,
+        .upsert(
+          {
+            id: userId,
+            username: `${firstName} ${lastName}`, // Combine first and last name for username
+            avatar_url: profilePictureUrl,
+            user_metadata: {
+              contact,
+              nif,
+              dob,
+              company_name: companyName,
+              company_address: companyAddress,
+              company_logo_url: companyLogoUrl,
+            },
           },
-          updated_at: new Date().toISOString(),
-        })
+          { onConflict: 'id' } // Use onConflict to handle existing user profiles
+        )
 
-      if (profileError) {
-        toast.error(`Erro ao atualizar perfil: ${profileError.message}`)
-        setLoading(false)
-        return
+      if (updateProfileError) {
+        throw updateProfileError
       }
 
-      toast.success('Cadastro realizado com sucesso! Por favor, verifique seu e-mail para confirmar a conta.')
+      toast.success('Conta criada com sucesso! Por favor, verifique seu e-mail para confirmar.')
       router.push('/login')
-
     } catch (error: any) {
-      console.error('Erro inesperado durante o cadastro:', error)
-      toast.error(`Ocorreu um erro inesperado: ${error.message}`)
+      toast.error(`Erro ao cadastrar: ${error.message}`)
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white p-4">
-      <Card className="w-full max-w-md border-white"> {/* Adicionado border-white aqui */}
-        <CardHeader className="space-y-1 text-center">
+    <div className="min-h-screen flex items-center justify-center bg-white p-4">
+      <Card className="w-full max-w-md shadow-lg border-white">
+        <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Criar uma Conta</CardTitle>
           <CardDescription>Preencha os campos abaixo para criar sua conta.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignUp} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div>
                 <Label htmlFor="first-name">Primeiro Nome</Label>
                 <Input id="first-name" name="first-name" placeholder="Seu primeiro nome" required />
               </div>
-              <div className="space-y-2">
+              <div>
                 <Label htmlFor="last-name">Último Nome</Label>
                 <Input id="last-name" name="last-name" placeholder="Seu último nome" required />
               </div>
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+              <Input id="email" name="email" type="email" placeholder="seu@email.com" required />
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="password">Senha</Label>
               <Input id="password" name="password" type="password" required />
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="confirm-password">Confirmar Senha</Label>
               <Input id="confirm-password" name="confirm-password" type="password" required />
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="contact">Contacto</Label>
-              <Input id="contact" name="contact" type="tel" placeholder="+244 9XX XXX XXX" />
+              <Input id="contact" name="contact" type="tel" placeholder="9XX XXX XXX" />
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="nif">NIF</Label>
               <Input id="nif" name="nif" placeholder="Seu NIF" />
             </div>
-            <div className="space-y-2">
+            <div>
               <Label htmlFor="dob">Data de Nascimento</Label>
               <Input id="dob" name="dob" type="date" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="company-name">Nome da Empresa</Label>
+            <div>
+              <Label htmlFor="company-name">Nome da Empresa (Opcional)</Label>
               <Input id="company-name" name="company-name" placeholder="Nome da sua empresa" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="company-address">Endereço da Empresa</Label>
+            <div>
+              <Label htmlFor="company-address">Endereço da Empresa (Opcional)</Label>
               <Input id="company-address" name="company-address" placeholder="Endereço da sua empresa" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="profile-picture">Foto de Perfil</Label>
+            <div>
+              <Label htmlFor="profile-picture">Foto de Perfil (Opcional)</Label>
               <Input id="profile-picture" name="profile-picture" type="file" accept="image/*" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="company-logo">Logotipo da Empresa</Label>
+            <div>
+              <Label htmlFor="company-logo">Logotipo da Empresa (Opcional)</Label>
               <Input id="company-logo" name="company-logo" type="file" accept="image/*" />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Cadastrando...
-                </>
-              ) : (
-                'Cadastrar'
-              )}
+              {loading ? 'Cadastrando...' : 'Cadastrar'}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm text-gray-600">
             Já tem conta?{' '}
-            <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+            <Link href="/login" className="font-medium text-blue-600 hover:underline">
               Login
             </Link>
           </div>

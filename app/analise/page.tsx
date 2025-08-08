@@ -9,7 +9,7 @@ import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from 'lucide-react'
 import { Input } from "@/components/ui/input"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { Button } from "@/components/ui/button"
@@ -258,6 +258,34 @@ export default function AnalisePage() {
     }
   }
 
+  // Custom formatter for Caixa Comparação tooltip values
+  const customCaixaComparacaoFormatter = (value: any, name: string) => {
+    if (name === "receitas") {
+      return (
+        <span className="font-medium text-emerald-600">
+          Kz {value.toLocaleString()} receita
+        </span>
+      )
+    }
+    if (name === "despesas") {
+      return (
+        <span className="font-medium text-red-600">
+          Kz {value.toLocaleString()} despesa
+        </span>
+      )
+    }
+    return (
+      <span className="font-medium text-blue-600">
+        Kz {value.toLocaleString()}
+      </span>
+    )
+  }
+
+  // Custom label formatter for Caixa Comparação tooltip (displays the period/month)
+  const customCaixaComparacaoLabelFormatter = (label: string) => {
+    return <div className="font-bold text-gray-800">{label}</div>
+  }
+
   return (
     <div className="h-screen bg-white flex flex-col overflow-hidden">
       <TopHeader title="Análise" />
@@ -497,6 +525,8 @@ export default function AnalisePage() {
                                   title="Comparação Receitas vs Despesas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  tooltipFormatter={customCaixaComparacaoFormatter}
+                                  tooltipLabelFormatter={customCaixaComparacaoLabelFormatter}
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                   {data.caixa.comparacao.map((item, index) => (
@@ -1273,7 +1303,7 @@ export default function AnalisePage() {
                                           <p className="font-medium text-gray-800">{transferencia.destino}</p>
                                           <p className="text-sm text-gray-500">{transferencia.data}</p>
                                         </div>
-                                        <div classNameName="flex items-center gap-2">
+                                        <div className="flex items-center gap-2">
                                           <div className="text-right">
                                             <p className="font-bold text-emerald-600">
                                               <AnimatedCounter value={transferencia.valor} prefix="Kz " />

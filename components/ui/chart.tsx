@@ -35,7 +35,7 @@ const ChartContainer = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
     config: ChartConfig
-    children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"]
+    children: React.ReactNode // Changed from RechartsPrimitive.ResponsiveContainer["children"]
   }
 >(({ id, className, children, config, ...props }, ref) => {
   const uniqueId = React.useId()
@@ -112,7 +112,6 @@ const ChartTooltipContent = React.forwardRef<
       hideIndicator = false,
       label,
       labelFormatter,
-      labelClassName,
       formatter,
       color,
       nameKey,
@@ -136,15 +135,15 @@ const ChartTooltipContent = React.forwardRef<
           : itemConfig?.label
 
       if (labelFormatter) {
-        return <div className={cn("font-medium", labelClassName)}>{labelFormatter(value, payload)}</div>
+        return <div className={cn("font-medium")}>{labelFormatter(value, payload)}</div>
       }
 
       if (!value) {
         return null
       }
 
-      return <div className={cn("font-medium", labelClassName)}>{value}</div>
-    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
+      return <div className={cn("font-medium")}>{value}</div>
+    }, [label, labelFormatter, payload, hideLabel, config, labelKey])
 
     if (!active || !payload?.length) {
       return null
