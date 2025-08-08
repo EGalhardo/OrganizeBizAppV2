@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
+import Link from 'next/link' // Importar Link do next/link
 
 export default function SignupPage() {
   const [loading, setLoading] = useState(false)
@@ -154,7 +155,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-950 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-white p-4"> {/* Fundo branco */}
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">Criar uma Conta</CardTitle>
@@ -223,6 +224,13 @@ export default function SignupPage() {
               )}
             </Button>
           </form>
+          {/* Texto "Login" abaixo do botão "Cadastrar" */}
+          <div className="mt-4 text-center text-sm text-gray-600">
+            Já tem conta?{' '}
+            <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+              Login
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -3,14 +3,13 @@ import { Inter } from 'next/font/google'
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner" // Importar Toaster
-import { TooltipProvider } from "@/components/ui/tooltip" // Certifique-se de que TooltipProvider está importado se for usado
 
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "OrganizeBiz App",
-  description: "Aplicação de gestão empresarial",
-  generator: "v0.dev",
+  title: "OrganizeBiz",
+  description: "Plataforma de gestão para empreendedores",
+    generator: 'v0.dev'
 }
 
 export default function RootLayout({
@@ -19,14 +18,16 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt" suppressHydrationWarning>
-      <body className={inter.className}> {/* Correção aqui: className={inter.className} */}
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <TooltipProvider>
-            {/* <PageTransitionLoader /> - Comentado ou removido se não for mais necessário */}
-            {children}
-            <Toaster />
-          </TooltipProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body className={inter.className}> {/* Corrigido: removido o segundo par de chaves */}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster /> {/* Adicionado o Toaster aqui */}
         </ThemeProvider>
       </body>
     </html>
