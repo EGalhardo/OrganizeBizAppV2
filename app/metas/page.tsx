@@ -25,24 +25,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Package,
-  CreditCard,
-  ArrowUpDown,
-  Target,
-  Plus,
-  Calendar,
-  Trophy,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Trash2,
-} from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Target, Plus, Calendar, Trophy, AlertCircle, CheckCircle2, Clock, Trash2 } from 'lucide-react'
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { createClient } from "@/utils/supabase/client" // Import Supabase client
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
 
@@ -91,66 +77,11 @@ const moduleConfig = {
   },
 }
 
-// Dados simulados para demonstração
+// Dados simulados para demonstração (serão substituídos pelos dados do Supabase)
 const mockMetas: Record<Module, Meta[]> = {
-  Caixa: [
-    {
-      id: "1",
-      modulo: "Caixa",
-      tipo: "Receita",
-      periodo: "Mensal",
-      titulo: "Receita Mensal",
-      descricao: "Atingir Kz 50.000 em receitas mensais",
-      valorMeta: 50000,
-      valorAtual: 35000,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-    {
-      id: "2",
-      modulo: "Caixa",
-      tipo: "Despesa",
-      periodo: "Mensal",
-      titulo: "Redução de Despesas",
-      descricao: "Manter despesas abaixo de Kz 15.000",
-      valorMeta: 15000,
-      valorAtual: 12500,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Estoque: [
-    {
-      id: "3",
-      modulo: "Estoque",
-      tipo: "TotalStock",
-      periodo: "Mensal",
-      titulo: "Rotatividade de Estoque",
-      descricao: "Aumentar rotatividade para 85%",
-      valorMeta: 85,
-      valorAtual: 72,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-02-15"),
-      status: "Ativa",
-    },
-  ],
-  Clientes: [
-    {
-      id: "4",
-      modulo: "Clientes",
-      tipo: "Total",
-      periodo: "Mensal",
-      titulo: "Novos Clientes",
-      descricao: "Cadastrar 50 novos clientes",
-      valorMeta: 50,
-      valorAtual: 32,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
+  Caixa: [],
+  Estoque: [],
+  Clientes: [],
   Fornecedores: [],
   Transferencias: [],
   Pagamentos: [],
@@ -158,6 +89,7 @@ const mockMetas: Record<Module, Meta[]> = {
 
 export default function MetasPage() {
   const { toast } = useToast()
+  const supabase = createClient() // Initialize Supabase client
   const [selectedModule, setSelectedModule] = useState<Module>("Caixa")
   const [showMetaDialog, setShowMetaDialog] = useState(false)
   const [metas, setMetas] = useState<Record<Module, Meta[]>>(mockMetas)
@@ -167,47 +99,132 @@ export default function MetasPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+    fetchMetas()
+  }, [selectedModule]) // Refetch metas when selectedModule changes
+
+  const fetchMetas = async () => {
+    const { data, error } = await supabase
+      .from("metas")
+      .select("*")
+      .eq("modulo", selectedModule) // Filter by selected module
+      .order("created_at", { ascending: false })
+
+    if (error) {
+      console.error("Error fetching metas:", error)
+      toast({
+        title: "Erro ao carregar metas",
+        description: "Não foi possível carregar as metas. Tente novamente.",
+        variant: "destructive",
+      })
+    } else {
+      // Map Supabase data to Meta type, ensuring date objects are correctly parsed
+      const fetchedMetas: Meta[] = data.map((item: any) => ({
+        id: item.id,
+        modulo: item.modulo,
+        tipo: item.tipo,
+        periodo: item.periodo,
+        titulo: item.name, // Mapeia 'name' para 'titulo'
+        descricao: item.description,
+        valorMeta: item.target_amount,
+        valorAtual: item.current_amount,
+        dataInicio: new Date(item.created_at), // Usar created_at como dataInicio
+        dataFim: new Date(item.due_date),
+        status: item.status,
+      }))
+
+      setMetas((prev) => ({
+        ...prev,
+        [selectedModule]: fetchedMetas,
+      }))
+    }
+  }
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    const newMeta: Meta = {
-      ...data,
-      id: Date.now().toString(),
-      valorAtual: 0, // Always start at 0 for new metas
-      dataInicio: new Date(), // Set current date as start date
-      status: "Ativa", // Default status for new metas
-      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
-      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
+  const handleMetaSubmit = async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+    const {
+      modulo,
+      tipo,
+      periodo,
+      titulo,
+      descricao,
+      valorMeta,
+      dataFim
+    } = data;
+
+    const {
+      data: userData,
+      error: userError
+    } = await supabase.auth.getUser();
+
+    if (userError || !userData?.user) {
+      toast({
+        title: "Erro de autenticação",
+        description: "Você precisa estar logado para criar metas.",
+        variant: "destructive",
+      });
+      return;
     }
 
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
+    const userId = userData.user.id;
 
-    toast({
-      title: "Meta criada com sucesso! 🎯",
-      description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-      variant: "success",
-    })
-  }
-
-  const handleDeleteMeta = () => {
-    if (metaToDeleteId) {
-      setMetas((prev) => ({
-        ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
-      }))
-      toast({
-        title: "Meta eliminada! ✅",
-        description: "A meta foi removida com sucesso.",
-        variant: "success",
+    const { data: newMeta, error } = await supabase
+      .from("metas")
+      .insert({
+        user_id: userId,
+        name: titulo, // Mapeia 'titulo' para 'name'
+        description: descricao,
+        target_amount: valorMeta,
+        current_amount: 0, // Sempre começa em 0
+        due_date: dataFim.toISOString().split("T")[0], // Formato YYYY-MM-DD
+        status: "Ativa", // Status padrão
+        modulo: modulo, // Nova coluna
+        tipo: tipo,     // Nova coluna
+        periodo: periodo, // Nova coluna
       })
-      setMetaToDeleteId(null) // Reset the ID after deletion
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error inserting meta:", error);
+      toast({
+        title: "Erro ao criar meta",
+        description: `Não foi possível criar a meta: ${error.message}`,
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Meta criada com sucesso! 🎯",
+        description: `A meta "${titulo}" foi adicionada ao módulo ${selectedModule}.`,
+        variant: "success",
+      });
+      setShowMetaDialog(false);
+      fetchMetas(); // Refresh metas after successful creation
+    }
+  };
+
+  const handleDeleteMeta = async () => {
+    if (metaToDeleteId) {
+      const { error } = await supabase.from("metas").delete().eq("id", metaToDeleteId)
+
+      if (error) {
+        console.error("Error deleting meta:", error)
+        toast({
+          title: "Erro ao eliminar meta",
+          description: `Não foi possível eliminar a meta: ${error.message}`,
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: "Meta eliminada! ✅",
+          description: "A meta foi removida com sucesso.",
+          variant: "success",
+        })
+        setMetaToDeleteId(null) // Reset the ID after deletion
+        fetchMetas() // Refresh metas after successful deletion
+      }
     }
   }
 

@@ -7,7 +7,10 @@ CREATE TABLE IF NOT EXISTS metas (
   target_amount NUMERIC NOT NULL,
   current_amount NUMERIC DEFAULT 0.00,
   due_date DATE,
-  status TEXT DEFAULT 'pending' -- 'pending', 'achieved', 'failed'
+  status TEXT DEFAULT 'pending', -- 'pending', 'achieved', 'failed'
+  modulo TEXT, -- Nova coluna
+  tipo TEXT,   -- Nova coluna
+  periodo TEXT -- Nova coluna
 );
 
 ALTER TABLE metas ENABLE ROW LEVEL SECURITY;
