@@ -1,33 +1,34 @@
-import type React from "react"
-import type { Metadata } from "next"
+import type \{ Metadata \} from "next"
+import { Inter } from 'next/font/google'
 import "./globals.css"
-import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { ThemeProvider } from "@/components/theme-provider"
-import { Toaster } from "@/components/ui/toaster"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { Toaster } from "@/components/ui/sonner" // Importar Toaster
 
-export const metadata: Metadata = {
-  title: "OrganizeBiz App",
-  description: "Aplicação de gestão empresarial",
-  generator: "v0.dev",
-}
+const inter = Inter(\{ subsets: ["latin"] \})
 
-export default function RootLayout({
+export const metadata: Metadata = \{
+  title: "OrganizeBiz",
+  description: "Sua plataforma completa para gestão de negócios.",
+\}
+
+export default function RootLayout(\{
   children,
-}: Readonly<{
+\}: Readonly<\{
   children: React.ReactNode
-}>) {
+\}>) \{
   return (
-    <html lang="pt" suppressHydrationWarning>
-      <body>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <TooltipProvider>
-            <PageTransitionLoader />
-            {children}
-            <Toaster />
-          </TooltipProvider>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className=\{inter.className\}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          \{children\}
+          <Toaster /> \{/* Adicionar o Toaster aqui */\}
         </ThemeProvider>
       </body>
     </html>
   )
-}
+\}
