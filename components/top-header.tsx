@@ -1,7 +1,28 @@
 "use client"
 
 import { useState } from "react"
-import { Menu, LogOut, UserCircle, CreditCard, Crown, Users, FileText, Calendar, CheckSquare, Bell, Bot, HelpCircle, FileCheck, Building, MessageCircle, Globe, Mic, ArrowLeft, MessageSquare, Wallet } from 'lucide-react'
+import {
+  Menu,
+  LogOut,
+  UserCircle,
+  CreditCard,
+  Crown,
+  Users,
+  FileText,
+  Calendar,
+  CheckSquare,
+  Bell,
+  Bot,
+  HelpCircle,
+  FileCheck,
+  Building,
+  MessageCircle,
+  Globe,
+  Mic,
+  ArrowLeft,
+  MessageSquare,
+  Wallet,
+} from "lucide-react"
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
@@ -833,15 +854,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
             >
               {" "}
               {/* Adicione 'relative' aqui */}
-              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center overflow-hidden">
-                {/* Replace the content inside this div */}
-                <Image
-                  src="/images/edlasio-1.jpeg"
-                  alt="Profile Picture"
-                  width={36} // Adjust width/height as needed for the 36x36 container
-                  height={36}
-                  className="object-cover"
-                />
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
                 {/* Sinal de notificação */}
                 <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
                   5 {/* Número de notificações */}
