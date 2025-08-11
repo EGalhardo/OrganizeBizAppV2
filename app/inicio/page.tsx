@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -24,9 +24,6 @@ import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-tra
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
 
-// Import the Supabase client
-import { createClient } from "@/utils/supabase/client"
-
 import type {
   CaixaItem,
   CaixaTransaction,
@@ -42,7 +39,6 @@ import type {
 
 export default function HomePage() {
   const { toast } = useToast()
-  const supabase = createClient() // Initialize Supabase client
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -55,29 +51,7 @@ export default function HomePage() {
       })
       localStorage.setItem("organizebiz-visited", "true")
     }
-
-    // Fetch Caixa Items from Supabase
-    const fetchCaixaItems = async () => {
-      const { data, error } = await supabase.from('caixa_items').select('*')
-      if (error) {
-        console.error('Error fetching caixa items:', error)
-        toast({
-          title: "Erro ao carregar itens de caixa",
-          description: error.message,
-          variant: "destructive",
-        })
-      } else {
-        setCaixaItems(data as CaixaItem[])
-        toast({
-          title: "Itens de caixa carregados!",
-          description: `Foram encontrados ${data.length} itens de caixa.`,
-          variant: "success",
-        })
-      }
-    }
-
-    fetchCaixaItems()
-  }, [toast, supabase])
+  }, [toast])
 
   // Estados para controlar os dialogs de itens
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
@@ -105,24 +79,20 @@ export default function HomePage() {
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
+  // Mostrar toast de boas-vindas na primeira visita
+
   // Handlers para submissão dos formulários de itens
-  const handleCaixaItemSubmit = async (data: Omit<CaixaItem, "id">) => {
-    const { data: newItem, error } = await supabase.from('caixa_items').insert(data).select().single()
-    if (error) {
-      console.error('Error adding caixa item:', error)
-      toast({
-        title: "Erro ao adicionar item de caixa",
-        description: error.message,
-        variant: "destructive",
-      })
-    } else if (newItem) {
-      setCaixaItems([...caixaItems, newItem])
-      toast({
-        title: "Item de caixa adicionado!",
-        description: `${newItem.nome} foi adicionado com sucesso.`,
-        variant: "success",
-      })
+  const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
+    const newItem: CaixaItem = {
+      ...data,
+      id: Date.now().toString(),
     }
+    setCaixaItems([...caixaItems, newItem])
+    toast({
+      title: "Item de caixa adicionado!",
+      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
+      variant: "success",
+    })
   }
 
   const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
@@ -169,7 +139,7 @@ export default function HomePage() {
     const newTransaction: CaixaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(), // Convert Date to ISO string for consistency
+      data: new Date(),
     }
     setCaixaTransactions([...caixaTransactions, newTransaction])
     toast({
@@ -183,7 +153,7 @@ export default function HomePage() {
     const newTransaction: EstoqueTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setEstoqueTransactions([...estoqueTransactions, newTransaction])
     toast({
@@ -197,7 +167,7 @@ export default function HomePage() {
     const newTransaction: ClienteTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setClienteTransactions([...clienteTransactions, newTransaction])
     toast({
@@ -211,7 +181,7 @@ export default function HomePage() {
     const newTransaction: FornecedorTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setFornecedorTransactions([...fornecedorTransactions, newTransaction])
     toast({
@@ -225,7 +195,7 @@ export default function HomePage() {
     const newTransaction: PagamentoTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setPagamentoTransactions([...pagamentoTransactions, newTransaction])
     toast({
@@ -239,7 +209,7 @@ export default function HomePage() {
     const newTransaction: TransferenciaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
     toast({
