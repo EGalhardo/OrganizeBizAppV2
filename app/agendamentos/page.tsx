@@ -1,6 +1,4 @@
-import React from "react";
-
-export default function Page() {{
+export default function Page() {
   return (
     <main className="p-6">
       <h1 className="text-2xl font-semibold mb-4">Página de Agendamento de Tarefa</h1>
@@ -9,5 +7,5 @@ export default function Page() {{
         <p>Esta é a página de agendamento de tarefa do Organize Biz.</p>
       </div>
     </main>
-  );
-}}
+  )
+}

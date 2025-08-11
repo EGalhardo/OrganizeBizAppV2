@@ -26,6 +26,19 @@ export interface Afiliado {
   status: "ativo" | "inativo"
 }
 
+export interface Indicado {
+  id: string
+  nome: string
+  foto?: string
+  status: "ativo" | "pendente" | "inativo"
+  dataIndicacao: Date
+}
+
+export interface RendimentoMensalIndicado extends Indicado {
+  statusAssinatura: "Ativo" | "Inativo"
+  valorMensalGerado: number
+}
+
 export interface Indicacao {
   id: string
   afiliadoId: string
@@ -203,7 +216,7 @@ export interface Meta {
   valorAtual?: number // Adicionado para exibir o progresso
   dataInicio: Date
   dataFim: Date
-  status: "Em Progresso" | "Concluída" | "Atrasada"
+  status: "Ativa" | "Concluida" | "Pausada"
 }
 
 // New interfaces for Balance and Balance History
