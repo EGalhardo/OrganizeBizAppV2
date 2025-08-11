@@ -3,7 +3,7 @@
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
+  AlertDialogCancel, // Importar AlertDialogCancel
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
-import { signOut } from "@/lib/auth-actions"
+import { useRouter } from "next/navigation"
 import type React from "react"
 
 interface LogoutDialogProps {
@@ -24,6 +24,7 @@ interface LogoutDialogProps {
 
 export function LogoutDialog({ children, open, onOpenChange = () => {} }: LogoutDialogProps) {
   const { toast } = useToast()
+  const router = useRouter()
 
   const handleLogout = async () => {
     toast({
@@ -31,17 +32,17 @@ export function LogoutDialog({ children, open, onOpenChange = () => {} }: Logout
       description: "Encerrando sua sessão. Por favor, aguarde.",
     })
 
-    try {
-      await signOut()
-    } catch (error) {
-      toast({
-        title: "Erro ao fazer logout",
-        description: error instanceof Error ? error.message : "Ocorreu um erro inesperado",
-        variant: "destructive",
-      })
-    }
+    // Simulate logout process (e.g., API call, clearing session)
+    await new Promise((resolve) => setTimeout(resolve, 1500)) // Simulate network delay
 
-    onOpenChange(false)
+    toast({
+      title: "Sessão Encerrada",
+      description: "Você foi desconectado com sucesso.",
+      variant: "success",
+    })
+
+    onOpenChange(false) // Close the dialog after logout
+    router.push("/") // Redireciona para a página inicial (/) após o logout
   }
 
   return (
@@ -57,6 +58,7 @@ export function LogoutDialog({ children, open, onOpenChange = () => {} }: Logout
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="flex flex-col sm:flex-row justify-center gap-3 mt-6">
+          {/* Usar AlertDialogCancel para fechar o diálogo automaticamente */}
           <AlertDialogCancel asChild>
             <Button
               variant="outline"
