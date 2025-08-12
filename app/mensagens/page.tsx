@@ -25,61 +25,81 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import type { Message } from "@/lib/types"
+import { useAuth } from "@/lib/contexts/app-context"
+import { usePageData } from "@/lib/hooks/use-page-data"
+import { useDataSync } from "@/lib/utils/data-sync"
 
 export default function MensagensPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
   const [isViewDialogOpen, setIsMessageViewDialogOpen] = useState(false)
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null)
+  const { user } = useAuth()
+
+  const {
+    data: messages,
+    loading,
+    addItem,
+    updateItem,
+    deleteItem,
+  } = usePageData<Message>({
+    table: "messages",
+    orderBy: { column: "created_at", ascending: false },
+  })
+
+  const { lastSync } = useDataSync("messages")
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
   }, [])
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      sender: "Suporte OrganizeBiz",
-      subject: "Bem-vindo à sua central de mensagens!",
-      content:
-        "Olá! Bem-vindo à sua central de mensagens da OrganizeBiz. Estamos aqui para ajudar com qualquer dúvida ou suporte que você precisar. Sinta-se à vontade para explorar nossos recursos e entrar em contato se precisar de algo.",
-      date: "25/07/2025",
-      time: "10:30 AM",
-      read: false,
-    },
-    {
-      id: "2",
-      sender: "Notificação do Sistema",
-      subject: "Sua assinatura foi renovada com sucesso.",
-      content:
-        "Prezado(a) usuário(a),\nGostaríamos de informar que sua assinatura do OrganizeBiz foi renovada com sucesso para o próximo período. Agradecemos a sua confiança em nossos serviços.\n\nSe tiver alguma dúvida sobre sua assinatura ou precisar de assistência, por favor, entre em contato com nossa equipe de suporte.\n\nAtenciosamente,\nEquipe OrganizeBiz",
-      date: "24/07/2025",
-      time: "09:00 AM",
-      read: false,
-    },
-    {
-      id: "3",
-      sender: "Promoções OrganizeBiz",
-      subject: "Oferta especial para você!",
-      content:
-        "Não perca nossa nova oferta exclusiva para clientes OrganizeBiz! Visite a seção de promoções para saber mais.",
-      date: "20/07/2025",
-      time: "02:15 PM",
-      read: true,
-    },
-  ])
+  useEffect(() => {
+    if (messages.length === 0 && !loading) {
+      const defaultMessages = [
+        {
+          sender: "Suporte OrganizeBiz",
+          subject: "Bem-vindo à sua central de mensagens!",
+          content:
+            "Olá! Bem-vindo à sua central de mensagens da OrganizeBiz. Estamos aqui para ajudar com qualquer dúvida ou suporte que você precisar. Sinta-se à vontade para explorar nossos recursos e entrar em contato se precisar de algo.",
+          date: "25/07/2025",
+          time: "10:30 AM",
+          read: false,
+        },
+        {
+          sender: "Notificação do Sistema",
+          subject: "Sua assinatura foi renovada com sucesso.",
+          content:
+            "Prezado(a) usuário(a),\nGostaríamos de informar que sua assinatura do OrganizeBiz foi renovada com sucesso para o próximo período. Agradecemos a sua confiança em nossos serviços.\n\nSe tiver alguma dúvida sobre sua assinatura ou precisar de assistência, por favor, entre em contato com nossa equipe de suporte.\n\nAtenciosamente,\nEquipe OrganizeBiz",
+          date: "24/07/2025",
+          time: "09:00 AM",
+          read: false,
+        },
+        {
+          sender: "Promoções OrganizeBiz",
+          subject: "Oferta especial para você!",
+          content:
+            "Não perca nossa nova oferta exclusiva para clientes OrganizeBiz! Visite a seção de promoções para saber mais.",
+          date: "20/07/2025",
+          time: "02:15 PM",
+          read: true,
+        },
+      ]
+
+      defaultMessages.forEach((msg) => addItem(msg))
+    }
+  }, [messages.length, loading, addItem])
 
   const handleMessageClick = (message: Message) => {
     setSelectedMessage(message)
     setIsMessageViewDialogOpen(true)
   }
 
-  const handleMarkAsRead = (id: string) => {
-    setMessages((prevMessages) => prevMessages.map((msg) => (msg.id === id ? { ...msg, read: true } : msg)))
+  const handleMarkAsRead = async (id: string) => {
+    await updateItem(id, { read: true })
   }
 
-  const handleDeleteMessage = (id: string) => {
-    setMessages((prevMessages) => prevMessages.filter((msg) => msg.id !== id))
+  const handleDeleteMessage = async (id: string) => {
+    await deleteItem(id)
   }
 
   const unreadMessages = messages.filter((msg) => !msg.read)
@@ -151,7 +171,6 @@ export default function MensagensPage() {
                               className="ml-2 flex-shrink-0"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                // setMessageToDeleteId(message.id)
                               }}
                               aria-label={`Excluir mensagem de ${message.sender}`}
                             >
@@ -215,10 +234,9 @@ export default function MensagensPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="ml-2 flex-shrink-0" // Changed from opacity-0 group-hover:opacity-100
+                              className="ml-2 flex-shrink-0"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                // setMessageToDeleteId(message.id)
                               }}
                               aria-label={`Excluir mensagem de ${message.sender}`}
                             >

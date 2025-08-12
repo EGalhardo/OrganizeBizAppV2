@@ -32,12 +32,15 @@ import {
   DollarSign,
   BarChart2,
 } from "lucide-react"
-// ThemeToggle is no longer needed if "Configurações Gerais" is removed
-// import { ThemeToggle } from "@/components/theme-toggle"
 import { LogoutDialog } from "@/components/dialogs/logout-dialog"
+import { useApp, useAuth } from "@/lib/contexts/app-context"
+import { dataSyncManager } from "@/lib/utils/data-sync"
 
 export default function ConfiguracaoPage() {
   const router = useRouter()
+  const { user, refreshUserData } = useAuth()
+  const { updateBusinessData } = useApp()
+
   const [settings, setSettings] = useState({
     alertasSistema: true,
     notificacoesEmail: true,
@@ -65,11 +68,28 @@ export default function ConfiguracaoPage() {
     }))
   }
 
-  const handleSave = () => {
-    // Aqui você implementaria a lógica para salvar as configurações
-    console.log("Configurações salvas:", settings)
-    // Exemplo de feedback ao usuário
-    alert("Configurações salvas com sucesso!")
+  const handleSave = async () => {
+    try {
+      await dataSyncManager.batchUpdate([
+        {
+          table: "user_settings",
+          operation: "update",
+          data: settings,
+          id: user?.id,
+        },
+      ])
+
+      dataSyncManager.syncPageData("configuracao", ["informacoes-pessoais", "mensagens", "assistencia-ia"], {
+        settings,
+      })
+
+      await refreshUserData()
+
+      alert("Configurações salvas com sucesso!")
+    } catch (error) {
+      console.error("Erro ao salvar configurações:", error)
+      alert("Erro ao salvar configurações. Tente novamente.")
+    }
   }
 
   const handleLogout = () => {

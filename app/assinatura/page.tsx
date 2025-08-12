@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect } from "react" // Ensure useEffect is imported
+import React, { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
@@ -8,13 +8,45 @@ import { Sidebar } from "@/components/sidebar"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Check, X, Star, Crown, Zap, Headphones } from "lucide-react"
+import { useAuth, useBusiness } from "@/lib/contexts/app-context"
+import { usePageData } from "@/lib/hooks/use-page-data"
+import { toast } from "@/hooks/use-toast"
 
 export default function AssinaturaPage() {
   const router = useRouter()
+  const { user, userProfile } = useAuth()
+  const { businessData, updateBusinessData } = useBusiness()
+
+  const [currentPlan, setCurrentPlan] = useState("basic")
+
+  const {
+    data: subscriptionData,
+    addItem: createSubscription,
+    updateItem: updateSubscription,
+  } = usePageData({
+    table: "subscriptions",
+    select: "*",
+  })
+
+  const { addItem: addSubscriptionHistory } = usePageData({
+    table: "subscription_history",
+    select: "*",
+  })
+
+  const { data: affiliateData } = usePageData({
+    table: "affiliates",
+    select: "*",
+  })
 
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+    window.scrollTo(0, 0)
+
+    if (userProfile?.subscription_plan) {
+      setCurrentPlan(userProfile.subscription_plan)
+    } else if (subscriptionData?.[0]) {
+      setCurrentPlan(subscriptionData[0].plan_type || "basic")
+    }
+  }, [userProfile, subscriptionData])
 
   const plans = [
     {
@@ -24,11 +56,13 @@ export default function AssinaturaPage() {
       description: "Ideal para começar",
       icon: <Star className="h-6 w-6" />,
       color: "bg-[#22c55e]",
+      planType: "basic",
       features: ["Até 50 transações/mês", "1 usuário", "Relatórios básicos", "Suporte por email", "Backup semanal"],
       limitations: ["Sem integração com bancos", "Sem relatórios avançados", "Sem suporte prioritário"],
       popular: false,
-      current: false,
+      current: currentPlan === "basic",
       basicPlan: true,
+      monthlyPrice: 5000,
     },
     {
       name: "Profissional",
@@ -37,6 +71,7 @@ export default function AssinaturaPage() {
       description: "Para pequenas empresas",
       icon: <Crown className="h-6 w-6" />,
       color: "bg-gradient-to-r from-blue-500 to-blue-600",
+      planType: "professional",
       features: [
         "Transações ilimitadas",
         "Até 5 usuários",
@@ -47,9 +82,10 @@ export default function AssinaturaPage() {
         "Análise de tendências",
       ],
       limitations: ["Sem IA personalizada", "Sem white-label"],
-      popular: false,
-      current: false,
+      popular: true,
+      current: currentPlan === "professional",
       professionalPlan: true,
+      monthlyPrice: 10000,
     },
     {
       name: "Empresarial",
@@ -58,6 +94,7 @@ export default function AssinaturaPage() {
       description: "Para grandes empresas",
       icon: <Zap className="h-6 w-6" />,
       color: "bg-gradient-to-r from-purple-500 to-purple-600",
+      planType: "enterprise",
       features: [
         "Tudo do Profissional",
         "Usuários ilimitados",
@@ -70,8 +107,9 @@ export default function AssinaturaPage() {
       ],
       limitations: [],
       popular: false,
-      current: false,
+      current: currentPlan === "enterprise",
       enterprisePlan: true,
+      monthlyPrice: 20000,
     },
   ]
 
@@ -108,9 +146,70 @@ export default function AssinaturaPage() {
     },
   ]
 
-  const handleChoosePlan = (planName: string) => {
-    console.log(`Chosen plan: ${planName}`)
-    router.push("/metodo-de-pagamento") // Navigate to the payment method page
+  const handleChoosePlan = async (planName: string) => {
+    if (!user) {
+      toast({
+        title: "Erro",
+        description: "Você precisa estar logado para escolher um plano.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const selectedPlan = plans.find((plan) => plan.name === planName)
+    if (!selectedPlan) return
+
+    try {
+      const affiliateCommission = affiliateData?.length > 0 ? selectedPlan.monthlyPrice * 0.1 : 0
+
+      if (subscriptionData?.[0]) {
+        await updateSubscription(subscriptionData[0].id, {
+          plan_type: selectedPlan.planType,
+          plan_name: selectedPlan.name,
+          monthly_price: selectedPlan.monthlyPrice,
+          status: "pending_payment",
+          updated_at: new Date().toISOString(),
+        })
+      } else {
+        await createSubscription({
+          plan_type: selectedPlan.planType,
+          plan_name: selectedPlan.name,
+          monthly_price: selectedPlan.monthlyPrice,
+          status: "pending_payment",
+          billing_cycle: "monthly",
+          auto_renew: true,
+        })
+      }
+
+      await addSubscriptionHistory({
+        action_type: "plan_selected",
+        plan_type: selectedPlan.planType,
+        plan_name: selectedPlan.name,
+        monthly_price: selectedPlan.monthlyPrice,
+        description: `Plano ${selectedPlan.name} selecionado`,
+        affiliate_commission: affiliateCommission,
+      })
+
+      updateBusinessData({
+        subscriptionPlan: selectedPlan.planType,
+        monthlySubscriptionCost: selectedPlan.monthlyPrice,
+        affiliateCommissions: affiliateCommission,
+      })
+
+      toast({
+        title: "Plano Selecionado!",
+        description: `Plano ${selectedPlan.name} selecionado. Redirecionando para pagamento...`,
+      })
+
+      router.push(`/metodo-de-pagamento?plan=${selectedPlan.planType}&price=${selectedPlan.monthlyPrice}`)
+    } catch (error) {
+      console.error("Erro ao selecionar plano:", error)
+      toast({
+        title: "Erro",
+        description: "Erro ao selecionar plano. Tente novamente.",
+        variant: "destructive",
+      })
+    }
   }
 
   return (
@@ -131,6 +230,22 @@ export default function AssinaturaPage() {
             <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
               Gerencie seu negócio com eficiência. Escolha o plano que melhor se adapta às suas necessidades.
             </p>
+            {userProfile && (
+              <div className="mt-4 p-3 bg-blue-50 rounded-lg inline-block">
+                <p className="text-sm text-blue-800">
+                  Plano atual:{" "}
+                  <span className="font-semibold capitalize">
+                    {userProfile.subscription_plan === "basic"
+                      ? "Básico"
+                      : userProfile.subscription_plan === "professional"
+                        ? "Profissional"
+                        : userProfile.subscription_plan === "enterprise"
+                          ? "Empresarial"
+                          : "Básico"}
+                  </span>
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Plans Grid */}
@@ -139,21 +254,28 @@ export default function AssinaturaPage() {
               <Card
                 key={index}
                 className={`relative overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] ${
-                  plan.professionalPlan ? "ring-2 ring-blue-500 shadow-lg" : ""
-                } ${plan.basicPlan ? "ring-2 ring-green-500" : ""} ${plan.enterprisePlan ? "ring-2 shadow-lg" : ""}`}
-                style={plan.name === "Empresarial" ? { borderColor: "#a049f2" } : {}}
+                  plan.current ? "ring-2 ring-green-500 shadow-lg" : ""
+                } ${plan.professionalPlan && !plan.current ? "ring-2 ring-blue-500 shadow-lg" : ""} ${
+                  plan.basicPlan && !plan.current ? "ring-2 ring-green-500" : ""
+                } ${plan.enterprisePlan && !plan.current ? "ring-2 shadow-lg" : ""}`}
+                style={plan.name === "Empresarial" && !plan.current ? { borderColor: "#a049f2" } : {}}
               >
-                {plan.professionalPlan && (
-                  <div className="absolute top-0 left-0 bg-blue-500 text-white px-3 py-1 text-sm font-semibold rounded-br-lg">
-                    Plano Profissional
+                {plan.current && (
+                  <div className="absolute top-0 left-0 bg-green-500 text-white px-3 py-1 text-sm font-semibold rounded-br-lg">
+                    Plano Atual
                   </div>
                 )}
-                {plan.basicPlan && (
+                {plan.professionalPlan && !plan.current && (
+                  <div className="absolute top-0 left-0 bg-blue-500 text-white px-3 py-1 text-sm font-semibold rounded-br-lg">
+                    Mais Popular
+                  </div>
+                )}
+                {plan.basicPlan && !plan.current && (
                   <div className="absolute top-0 left-0 bg-green-500 text-white px-3 py-1 text-sm font-semibold rounded-br-lg">
                     Plano Básico
                   </div>
                 )}
-                {plan.enterprisePlan && (
+                {plan.enterprisePlan && !plan.current && (
                   <div
                     className="absolute top-0 left-0 text-white px-3 py-1 text-sm font-semibold rounded-br-lg"
                     style={{ backgroundColor: "#a049f2" }}
@@ -207,24 +329,29 @@ export default function AssinaturaPage() {
 
                   <Button
                     className={`w-full mt-6 ${
-                      plan.basicPlan
-                        ? "bg-green-500 hover:bg-green-600"
-                        : plan.professionalPlan
-                          ? "bg-blue-500 hover:bg-blue-600"
-                          : plan.enterprisePlan
-                            ? "text-white transition-colors duration-200"
-                            : "bg-gray-500 hover:bg-gray-600"
+                      plan.current
+                        ? "bg-gray-400 cursor-not-allowed"
+                        : plan.basicPlan
+                          ? "bg-green-500 hover:bg-green-600"
+                          : plan.professionalPlan
+                            ? "bg-blue-500 hover:bg-blue-600"
+                            : plan.enterprisePlan
+                              ? "text-white transition-colors duration-200"
+                              : "bg-gray-500 hover:bg-gray-600"
                     } text-white transition-colors duration-200`}
-                    style={plan.enterprisePlan ? { backgroundColor: "#a049f2" } : {}}
-                    onClick={() => handleChoosePlan(plan.name)} // Add onClick handler
+                    style={plan.enterprisePlan && !plan.current ? { backgroundColor: "#a049f2" } : {}}
+                    onClick={() => handleChoosePlan(plan.name)}
+                    disabled={plan.current}
                   >
-                    {plan.basicPlan
-                      ? "Plano Básico"
-                      : plan.professionalPlan
-                        ? "Plano Profissional"
-                        : plan.enterprisePlan
-                          ? "Plano Empresarial"
-                          : "Escolher Plano"}
+                    {plan.current
+                      ? "Plano Atual"
+                      : plan.basicPlan
+                        ? "Escolher Básico"
+                        : plan.professionalPlan
+                          ? "Escolher Profissional"
+                          : plan.enterprisePlan
+                            ? "Escolher Empresarial"
+                            : "Escolher Plano"}
                   </Button>
                 </CardContent>
               </Card>

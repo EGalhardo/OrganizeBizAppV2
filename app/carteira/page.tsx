@@ -9,79 +9,127 @@ import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { DollarSign, History, AlertTriangle, Info, Save, X } from "lucide-react"
-import type { Balance, BalanceHistoryEntry } from "@/lib/types" // Import new types
-import { format } from "date-fns" // For date formatting
+import type { Balance } from "@/lib/types"
+import { format } from "date-fns"
+import { useAuth, useBusiness } from "@/lib/contexts/app-context"
+import { usePageData } from "@/lib/hooks/use-page-data"
+import { toast } from "@/hooks/use-toast"
 
 export default function CarteiraPage() {
-  // Simulate user role - true for owner, false for collaborator/affiliate
-  const [isAccountOwner, setIsAccountOwner] = useState(true) // For demonstration
-  const currentUserId = "user-owner-123" // Simulate current user ID
-  const currentUserName = "Titular da Conta" // Simulate current user name
+  const { user, userProfile } = useAuth()
+  const { businessData, updateBusinessData } = useBusiness()
+
+  const [isAccountOwner, setIsAccountOwner] = useState(true)
+  const [isEditingInitialBalance, setIsEditingInitialBalance] = useState(false)
+  const [initialBalanceInput, setInitialBalanceInput] = useState("")
+
+  const {
+    data: walletData,
+    addItem: addWalletEntry,
+    updateItem: updateWallet,
+    loading,
+  } = usePageData({
+    table: "wallet",
+    select: "*",
+    orderBy: { column: "created_at", ascending: false },
+  })
+
+  const { data: balanceHistory, addItem: addBalanceHistory } = usePageData({
+    table: "balance_history",
+    select: "*",
+    orderBy: { column: "created_at", ascending: false },
+  })
 
   const [balance, setBalance] = useState<Balance>({
-    id: "balance-1",
-    userId: currentUserId,
-    currentBalance: 500000, // Initial simulated balance
-    initialBalance: 500000,
+    id: walletData?.[0]?.id || "balance-1",
+    userId: user?.id || "",
+    currentBalance: walletData?.[0]?.current_balance || businessData.totalRevenue || 0,
+    initialBalance: walletData?.[0]?.initial_balance || 0,
   })
-  const [initialBalanceInput, setInitialBalanceInput] = useState(balance.initialBalance.toString())
-  const [isEditingInitialBalance, setIsEditingInitialBalance] = useState(false)
-
-  const [balanceHistory, setBalanceHistory] = useState<BalanceHistoryEntry[]>([
-    {
-      id: "hist-1",
-      userId: "user-owner-123",
-      userName: "Titular da Conta",
-      timestamp: new Date("2025-07-01T10:00:00Z"),
-      oldBalance: 0,
-      newBalance: 500000,
-    },
-    {
-      id: "hist-2",
-      userId: "user-owner-123",
-      userName: "Titular da Conta",
-      timestamp: new Date("2025-07-15T14:30:00Z"),
-      oldBalance: 500000,
-      newBalance: 450000, // Example of a change
-    },
-  ])
 
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-  }, [])
+    window.scrollTo(0, 0)
+
+    if (userProfile) {
+      setIsAccountOwner(userProfile.subscription_plan === "owner" || user?.id === userProfile.id)
+    }
+  }, [userProfile, user])
 
   useEffect(() => {
-    setInitialBalanceInput(balance.initialBalance.toString())
-  }, [balance.initialBalance])
+    if (walletData?.[0]) {
+      setBalance({
+        id: walletData[0].id,
+        userId: user?.id || "",
+        currentBalance: walletData[0].current_balance || 0,
+        initialBalance: walletData[0].initial_balance || 0,
+      })
+      setInitialBalanceInput(walletData[0].initial_balance?.toString() || "0")
+    }
+  }, [walletData, user])
 
-  const handleSaveInitialBalance = () => {
+  const handleSaveInitialBalance = async () => {
     const newInitialBalance = Number.parseFloat(initialBalanceInput)
-    if (!isNaN(newInitialBalance) && newInitialBalance >= 0) {
-      const oldBalanceValue = balance.initialBalance
-      const newBalanceValue = newInitialBalance
+    if (!isNaN(newInitialBalance) && newInitialBalance >= 0 && user) {
+      try {
+        const oldBalanceValue = balance.initialBalance
+        const newBalanceValue = newInitialBalance
 
-      // Update balance
-      setBalance((prev) => ({
-        ...prev,
-        initialBalance: newInitialBalance,
-        currentBalance: newInitialBalance, // Assuming current balance resets to initial for simplicity
-      }))
+        // Atualizar ou criar entrada na carteira
+        if (walletData?.[0]) {
+          await updateWallet(walletData[0].id, {
+            initial_balance: newInitialBalance,
+            current_balance: newInitialBalance,
+            updated_at: new Date().toISOString(),
+          })
+        } else {
+          await addWalletEntry({
+            initial_balance: newInitialBalance,
+            current_balance: newInitialBalance,
+            balance_type: "main",
+          })
+        }
 
-      // Add to history
-      setBalanceHistory((prev) => [
-        {
-          id: `hist-${Date.now()}`,
-          userId: currentUserId,
-          userName: currentUserName,
-          timestamp: new Date(),
-          oldBalance: oldBalanceValue,
-          newBalance: newBalanceValue,
-        },
-        ...prev, // Add new entry to the top
-      ])
-      setIsEditingInitialBalance(false)
+        // Adicionar ao histórico
+        await addBalanceHistory({
+          user_name: userProfile?.full_name || "Usuário",
+          old_balance: oldBalanceValue,
+          new_balance: newBalanceValue,
+          change_type: "initial_balance_update",
+          description: "Atualização do saldo inicial",
+        })
+
+        // Atualizar estado local
+        setBalance((prev) => ({
+          ...prev,
+          initialBalance: newInitialBalance,
+          currentBalance: newInitialBalance,
+        }))
+
+        // Atualizar dados de negócio
+        updateBusinessData({
+          totalRevenue: newInitialBalance,
+        })
+
+        setIsEditingInitialBalance(false)
+
+        toast({
+          title: "Sucesso!",
+          description: "Saldo inicial atualizado com sucesso.",
+        })
+      } catch (error) {
+        console.error("Erro ao salvar saldo:", error)
+        toast({
+          title: "Erro",
+          description: "Erro ao atualizar saldo inicial. Tente novamente.",
+          variant: "destructive",
+        })
+      }
     } else {
-      alert("Por favor, insira um valor numérico válido para o saldo inicial.")
+      toast({
+        title: "Erro",
+        description: "Por favor, insira um valor numérico válido para o saldo inicial.",
+        variant: "destructive",
+      })
     }
   }
 
@@ -98,7 +146,7 @@ export default function CarteiraPage() {
       <div className="flex">
         {/* Desktop Sidebar */}
         <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" /> {/* Assuming Carteira is under Configuração */}
+          <Sidebar activeTab="configuracao" />
         </div>
 
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
@@ -119,6 +167,9 @@ export default function CarteiraPage() {
                   <h3 className="text-2xl sm:text-3xl font-bold text-blue-700">
                     Kz {balance.currentBalance.toLocaleString("pt-AO")}
                   </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Proprietário: {userProfile?.full_name || "Carregando..."}
+                  </p>
                 </div>
                 {isAccountOwner && !isEditingInitialBalance && (
                   <Button
@@ -148,9 +199,9 @@ export default function CarteiraPage() {
                       <X className="w-4 h-4 mr-2" />
                       Cancelar
                     </Button>
-                    <Button onClick={handleSaveInitialBalance}>
+                    <Button onClick={handleSaveInitialBalance} disabled={loading}>
                       <Save className="w-4 h-4 mr-2" />
-                      Salvar
+                      {loading ? "Salvando..." : "Salvar"}
                     </Button>
                   </div>
                 </div>
@@ -200,21 +251,24 @@ export default function CarteiraPage() {
                     >
                       <div className="flex-1">
                         <p className="font-medium text-gray-800">
-                          Alterado por: <span className="text-blue-600">{entry.userName}</span>
+                          Alterado por: <span className="text-blue-600">{entry.user_name}</span>
                         </p>
-                        <p className="text-sm text-gray-600">Data: {format(entry.timestamp, "dd/MM/yyyy HH:mm")}</p>
+                        <p className="text-sm text-gray-600">
+                          Data: {format(new Date(entry.created_at), "dd/MM/yyyy HH:mm")}
+                        </p>
+                        {entry.description && <p className="text-xs text-gray-500 mt-1">{entry.description}</p>}
                       </div>
                       <div className="mt-2 sm:mt-0 sm:text-right">
                         <p className="text-sm text-gray-600">
                           De:{" "}
                           <span className="font-semibold text-red-600">
-                            Kz {entry.oldBalance.toLocaleString("pt-AO")}
+                            Kz {entry.old_balance?.toLocaleString("pt-AO") || "0"}
                           </span>
                         </p>
                         <p className="text-sm text-gray-600">
                           Para:{" "}
                           <span className="font-semibold text-green-600">
-                            Kz {entry.newBalance.toLocaleString("pt-AO")}
+                            Kz {entry.new_balance?.toLocaleString("pt-AO") || "0"}
                           </span>
                         </p>
                       </div>

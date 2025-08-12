@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Send, Bot, User } from "lucide-react"
+import { useAuth, useBusiness } from "@/lib/contexts/app-context"
+import { usePageData } from "@/lib/hooks/use-page-data"
+import { dataSyncManager } from "@/lib/utils/data-sync"
 
 interface Message {
   id: string
@@ -19,6 +22,14 @@ interface Message {
 }
 
 export default function AssistenciaIAPage() {
+  const { user } = useAuth()
+  const { businessData } = useBusiness()
+
+  const { data: chatHistory, addItem } = usePageData<Message>({
+    table: "ai_chat_history",
+    orderBy: { column: "created_at", ascending: true },
+  })
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -29,6 +40,12 @@ export default function AssistenciaIAPage() {
   ])
   const [inputMessage, setInputMessage] = useState("")
   const [isTyping, setIsTyping] = useState(false)
+
+  useEffect(() => {
+    if (chatHistory.length > 0) {
+      setMessages((prev) => [...prev, ...chatHistory])
+    }
+  }, [chatHistory])
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim()) return
@@ -41,18 +58,46 @@ export default function AssistenciaIAPage() {
     }
 
     setMessages((prev) => [...prev, userMessage])
+
+    await addItem({
+      content: inputMessage,
+      sender: "user",
+      timestamp: new Date(),
+    })
+
     setInputMessage("")
     setIsTyping(true)
 
-    // Simulate AI response
-    setTimeout(() => {
+    setTimeout(async () => {
+      let aiResponseContent = `Entendi sua pergunta sobre "${inputMessage}".`
+
+      if (inputMessage.toLowerCase().includes("vendas") || inputMessage.toLowerCase().includes("receita")) {
+        aiResponseContent = `Com base nos seus dados atuais, sua receita total é de ${businessData.totalRevenue.toLocaleString("pt-BR", { style: "currency", currency: "EUR" })}. Como posso ajudá-lo a analisar ou melhorar suas vendas?`
+      } else if (inputMessage.toLowerCase().includes("metas") || inputMessage.toLowerCase().includes("objetivos")) {
+        aiResponseContent = `Suas metas mensais totalizam ${businessData.monthlyGoals.toLocaleString("pt-BR", { style: "currency", currency: "EUR" })}. Posso ajudá-lo a criar estratégias para alcançá-las.`
+      } else if (inputMessage.toLowerCase().includes("tarefas")) {
+        aiResponseContent = `Você tem ${businessData.completedTasks} tarefas concluídas. Posso ajudá-lo a organizar e priorizar suas próximas atividades.`
+      } else {
+        aiResponseContent += ` Como assistente IA do OrganizeBiz, posso ajudá-lo com gestão de negócios, análise de dados, relatórios e muito mais. Como posso ser mais específico em minha ajuda?`
+      }
+
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        content: `Entendi sua pergunta sobre "${inputMessage}". Como assistente IA do OrganizeBiz, posso ajudá-lo com gestão de negócios, análise de dados, relatórios e muito mais. Como posso ser mais específico em minha ajuda?`,
+        content: aiResponseContent,
         sender: "ai",
         timestamp: new Date(),
       }
+
       setMessages((prev) => [...prev, aiResponse])
+
+      await addItem({
+        content: aiResponseContent,
+        sender: "ai",
+        timestamp: new Date(),
+      })
+
+      dataSyncManager.syncPageData("assistencia-ia", ["mensagens", "configuracao"], { lastInteraction: new Date() })
+
       setIsTyping(false)
     }, 1500)
   }
@@ -85,6 +130,11 @@ export default function AssistenciaIAPage() {
                 <div>
                   <h1 className="text-2xl font-bold">Assistente IA</h1>
                   <p className="text-blue-100">Seu assistente inteligente para gestão de negócios</p>
+                  {user && (
+                    <p className="text-blue-200 text-sm mt-1">
+                      Olá, {user.email}! Tenho acesso aos seus dados de negócio para melhor assistência.
+                    </p>
+                  )}
                 </div>
               </div>
             </Card>
