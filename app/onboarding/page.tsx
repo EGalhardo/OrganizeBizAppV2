@@ -18,16 +18,16 @@ const onboardingSteps = [
         <Image
           src="/images/Passo 1.jpg"
           alt="Homem preocupado com papéis espalhados"
-          width={600} // Ajustado para menor
-          height={337} // Ajustado para menor (mantendo proporção 16:9)
-          sizes="100vw"
+          width={400}
+          height={225}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
           style={{
             width: "100%",
             height: "auto",
             objectFit: "contain",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
         />
       </div>
     ),
@@ -40,16 +40,16 @@ const onboardingSteps = [
         <Image
           src="/images/Passo 2.jpg"
           alt="Mulher frustrada com gráficos de crescimento"
-          width={600} // Ajustado para menor
-          height={337} // Ajustado para menor (mantendo proporção 16:9)
-          sizes="100vw"
+          width={400}
+          height={225}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
           style={{
             width: "100%",
             height: "auto",
             objectFit: "contain",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
         />
       </div>
     ),
@@ -62,16 +62,16 @@ const onboardingSteps = [
         <Image
           src="/images/Passo 3.jpg"
           alt="Homem sorrindo com aplicativo OrganizeBiz no celular"
-          width={600} // Ajustado para menor
-          height={337} // Ajustado para menor (mantendo proporção 16:9)
-          sizes="100vw"
+          width={400}
+          height={225}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
           style={{
             width: "100%",
             height: "auto",
             objectFit: "contain",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
         />
       </div>
     ),
@@ -81,9 +81,8 @@ const onboardingSteps = [
     description: "Registe-se agora e descubra todas as ferramentas que vão ajudar a organizar e crescer o seu negócio.",
     content: (
       <div className="space-y-4 text-center">
-        <h3 className="text-xl font-bold">Clique em 'Iniciar'</h3> {/* Ajustado para menor */}
-        <p className="text-base text-muted-foreground">Comece a sua jornada com o Organize Biz!</p>{" "}
-        {/* Ajustado para menor */}
+        <h3 className="text-xl md:text-xl font-bold">Clique em 'Iniciar'</h3>
+        <p className="text-base md:text-base text-muted-foreground">Comece a sua jornada com o Organize Biz!</p>
       </div>
     ),
   },
@@ -114,39 +113,38 @@ export default function OnboardingPage() {
     <div className="flex min-h-screen items-start justify-center bg-white p-4 md:items-center">
       <Card
         className={cn(
-          "w-full max-w-sm md:max-w-xl lg:max-w-2xl", // Ajustado para menor
+          "w-full max-w-md md:max-w-lg lg:max-w-xl",
           (currentStep === 0 || currentStep === 1 || currentStep === 2 || currentStep === 3) && "border-0 shadow-none",
         )}
       >
-        <CardHeader className="text-center py-4 md:py-6">
-          <CardTitle className="text-2xl font-bold text-primary">{onboardingSteps[currentStep].title}</CardTitle>{" "}
-          {/* Ajustado para menor */}
-          <CardDescription className="mt-2 text-base text-muted-foreground">
-            {" "}
-            {/* Ajustado para menor */}
+        <CardHeader className="text-center py-4 md:py-4">
+          <CardTitle className="text-2xl md:text-2xl font-bold text-primary">
+            {onboardingSteps[currentStep].title}
+          </CardTitle>
+          <CardDescription className="mt-2 text-base md:text-base text-muted-foreground">
             {onboardingSteps[currentStep].description}
           </CardDescription>
           <div className="mt-4">
-            <Progress value={progressValue} className="h-2" />
-            <p className="mt-2 text-sm text-muted-foreground">
+            <Progress value={progressValue} className="h-3" />
+            <p className="mt-2 text-base text-muted-foreground">
               Passo {currentStep + 1} de {onboardingSteps.length}
             </p>
           </div>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center py-4 px-6 md:p-8">
+        <CardContent className="flex flex-col items-center justify-center py-4 px-6 md:p-6">
           {onboardingSteps[currentStep].content}
         </CardContent>
-        <CardFooter className="flex justify-between p-6 md:p-8">
+        <CardFooter className="flex justify-between p-6 md:p-6">
           <Button
             variant="outline"
             onClick={handlePrevious}
             disabled={currentStep === 0}
-            className={cn(currentStep === 0 && "opacity-50 cursor-not-allowed")}
+            className={cn(currentStep === 0 && "opacity-50 cursor-not-allowed", "h-11 px-6")}
           >
             <ArrowLeftIcon className="mr-2 h-4 w-4" />
             Anterior
           </Button>
-          <Button onClick={handleNext}>
+          <Button onClick={handleNext} className="h-11 px-6">
             {currentStep === onboardingSteps.length - 1 ? "Iniciar" : "Próximo"}
             <ArrowRightIcon className="ml-2 h-4 w-4" />
           </Button>
