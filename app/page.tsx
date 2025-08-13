@@ -35,7 +35,7 @@ export default function LoadingPage() {
           {/* Logo */}
           <div className="relative">
             <Image
-              src="/images/OrganizeBiz Logomarca.jpg"
+              src="/images/nova-logomarca.jpg"
               alt="OrganizeBiz Logo"
               width={96}
               height={96}
