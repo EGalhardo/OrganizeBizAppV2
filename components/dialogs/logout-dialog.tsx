@@ -100,10 +100,11 @@ export function LogoutDialog({
       }
     })
 
+    // Forçar fechamento do diálogo
+    handleOpenChange(false)
+
     if (onClose) {
       onClose()
-    } else {
-      onOpenChange(false)
     }
   }
 
