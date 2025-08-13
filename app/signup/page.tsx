@@ -1,42 +1,52 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { ProfileImageUploader } from "@/components/profile-image-uploader"
 import { User, Smartphone, CreditCard, Building, ImageIcon, Calendar, MapPin, Mail, Lock } from "lucide-react"
 
 export default function SignUpPage() {
+  const [profileImageUrl, setProfileImageUrl] = useState<string>("")
+  const [companyLogoUrl, setCompanyLogoUrl] = useState<string>("")
+
+  const handleProfileImageUpload = (url: string) => {
+    setProfileImageUrl(url)
+    console.log("Profile image uploaded:", url)
+  }
+
+  const handleProfileImageError = (error: string) => {
+    console.error("Profile image upload error:", error)
+  }
+
+  const handleCompanyLogoUpload = (url: string) => {
+    setCompanyLogoUrl(url)
+    console.log("Company logo uploaded:", url)
+  }
+
+  const handleCompanyLogoError = (error: string) => {
+    console.error("Company logo upload error:", error)
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-xl space-y-6">
-        {" "}
-        {/* Adjusted max-w and space-y */}
         <div>
-          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Criar Conta</h2>{" "}
-          {/* Adjusted text size */}
+          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Criar Conta</h2>
         </div>
         <form className="mt-6 space-y-5">
-          {" "}
-          {/* Adjusted space-y */}
           {/* Seção de Informações Pessoais */}
           <div className="space-y-3">
-            {" "}
-            {/* Adjusted space-y */}
-            <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3> {/* Adjusted text size */}
+            <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {" "}
-              {/* Adjusted gap */}
-              {/* Foto de Perfil */}
-              <div>
-                <Label htmlFor="profile-picture">Foto de Perfil</Label>
-                <div className="relative mt-1">
-                  <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="profile-picture" name="profile-picture" type="file" className="pl-10 text-sm" />{" "}
-                  {/* Added text-sm */}
-                </div>
-              </div>
+              {/* Foto de Perfil - SUBSTITUÍDO PELO UPLOADER */}
+              <ProfileImageUploader
+                onUploadComplete={handleProfileImageUpload}
+                onUploadError={handleProfileImageError}
+              />
               {/* Primeiro Nome */}
               <div>
                 <Label htmlFor="first-name">Primeiro Nome</Label>
@@ -48,7 +58,7 @@ export default function SignUpPage() {
                     type="text"
                     required
                     placeholder="Insira o Primeiro Nome"
-                    className="pl-10 text-sm" // Added text-sm
+                    className="pl-10 text-sm"
                   />
                 </div>
               </div>
@@ -63,7 +73,7 @@ export default function SignUpPage() {
                     type="text"
                     required
                     placeholder="Insira o Último Nome"
-                    className="pl-10 text-sm" // Added text-sm
+                    className="pl-10 text-sm"
                   />
                 </div>
               </div>
@@ -78,7 +88,7 @@ export default function SignUpPage() {
                     type="tel"
                     required
                     placeholder="Ex: +351 912 345 678"
-                    className="pl-10 text-sm" // Added text-sm
+                    className="pl-10 text-sm"
                   />
                 </div>
               </div>
@@ -87,8 +97,7 @@ export default function SignUpPage() {
                 <Label htmlFor="nif">NIF (Opcional)</Label>
                 <div className="relative mt-1">
                   <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="nif" name="nif" type="text" placeholder="Insira o NIF" className="pl-10 text-sm" />{" "}
-                  {/* Added text-sm */}
+                  <Input id="nif" name="nif" type="text" placeholder="Insira o NIF" className="pl-10 text-sm" />
                 </div>
               </div>
               {/* Data de Nascimento */}
@@ -96,19 +105,15 @@ export default function SignUpPage() {
                 <Label htmlFor="dob">Data de Nascimento</Label>
                 <div className="relative mt-1">
                   <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="dob" name="dob" type="date" required className="pl-10 text-sm" /> {/* Added text-sm */}
+                  <Input id="dob" name="dob" type="date" required className="pl-10 text-sm" />
                 </div>
               </div>
             </div>
           </div>
           {/* Seção de Informações da Empresa */}
           <div className="space-y-3 pt-5">
-            {" "}
-            {/* Adjusted space-y and pt */}
-            <h3 className="text-lg font-semibold text-gray-800">Informações da Empresa</h3> {/* Adjusted text size */}
+            <h3 className="text-lg font-semibold text-gray-800">Informações da Empresa</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {" "}
-              {/* Adjusted gap */}
               {/* Empresa */}
               <div>
                 <Label htmlFor="company">Empresa</Label>
@@ -120,26 +125,23 @@ export default function SignUpPage() {
                     type="text"
                     required
                     placeholder="Nome da Empresa"
-                    className="pl-10 text-sm" // Added text-sm
+                    className="pl-10 text-sm"
                   />
                 </div>
               </div>
-              {/* Logotipo da Empresa */}
+              {/* Logotipo da Empresa - SUBSTITUÍDO PELO UPLOADER */}
               <div>
                 <Label htmlFor="company-logo">Logotipo da Empresa</Label>
                 <div className="relative mt-1">
                   <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="company-logo" name="company-logo" type="file" className="pl-10 text-sm" />{" "}
-                  {/* Added text-sm */}
+                  <Input id="company-logo" name="company-logo" type="file" className="pl-10 text-sm" />
                 </div>
               </div>
             </div>
           </div>
           {/* Endereço (opcional) */}
           <div className="space-y-3 pt-5">
-            {" "}
-            {/* Adjusted space-y and pt */}
-            <h3 className="text-lg font-semibold text-gray-800">Endereço (Opcional)</h3> {/* Adjusted text size */}
+            <h3 className="text-lg font-semibold text-gray-800">Endereço (Opcional)</h3>
             <div>
               <Label htmlFor="address">Endereço</Label>
               <div className="relative mt-1">
@@ -148,17 +150,15 @@ export default function SignUpPage() {
                   id="address"
                   name="address"
                   placeholder="Insira o Endereço Completo"
-                  rows={2} // Reduced rows
-                  className="pl-10 text-sm" // Added text-sm
+                  rows={2}
+                  className="pl-10 text-sm"
                 />
               </div>
             </div>
           </div>
           {/* Email e Senha para Login */}
           <div className="space-y-3 pt-5">
-            {" "}
-            {/* Adjusted space-y and pt */}
-            <h3 className="text-lg font-semibold text-gray-800">Credenciais de Acesso</h3> {/* Adjusted text size */}
+            <h3 className="text-lg font-semibold text-gray-800">Credenciais de Acesso</h3>
             <div>
               <Label htmlFor="email">Email</Label>
               <div className="relative mt-1">
@@ -170,7 +170,7 @@ export default function SignUpPage() {
                   autoComplete="email"
                   required
                   placeholder="Insira o Email"
-                  className="pl-10 text-sm" // Added text-sm
+                  className="pl-10 text-sm"
                 />
               </div>
             </div>
@@ -185,11 +185,14 @@ export default function SignUpPage() {
                   autoComplete="new-password"
                   required
                   placeholder="Insira a Senha"
-                  className="pl-10 text-sm" // Added text-sm
+                  className="pl-10 text-sm"
                 />
               </div>
             </div>
           </div>
+          {/* Campos ocultos para armazenar URLs das imagens */}
+          <input type="hidden" name="profile-image-url" value={profileImageUrl} />
+          <input type="hidden" name="company-logo-url" value={companyLogoUrl} />
           {/* Botão de Criar Conta */}
           <div>
             <Button

@@ -1,245 +1,347 @@
-import type { LucideIcon } from "lucide-react"
-
-export interface OrcamentoItem {
+// Tipos existentes do sistema
+export interface User {
   id: string
-  nome: string
-  quantidade: number
-  precoUnitario: number
-  total: number
+  name: string
+  email: string
+  avatar?: string
 }
 
-export interface Orcamento {
+export interface Transaction {
   id: string
-  cliente: string
-  data: string
-  validade: string
-  status: "Pendente" | "Aprovado" | "Rejeitado"
-  itens: OrcamentoItem[]
-  total: number
-  observacoes?: string
+  description: string
+  amount: number
+  type: "income" | "expense"
+  category: string
+  date: string
 }
 
-export interface Afiliado {
+export interface Product {
   id: string
-  userId: string
-  linkAfiliado: string
-  status: "ativo" | "inativo"
+  name: string
+  description?: string
+  price: number
+  quantity: number
+  category?: string
+  barcode?: string
+  minStock: number
 }
 
-export interface Indicacao {
+export interface Customer {
   id: string
-  afiliadoId: string
-  indicadoUserId: string
-  dataRegistro: Date
-  assinaturaAtiva: boolean
-  dataUltimaRenovacao?: Date
+  name: string
+  email?: string
+  phone?: string
+  address?: string
+  nif?: string
+  company?: string
 }
 
-export interface GanhoAfiliado {
+export interface Supplier {
   id: string
-  afiliadoId: string
-  valor: number
+  name: string
+  email?: string
+  phone?: string
+  address?: string
+  nif?: string
+  company: string
+}
+
+export interface Payment {
+  id: string
+  description: string
+  amount: number
+  status: "pending" | "paid" | "cancelled"
+  dueDate: string
+  paymentDate?: string
+  method?: string
+}
+
+export interface Budget {
+  id: string
+  customerId?: string
+  budgetNumber: string
+  title: string
+  description?: string
+  totalValue: number
+  status: "draft" | "sent" | "approved" | "rejected"
+  validityDate?: string
+  items: BudgetItem[]
+}
+
+export interface BudgetItem {
+  id: string
+  budgetId: string
+  productId?: string
+  description: string
+  quantity: number
+  unitPrice: number
+  subtotal: number
+}
+
+export interface Worker {
+  id: string
+  name: string
+  email?: string
+  phone?: string
+  position?: string
+  salary?: number
+  hireDate?: string
+  active: boolean
+}
+
+export interface ScheduledTask {
+  id: string
+  title: string
+  description?: string
+  scheduledDate: string
+  status: "pending" | "completed" | "cancelled"
+  priority: "low" | "medium" | "high"
+}
+
+export interface Goal {
+  id: string
+  title: string
+  description?: string
+  targetValue: number
+  currentValue: number
+  startDate: string
+  endDate: string
+  status: "active" | "completed" | "cancelled"
+}
+
+// Tipos específicos do Supabase
+export interface Database {
+  public: {
+    Tables: {
+      usuarios: {
+        Row: {
+          id: string
+          email: string
+          nome: string
+          telefone: string | null
+          empresa: string | null
+          plano: string
+          ativo: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          email: string
+          nome: string
+          telefone?: string | null
+          empresa?: string | null
+          plano?: string
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          nome?: string
+          telefone?: string | null
+          empresa?: string | null
+          plano?: string
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      caixa: {
+        Row: {
+          id: string
+          usuario_id: string
+          descricao: string
+          valor: number
+          tipo: "entrada" | "saida"
+          categoria: string | null
+          data_transacao: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          usuario_id: string
+          descricao: string
+          valor: number
+          tipo: "entrada" | "saida"
+          categoria?: string | null
+          data_transacao: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          usuario_id?: string
+          descricao?: string
+          valor?: number
+          tipo?: "entrada" | "saida"
+          categoria?: string | null
+          data_transacao?: string
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      estoque: {
+        Row: {
+          id: string
+          usuario_id: string
+          nome: string
+          descricao: string | null
+          quantidade: number
+          preco_unitario: number | null
+          categoria: string | null
+          codigo_barras: string | null
+          estoque_minimo: number
+          ativo: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          usuario_id: string
+          nome: string
+          descricao?: string | null
+          quantidade?: number
+          preco_unitario?: number | null
+          categoria?: string | null
+          codigo_barras?: string | null
+          estoque_minimo?: number
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          usuario_id?: string
+          nome?: string
+          descricao?: string | null
+          quantidade?: number
+          preco_unitario?: number | null
+          categoria?: string | null
+          codigo_barras?: string | null
+          estoque_minimo?: number
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      clientes: {
+        Row: {
+          id: string
+          usuario_id: string
+          nome: string
+          email: string | null
+          telefone: string | null
+          endereco: string | null
+          nif: string | null
+          empresa: string | null
+          ativo: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          usuario_id: string
+          nome: string
+          email?: string | null
+          telefone?: string | null
+          endereco?: string | null
+          nif?: string | null
+          empresa?: string | null
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          usuario_id?: string
+          nome?: string
+          email?: string | null
+          telefone?: string | null
+          endereco?: string | null
+          nif?: string | null
+          empresa?: string | null
+          ativo?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      }
+    }
+  }
+}
+
+// Tipos de resposta da API
+export interface ApiResponse<T> {
+  data?: T
+  error?: string
+  message?: string
+}
+
+// Tipos para formulários
+export interface CaixaFormData {
   descricao: string
-  dataGanho: Date
+  valor: number
+  tipo: "entrada" | "saida"
+  categoria?: string
+  data_transacao: string
 }
 
-// Corrigido para refletir o que CaixaItemDialog coleta
-export interface CaixaItem {
-  id: string
-  nome: string
-  descricao?: string
-  valorInicial: number
-  dataCriacao: string
-}
-
-// Corrigido para refletir o que CaixaTransactionDialog coleta
-export interface CaixaTransaction {
-  id: string
-  tipo: "Receita" | "Despesa"
-  valorTotal: number
-  descricao?: string
-  data: string
-  categoria: string
-  metodoPagamento?: string
-}
-
-// Corrigido para refletir o que EstoqueItemDialog coleta
-export interface EstoqueItem {
-  id: string
+export interface EstoqueFormData {
   nome: string
   descricao?: string
   quantidade: number
-  unidadeMedida: string
-  precoCusto: number
-  precoVenda: number
-  dataEntrada: string
+  preco_unitario?: number
+  categoria?: string
+  codigo_barras?: string
+  estoque_minimo: number
 }
 
-// Corrigido para refletir o que EstoqueTransactionDialog coleta
-export interface EstoqueTransaction {
-  id: string
-  tipo: "EntradaStock" | "SaidaStock"
-  produtoId: string
-  quantidade: number
-  data: string
-  observacoes?: string
-}
-
-// Adicionado para refletir o que ClienteItemDialog coleta
-export interface ClienteItem {
-  id: string
+export interface ClienteFormData {
   nome: string
   email?: string
   telefone?: string
   endereco?: string
-  dataCadastro: string
+  nif?: string
+  empresa?: string
 }
 
-// Adicionado para refletir o que ClienteTransactionDialog coleta
-export interface ClienteTransaction {
-  id: string
-  clienteId: string
-  valorTotal: number
-  data: string
-  tipoServico: string
-  statusPagamento: "Pago" | "Não Pago"
-  observacoes?: string
+// Tipos para estatísticas
+export interface DashboardStats {
+  totalReceitas: number
+  totalDespesas: number
+  saldoAtual: number
+  totalClientes: number
+  totalProdutos: number
+  produtosBaixoEstoque: number
+  metasMes: number
+  tarefasPendentes: number
 }
 
-// Adicionado para refletir o que FornecedorItemDialog coleta
-export interface FornecedorItem {
-  id: string
-  nome: string
-  contacto?: string
-  email?: string
-  endereco?: string
-  dataCadastro: string
+// Tipos para filtros
+export interface FilterOptions {
+  dateRange?: {
+    start: string
+    end: string
+  }
+  category?: string
+  status?: string
+  type?: string
 }
 
-// Adicionado para refletir o que FornecedorTransactionDialog coleta
-export interface FornecedorTransaction {
-  id: string
-  fornecedorId: string
-  valorTotal: number
-  data: string
-  tipoServico: string
-  statusPagamento: "Pago" | "Não Pago"
-  observacoes?: string
+// Tipos para paginação
+export interface PaginationOptions {
+  page: number
+  limit: number
+  sortBy?: string
+  sortOrder?: "asc" | "desc"
 }
 
-// Adicionado para refletir o que PagamentoTransactionDialog coleta
-export interface PagamentoTransaction {
-  id: string
-  valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  data: string
-  descricao?: string
-}
-
-// Adicionado para refletir o que TransferenciaTransactionDialog coleta
-export interface TransferenciaTransaction {
-  id: string
-  valorTotal: number
-  origem: string
-  destino: string
-  data: string
-  statusPagamento: "Pago" | "Não Pago"
-  observacoes?: string
-}
-
-export interface Usuario {
-  id: string
-  nome: string
-  email: string
-  cargo: string
-  dataCadastro: Date
-  ativo: boolean
-}
-
-export interface Agendamento {
-  id: string
-  cliente: string
-  servico: string
-  data: Date
-  hora: string
-  status: "pendente" | "confirmado" | "cancelado" | "concluido"
-  observacoes?: string
-}
-
-export interface TarefaAgendada {
-  id: string
-  titulo: string
-  descricao: string
-  data: string
-  hora: string
-  status: "Pendente" | "Concluída" | "Cancelada"
-  prioridade: "Baixa" | "Média" | "Alta"
-}
-
-export interface Meta {
-  id: string
-  modulo: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Pagamentos" | "Transferencias"
-  tipo: string
-  periodo: "Mensal" | "Semanal" | "Diária"
-  titulo: string
-  descricao?: string
-  valorMeta: number
-  valorAtual?: number // Adicionado para exibir o progresso
-  dataInicio: Date
-  dataFim: Date
-  status: "Em Progresso" | "Concluída" | "Atrasada"
-}
-
-// New interfaces for Balance and Balance History
-export interface Balance {
-  id: string
-  userId: string
-  currentBalance: number
-  initialBalance: number
-}
-
-export interface BalanceHistoryEntry {
-  id: string
-  userId: string
-  userName: string
-  timestamp: Date
-  oldBalance: number
-  newBalance: number
-}
-
-export type NavLink = {
-  title: string
-  href: string
-  icon: LucideIcon
-  color?: string
-  isBeta?: boolean
-}
-
-export type Message = {
-  id: string
-  sender: string
-  subject: string
-  body: string
-  date: string
-  read: boolean
-}
-
-export type Report = {
-  id: string
-  title: string
-  date: string
-  type: "financeiro" | "estoque" | "vendas"
-  status: "gerado" | "pendente"
-  fileUrl: string
-}
-
-export type Invoice = {
-  id: string
-  invoiceNumber: string
-  clientName: string
-  issueDate: string
-  dueDate: string
-  totalAmount: number
-  status: "paid" | "pending" | "overdue"
-  items: { description: string; quantity: number; unitPrice: number; total: number }[]
+export interface PaginatedResponse<T> {
+  data: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
 }

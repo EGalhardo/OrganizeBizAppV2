@@ -43,6 +43,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
 import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
 import Image from "next/image" // Import the Image component
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar" // Added Avatar imports
 
 interface TopHeaderProps {
   title?: string
@@ -852,13 +853,15 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               href="/mensagens"
               className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
-              {" "}
-              {/* Adicione 'relative' aqui */}
-              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                {/* Sinal de notificação */}
-                <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                  5 {/* Número de notificações */}
-                </div>
+              <Avatar className="w-9 h-9">
+                <AvatarImage src="/images/edlasio-profile.jpg" alt="Edlasio Profile" />
+                <AvatarFallback className="bg-gradient-to-br from-blue-500 to-blue-600 text-white font-semibold">
+                  ED
+                </AvatarFallback>
+              </Avatar>
+              {/* Sinal de notificação */}
+              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
+                5 {/* Número de notificações */}
               </div>
             </Link>
           </div>

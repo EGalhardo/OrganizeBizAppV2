@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -24,9 +24,6 @@ import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-tra
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
 
-// Import the Supabase client
-import { createClient } from "@/utils/supabase/client"
-
 import type {
   CaixaItem,
   CaixaTransaction,
@@ -42,7 +39,6 @@ import type {
 
 export default function HomePage() {
   const { toast } = useToast()
-  const supabase = createClient() // Initialize Supabase client
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -55,38 +51,7 @@ export default function HomePage() {
       })
       localStorage.setItem("organizebiz-visited", "true")
     }
-
-    // Fetch Caixa Items from Supabase
-    const fetchCaixaItems = async () => {
-      try {
-        const { data, error } = await supabase.from('caixa_items').select('*')
-        if (error) {
-          console.error('Error fetching caixa items from Supabase:', error)
-          toast({
-            title: "Erro ao carregar itens de caixa",
-            description: `Supabase error: ${error.message}. Verifique a configuração do seu projeto Supabase.`,
-            variant: "destructive",
-          })
-        } else {
-          setCaixaItems(data as CaixaItem[])
-          toast({
-            title: "Itens de caixa carregados!",
-            description: `Foram encontrados ${data.length} itens de caixa.`,
-            variant: "success",
-          })
-        }
-      } catch (err) {
-        console.error('Network or unexpected error fetching caixa items:', err)
-        toast({
-          title: "Erro de conexão",
-          description: "Não foi possível conectar ao Supabase. Verifique sua conexão com a internet e as variáveis de ambiente NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-          variant: "destructive",
-        })
-      }
-    }
-
-    fetchCaixaItems()
-  }, [toast, supabase])
+  }, [toast])
 
   // Estados para controlar os dialogs de itens
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
@@ -114,24 +79,20 @@ export default function HomePage() {
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
+  // Mostrar toast de boas-vindas na primeira visita
+
   // Handlers para submissão dos formulários de itens
-  const handleCaixaItemSubmit = async (data: Omit<CaixaItem, "id">) => {
-    const { data: newItem, error } = await supabase.from('caixa_items').insert(data).select().single()
-    if (error) {
-      console.error('Error adding caixa item:', error)
-      toast({
-        title: "Erro ao adicionar item de caixa",
-        description: error.message,
-        variant: "destructive",
-      })
-    } else if (newItem) {
-      setCaixaItems([...caixaItems, newItem])
-      toast({
-        title: "Item de caixa adicionado!",
-        description: `${newItem.nome} foi adicionado com sucesso.`,
-        variant: "success",
-      })
+  const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
+    const newItem: CaixaItem = {
+      ...data,
+      id: Date.now().toString(),
     }
+    setCaixaItems([...caixaItems, newItem])
+    toast({
+      title: "Item de caixa adicionado!",
+      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
+      variant: "success",
+    })
   }
 
   const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
@@ -178,7 +139,7 @@ export default function HomePage() {
     const newTransaction: CaixaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(), // Convert Date to ISO string for consistency
+      data: new Date(),
     }
     setCaixaTransactions([...caixaTransactions, newTransaction])
     toast({
@@ -192,7 +153,7 @@ export default function HomePage() {
     const newTransaction: EstoqueTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setEstoqueTransactions([...estoqueTransactions, newTransaction])
     toast({
@@ -206,7 +167,7 @@ export default function HomePage() {
     const newTransaction: ClienteTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setClienteTransactions([...clienteTransactions, newTransaction])
     toast({
@@ -220,7 +181,7 @@ export default function HomePage() {
     const newTransaction: FornecedorTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setFornecedorTransactions([...fornecedorTransactions, newTransaction])
     toast({
@@ -234,7 +195,7 @@ export default function HomePage() {
     const newTransaction: PagamentoTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setPagamentoTransactions([...pagamentoTransactions, newTransaction])
     toast({
@@ -248,7 +209,7 @@ export default function HomePage() {
     const newTransaction: TransferenciaTransaction = {
       ...data,
       id: Date.now().toString(),
-      data: new Date().toISOString(),
+      data: new Date(),
     }
     setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
     toast({
@@ -622,21 +583,21 @@ export default function HomePage() {
                       return (
                         <Card
                           key={index}
-                          className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[420px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
+                          className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[320px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
                         >
                           {/* Decorative Background Elements */}
                           <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12"></div>
                           <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8"></div>
 
-                          <CardHeader className="pb-4 relative z-10">
-                            <div className="flex items-center justify-between mb-4">
-                              <div className="flex items-center gap-4">
+                          <CardHeader className="pb-3 relative z-10">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-3">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <div
-                                      className={`w-14 h-14 bg-gradient-to-br ${card.color} rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 cursor-help`}
+                                      className={`w-12 h-12 bg-gradient-to-br ${card.color} rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 cursor-help`}
                                     >
-                                      <Icon className="w-7 h-7 lg:w-12 lg:h-12 text-white" />
+                                      <Icon className="w-6 h-6 text-white" />
                                     </div>
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -644,7 +605,7 @@ export default function HomePage() {
                                   </TooltipContent>
                                 </Tooltip>
                                 <CardTitle
-                                  className={`text-lg font-bold ${card.textColor} group-hover:scale-105 transition-transform duration-300`}
+                                  className={`text-base font-bold ${card.textColor} group-hover:scale-105 transition-transform duration-300`}
                                 >
                                   {card.title}
                                 </CardTitle>
@@ -654,13 +615,13 @@ export default function HomePage() {
                                   <TooltipTrigger asChild>
                                     <Button
                                       size="sm"
-                                      className={`rounded-full w-12 h-12 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl`}
+                                      className={`rounded-full w-10 h-10 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl`}
                                       onClick={(e) => {
                                         e.stopPropagation()
                                         card.onPlusClick?.()
                                       }}
                                     >
-                                      <Plus className="w-6 h-6 text-white" />
+                                      <Plus className="w-5 h-5 text-white" />
                                     </Button>
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -671,12 +632,12 @@ export default function HomePage() {
                             </div>
                           </CardHeader>
 
-                          <CardContent className="pt-0 pb-6 relative z-10 flex-1 flex flex-col">
-                            <div className="grid grid-cols-1 gap-5 mb-8 flex-1">
+                          <CardContent className="pt-0 pb-4 relative z-10 flex-1 flex flex-col">
+                            <div className="grid grid-cols-1 gap-3 mb-4 flex-1">
                               {card.stats.map((stat, statIndex) => (
                                 <div
                                   key={statIndex}
-                                  className="flex justify-between items-center p-5 bg-white/70 dark:bg-gray-700/70 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 hover:bg-white/90 dark:hover:bg-gray-700/90"
+                                  className="flex justify-between items-center p-3 bg-white/70 dark:bg-gray-700/70 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 hover:bg-white/90 dark:hover:bg-gray-700/90"
                                 >
                                   <span className="text-sm text-gray-700 dark:text-gray-300 font-semibold">
                                     {stat.label}
@@ -701,7 +662,7 @@ export default function HomePage() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  className={`w-full bg-gradient-to-r ${card.color} hover:shadow-xl transition-all duration-500 text-white border-0 group-hover:scale-105 py-5 font-bold text-base rounded-xl hover:rounded-2xl`}
+                                  className={`w-full bg-gradient-to-r ${card.color} hover:shadow-xl transition-all duration-500 text-white border-0 group-hover:scale-105 py-3 font-bold text-sm rounded-xl hover:rounded-2xl`}
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     card.onRegisterClick()
