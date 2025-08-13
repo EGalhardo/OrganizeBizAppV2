@@ -6,8 +6,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, X, Users, User, Phone, FileText } from "lucide-react"
+import { Users, User, Phone, FileText } from "lucide-react"
 import type { ClienteItem } from "@/lib/types"
+import { ClienteUploader } from "@/components/cliente-uploader"
 
 interface ClienteItemDialogProps {
   open: boolean
@@ -56,6 +57,10 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
       foto: "",
     })
     onOpenChange(false)
+  }
+
+  const handleUploadComplete = (url: string) => {
+    setFormData({ ...formData, foto: url })
   }
 
   return (
@@ -135,61 +140,8 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 />
               </div>
 
-              {/* Foto */}
-              <div className="space-y-3">
-                <Label htmlFor="foto" className="text-sm font-semibold text-gray-800">
-                  Foto do Cliente
-                </Label>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Input
-                      id="foto"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) {
-                          const reader = new FileReader()
-                          reader.onload = (e) => {
-                            setFormData({ ...formData, foto: e.target?.result as string })
-                          }
-                          reader.readAsDataURL(file)
-                        }
-                      }}
-                      className="hidden"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => document.getElementById("foto")?.click()}
-                      className="flex-1 h-12 border-2 border-gray-200 hover:border-purple-300 hover:bg-purple-50 rounded-xl font-medium transition-all duration-200"
-                    >
-                      <Upload className="w-5 h-5 mr-2" />
-                      Escolher Foto
-                    </Button>
-                    {formData.foto && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setFormData({ ...formData, foto: "" })}
-                        className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
-                      >
-                        <X className="w-5 h-5" />
-                      </Button>
-                    )}
-                  </div>
-                  {formData.foto && (
-                    <div className="flex justify-center">
-                      <img
-                        src={formData.foto || "/placeholder.svg"}
-                        alt="Preview"
-                        className="w-24 h-24 object-cover rounded-2xl border-2 border-gray-200 shadow-lg"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
+              {/* Foto do Cliente - Novo Componente de Upload */}
+              <ClienteUploader onUploadComplete={handleUploadComplete} currentUrl={formData.foto} />
             </form>
           </div>
 
