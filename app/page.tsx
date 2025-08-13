@@ -33,20 +33,20 @@ export default function SplashScreenPage() {
   return (
     <>
       <ResizeObserverErrorBoundary />
-      <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-4 z-50">
-        <div className="flex flex-col items-center space-y-4 w-full max-w-sm sm:max-w-md md:max-w-lg px-4 sm:px-6 lg:px-8">
+      <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-6">
+        <div className="flex flex-col items-center space-y-3 w-full max-w-xs sm:max-w-sm md:max-w-md px-4">
           <Image
             src="/images/OrganizeBiz Logomarca.jpg"
             alt="OrganizeBiz Logo"
-            width={300}
-            height={300}
-            className="w-32 h-32 sm:w-48 sm:h-48 md:w-64 md:h-64 object-contain"
+            width={200}
+            height={200}
+            className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 object-contain"
             priority
           />
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground text-center">Carregando...</h1>
+          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground text-center">Carregando...</h1>
           <div className="w-full">
-            <Progress value={progress} className="w-full h-3 sm:h-4 md:h-5" />
-            <p className="text-center text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
+            <Progress value={progress} className="w-full h-2 sm:h-3 md:h-4" />
+            <p className="text-center text-xs sm:text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
           </div>
         </div>
       </div>
