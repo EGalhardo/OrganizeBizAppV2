@@ -52,8 +52,8 @@ export function ProfileImageUploader({ onUploadComplete, onUploadError }: Profil
       const fileExtension = file.name.split(".").pop()
       const fileName = `profile-${timestamp}-${randomId}.${fileExtension}`
 
-      // Upload para o Supabase Storage
-      const { data, error } = await supabase.storage.from("avatars").upload(fileName, file, {
+      // Upload para o bucket profile-image-url
+      const { data, error } = await supabase.storage.from("profile-image-url").upload(fileName, file, {
         cacheControl: "3600",
         upsert: false,
       })
@@ -63,7 +63,7 @@ export function ProfileImageUploader({ onUploadComplete, onUploadError }: Profil
       }
 
       // Obter URL pública
-      const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(fileName)
+      const { data: publicUrlData } = supabase.storage.from("profile-image-url").getPublicUrl(fileName)
 
       const publicUrl = publicUrlData.publicUrl
 

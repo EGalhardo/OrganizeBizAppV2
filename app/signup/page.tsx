@@ -1,17 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ProfileImageUploader } from "@/components/profile-image-uploader"
-import { User, Smartphone, CreditCard, Building, ImageIcon, Calendar, MapPin, Mail, Lock } from "lucide-react"
+import { CompanyLogoUploader } from "@/components/company-logo-uploader"
+import { signupAction } from "@/app/actions/signup-actions"
+import { useToast } from "@/hooks/use-toast"
+import { User, Smartphone, CreditCard, Building, Calendar, MapPin, Mail, Lock } from "lucide-react"
 
 export default function SignUpPage() {
   const [profileImageUrl, setProfileImageUrl] = useState<string>("")
   const [companyLogoUrl, setCompanyLogoUrl] = useState<string>("")
+  const [isPending, startTransition] = useTransition()
+  const { toast } = useToast()
+  const router = useRouter()
 
   const handleProfileImageUpload = (url: string) => {
     setProfileImageUrl(url)
@@ -20,6 +27,11 @@ export default function SignUpPage() {
 
   const handleProfileImageError = (error: string) => {
     console.error("Profile image upload error:", error)
+    toast({
+      title: "Erro no upload",
+      description: error,
+      variant: "destructive",
+    })
   }
 
   const handleCompanyLogoUpload = (url: string) => {
@@ -29,6 +41,44 @@ export default function SignUpPage() {
 
   const handleCompanyLogoError = (error: string) => {
     console.error("Company logo upload error:", error)
+    toast({
+      title: "Erro no upload",
+      description: error,
+      variant: "destructive",
+    })
+  }
+
+  const handleSubmit = async (formData: FormData) => {
+    // Adicionar URLs das imagens ao FormData
+    formData.set("profile-image-url", profileImageUrl)
+    formData.set("company-logo-url", companyLogoUrl)
+
+    startTransition(async () => {
+      try {
+        const result = await signupAction(formData)
+
+        if (result.success) {
+          toast({
+            title: "Sucesso!",
+            description: result.message,
+          })
+          // Redirecionar para /inicio
+          router.push("/inicio")
+        } else {
+          toast({
+            title: "Erro",
+            description: result.error,
+            variant: "destructive",
+          })
+        }
+      } catch (error) {
+        toast({
+          title: "Erro",
+          description: "Seus dados estão incorretos!",
+          variant: "destructive",
+        })
+      }
+    })
   }
 
   return (
@@ -37,12 +87,12 @@ export default function SignUpPage() {
         <div>
           <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Criar Conta</h2>
         </div>
-        <form className="mt-6 space-y-5">
+        <form action={handleSubmit} className="mt-6 space-y-5">
           {/* Seção de Informações Pessoais */}
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Foto de Perfil - SUBSTITUÍDO PELO UPLOADER */}
+              {/* Foto de Perfil */}
               <ProfileImageUploader
                 onUploadComplete={handleProfileImageUpload}
                 onUploadError={handleProfileImageError}
@@ -57,6 +107,7 @@ export default function SignUpPage() {
                     name="first-name"
                     type="text"
                     required
+                    disabled={isPending}
                     placeholder="Insira o Primeiro Nome"
                     className="pl-10 text-sm"
                   />
@@ -72,6 +123,7 @@ export default function SignUpPage() {
                     name="last-name"
                     type="text"
                     required
+                    disabled={isPending}
                     placeholder="Insira o Último Nome"
                     className="pl-10 text-sm"
                   />
@@ -87,6 +139,7 @@ export default function SignUpPage() {
                     name="whatsapp-contact"
                     type="tel"
                     required
+                    disabled={isPending}
                     placeholder="Ex: +351 912 345 678"
                     className="pl-10 text-sm"
                   />
@@ -97,7 +150,14 @@ export default function SignUpPage() {
                 <Label htmlFor="nif">NIF (Opcional)</Label>
                 <div className="relative mt-1">
                   <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="nif" name="nif" type="text" placeholder="Insira o NIF" className="pl-10 text-sm" />
+                  <Input
+                    id="nif"
+                    name="nif"
+                    type="text"
+                    disabled={isPending}
+                    placeholder="Insira o NIF"
+                    className="pl-10 text-sm"
+                  />
                 </div>
               </div>
               {/* Data de Nascimento */}
@@ -105,7 +165,7 @@ export default function SignUpPage() {
                 <Label htmlFor="dob">Data de Nascimento</Label>
                 <div className="relative mt-1">
                   <Calendar className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="dob" name="dob" type="date" required className="pl-10 text-sm" />
+                  <Input id="dob" name="dob" type="date" required disabled={isPending} className="pl-10 text-sm" />
                 </div>
               </div>
             </div>
@@ -124,19 +184,14 @@ export default function SignUpPage() {
                     name="company"
                     type="text"
                     required
+                    disabled={isPending}
                     placeholder="Nome da Empresa"
                     className="pl-10 text-sm"
                   />
                 </div>
               </div>
-              {/* Logotipo da Empresa - SUBSTITUÍDO PELO UPLOADER */}
-              <div>
-                <Label htmlFor="company-logo">Logotipo da Empresa</Label>
-                <div className="relative mt-1">
-                  <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input id="company-logo" name="company-logo" type="file" className="pl-10 text-sm" />
-                </div>
-              </div>
+              {/* Logotipo da Empresa */}
+              <CompanyLogoUploader onUploadComplete={handleCompanyLogoUpload} onUploadError={handleCompanyLogoError} />
             </div>
           </div>
           {/* Endereço (opcional) */}
@@ -149,6 +204,7 @@ export default function SignUpPage() {
                 <Textarea
                   id="address"
                   name="address"
+                  disabled={isPending}
                   placeholder="Insira o Endereço Completo"
                   rows={2}
                   className="pl-10 text-sm"
@@ -169,6 +225,7 @@ export default function SignUpPage() {
                   type="email"
                   autoComplete="email"
                   required
+                  disabled={isPending}
                   placeholder="Insira o Email"
                   className="pl-10 text-sm"
                 />
@@ -184,22 +241,21 @@ export default function SignUpPage() {
                   type="password"
                   autoComplete="new-password"
                   required
+                  disabled={isPending}
                   placeholder="Insira a Senha"
                   className="pl-10 text-sm"
                 />
               </div>
             </div>
           </div>
-          {/* Campos ocultos para armazenar URLs das imagens */}
-          <input type="hidden" name="profile-image-url" value={profileImageUrl} />
-          <input type="hidden" name="company-logo-url" value={companyLogoUrl} />
           {/* Botão de Criar Conta */}
           <div>
             <Button
               type="submit"
-              className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              disabled={isPending}
+              className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
             >
-              Criar Conta
+              {isPending ? "Criando conta..." : "Criar Conta"}
             </Button>
           </div>
         </form>
