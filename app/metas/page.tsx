@@ -91,6 +91,15 @@ const moduleConfig = {
   },
 }
 
+// Função para formatar data sem date-fns
+const formatDate = (date: Date): string => {
+  return date.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  })
+}
+
 // Dados simulados para demonstração
 const mockMetas: Record<Module, Meta[]> = {
   Caixa: [
@@ -416,7 +425,7 @@ export default function MetasPage() {
                                   </p>
                                   <div className="flex items-center gap-2 text-xs text-gray-500">
                                     <Calendar className="w-3 h-3" />
-                                    <span>Prazo: {meta.dataFim.toLocaleDateString()}</span>
+                                    <span>Prazo: {formatDate(meta.dataFim)}</span>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2">
