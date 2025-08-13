@@ -124,15 +124,15 @@ export default function OnboardingPage() {
           <CardDescription className="mt-2 text-base md:text-base text-muted-foreground">
             {onboardingSteps[currentStep].description}
           </CardDescription>
-          <div className="mt-4">
-            <Progress value={progressValue} className="h-3" />
-            <p className="mt-2 text-base text-muted-foreground">
-              Passo {currentStep + 1} de {onboardingSteps.length}
-            </p>
-          </div>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center py-4 px-6 md:p-6">
           {onboardingSteps[currentStep].content}
+          <div className="mt-6 w-full">
+            <Progress value={progressValue} className="h-3" />
+            <p className="mt-2 text-base text-muted-foreground text-center">
+              Passo {currentStep + 1} de {onboardingSteps.length}
+            </p>
+          </div>
         </CardContent>
         <CardFooter className="flex justify-between p-6 md:p-6">
           <Button
