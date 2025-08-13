@@ -37,8 +37,11 @@ export function LogoutDialog({
 
   const isDialogOpen = isOpen !== undefined ? isOpen : open
   const handleOpenChange = (newOpen: boolean) => {
-    if (onClose && !newOpen) {
-      onClose()
+    // Permitir fechamento ao clicar fora
+    if (!newOpen) {
+      if (onClose) {
+        onClose()
+      }
     }
     onOpenChange(newOpen)
   }
