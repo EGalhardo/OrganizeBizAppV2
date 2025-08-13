@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Upload, X, Loader2, CheckCircle, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase"
+import { supabase } from "@/lib/supabase"
 
 interface CaixaItemUploaderProps {
   onUploadComplete: (url: string) => void
@@ -19,8 +19,6 @@ export function CaixaItemUploader({ onUploadComplete, onUploadError }: CaixaItem
   const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "success" | "error">("idle")
   const [fileName, setFileName] = useState<string>("")
   const [uploadedUrl, setUploadedUrl] = useState<string>("")
-
-  const supabase = createClient()
 
   const validateFile = (file: File): string | null => {
     // Validar tipo de arquivo
