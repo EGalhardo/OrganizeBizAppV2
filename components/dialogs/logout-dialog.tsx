@@ -83,6 +83,23 @@ export function LogoutDialog({
   const handleCancel = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+
+    // Reativar todos os elementos que possuam ações
+    const disabledElements = document.querySelectorAll("[disabled]")
+    disabledElements.forEach((element) => {
+      if (element instanceof HTMLElement) {
+        element.removeAttribute("disabled")
+      }
+    })
+
+    // Reativar elementos com aria-disabled
+    const ariaDisabledElements = document.querySelectorAll('[aria-disabled="true"]')
+    ariaDisabledElements.forEach((element) => {
+      if (element instanceof HTMLElement) {
+        element.setAttribute("aria-disabled", "false")
+      }
+    })
+
     if (onClose) {
       onClose()
     } else {
