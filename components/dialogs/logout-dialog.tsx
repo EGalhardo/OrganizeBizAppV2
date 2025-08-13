@@ -101,7 +101,7 @@ export function LogoutDialog({
             <Button
               type="button"
               variant="outline"
-              className="sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
+              className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
             >
               Sair
             </Button>
@@ -110,7 +110,7 @@ export function LogoutDialog({
             <Button
               variant="destructive"
               onClick={handleLogout}
-              className="sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
+              className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
             >
               Ok
             </Button>
