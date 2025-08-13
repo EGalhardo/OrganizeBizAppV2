@@ -1,55 +1,65 @@
 "use client"
 
-import Image from "next/image"
 import { useState, useEffect } from "react"
 import { Progress } from "@/components/ui/progress"
-import { useRouter } from "next/navigation"
-import { ResizeObserverErrorBoundary } from "@/components/resize-observer-error-boundary"
+import Image from "next/image"
 
-export default function SplashScreenPage() {
+export default function LoadingPage() {
   const [progress, setProgress] = useState(0)
-  const router = useRouter()
 
   useEffect(() => {
-    const duration = 5000 // 5 seconds
-    const intervalTime = 50 // Update every 50ms
-    const totalSteps = duration / intervalTime
-    let currentStep = 0
+    const timer = setInterval(() => {
+      setProgress((oldProgress) => {
+        if (oldProgress === 100) {
+          clearInterval(timer)
+          // Redirect to login after loading completes
+          setTimeout(() => {
+            window.location.href = "/login"
+          }, 500)
+          return 100
+        }
+        const diff = Math.random() * 10
+        return Math.min(oldProgress + diff, 100)
+      })
+    }, 200)
 
-    const interval = setInterval(() => {
-      currentStep += 1
-      const newProgress = (currentStep / totalSteps) * 100
-      setProgress(Math.min(newProgress, 100))
-
-      if (currentStep >= totalSteps) {
-        clearInterval(interval)
-        router.push("/onboarding")
-      }
-    }, intervalTime)
-
-    return () => clearInterval(interval)
-  }, [router])
+    return () => {
+      clearInterval(timer)
+    }
+  }, [])
 
   return (
-    <>
-      <ResizeObserverErrorBoundary />
-      <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-6">
-        <div className="flex flex-col items-center space-y-3 w-full max-w-xs sm:max-w-sm md:max-w-md px-4">
-          <Image
-            src="/images/OrganizeBiz Logomarca.jpg"
-            alt="OrganizeBiz Logo"
-            width={200}
-            height={200}
-            className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 object-contain"
-            priority
-          />
-          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground text-center">Carregando...</h1>
-          <div className="w-full">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-6">
+      <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-xs sm:max-w-sm md:max-w-md mx-auto">
+        <div className="flex flex-col items-center space-y-3">
+          {/* Logo */}
+          <div className="relative">
+            <Image
+              src="/images/OrganizeBiz Logomarca.jpg"
+              alt="OrganizeBiz Logo"
+              width={96}
+              height={96}
+              className="w-24 sm:w-32 md:w-40 h-auto rounded-xl shadow-lg"
+              priority
+            />
+          </div>
+
+          {/* Title */}
+          <div className="text-center">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-1">OrganizeBiz</h1>
+            <p className="text-xs sm:text-sm text-gray-600">Carregando sua experiência...</p>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="w-full space-y-2">
             <Progress value={progress} className="w-full h-2 sm:h-3 md:h-4" />
-            <p className="text-center text-xs sm:text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
+            <div className="flex justify-between items-center">
+              <span className="text-xs sm:text-sm text-gray-500">{Math.round(progress)}%</span>
+              <span className="text-xs text-gray-400">Preparando...</span>
+            </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
