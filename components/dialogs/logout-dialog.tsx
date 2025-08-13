@@ -80,34 +80,6 @@ export function LogoutDialog({
     }
   }
 
-  const handleCancel = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-
-    // Reativar todos os elementos que possuam ações
-    const disabledElements = document.querySelectorAll("[disabled]")
-    disabledElements.forEach((element) => {
-      if (element instanceof HTMLElement) {
-        element.removeAttribute("disabled")
-      }
-    })
-
-    // Reativar elementos com aria-disabled
-    const ariaDisabledElements = document.querySelectorAll('[aria-disabled="true"]')
-    ariaDisabledElements.forEach((element) => {
-      if (element instanceof HTMLElement) {
-        element.setAttribute("aria-disabled", "false")
-      }
-    })
-
-    // Forçar fechamento do diálogo
-    handleOpenChange(false)
-
-    if (onClose) {
-      onClose()
-    }
-  }
-
   return (
     <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
       {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
@@ -120,15 +92,7 @@ export function LogoutDialog({
             Sua sessão será encerrada e você precisará fazer login novamente para acessar sua conta.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="flex flex-col sm:flex-row justify-center gap-3 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleCancel}
-            className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
-          >
-            Cancelar
-          </Button>
+        <AlertDialogFooter className="flex justify-center mt-6">
           <AlertDialogAction asChild>
             <Button
               variant="destructive"
