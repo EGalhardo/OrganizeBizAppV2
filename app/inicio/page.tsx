@@ -24,6 +24,7 @@ import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-tra
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
 import { ViewTypeDialog } from "@/components/dialogs/view-type-dialog"
+import { RegistryDetailsDialog } from "@/components/dialogs/registry-details-dialog"
 
 import type {
   CaixaItem,
@@ -73,6 +74,10 @@ export default function HomePage() {
     "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos" | null
   >(null)
 
+  // Estados para controlar os dialogs de detalhes de registros
+  const [showRegistryDetailsDialog, setShowRegistryDetailsDialog] = useState(false)
+  const [selectedRegistryType, setSelectedRegistryType] = useState("")
+
   // Estados para armazenar dados
   const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
   const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
@@ -86,13 +91,9 @@ export default function HomePage() {
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
   const handleViewTypeSelect = (selectedType: string) => {
-    toast({
-      title: "Tipo de Visualização Selecionado",
-      description: `Visualizando: ${selectedType} de ${currentViewCategory}`,
-      variant: "success",
-    })
-    // TODO: Implement navigation to specific view based on selectedType and currentViewCategory
-    console.log(`Navigate to ${currentViewCategory} - ${selectedType} view`)
+    setSelectedRegistryType(selectedType)
+    setShowViewTypeDialog(false)
+    setShowRegistryDetailsDialog(true)
   }
 
   const handleOpenViewDialog = (
@@ -111,7 +112,7 @@ export default function HomePage() {
     setCaixaItems([...caixaItems, newItem])
     toast({
       title: "Item de caixa adicionado!",
-      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
+      description: `${data.nome} foi adicionado com sucesso.`,
       variant: "success",
     })
   }
@@ -801,6 +802,15 @@ export default function HomePage() {
           onOpenChange={setShowViewTypeDialog}
           category={currentViewCategory}
           onSubmit={handleViewTypeSelect}
+        />
+      )}
+
+      {currentViewCategory && (
+        <RegistryDetailsDialog
+          open={showRegistryDetailsDialog}
+          onOpenChange={setShowRegistryDetailsDialog}
+          category={currentViewCategory.toLowerCase()}
+          selectedType={selectedRegistryType}
         />
       )}
     </div>
