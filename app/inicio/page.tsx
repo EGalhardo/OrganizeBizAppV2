@@ -11,6 +11,7 @@ import { VideoTutorials } from "@/components/video-tutorials"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { createClient } from "@/lib/supabase"
 
 // Import new dialogs
 import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
@@ -23,6 +24,10 @@ import { FornecedorItemDialog } from "@/components/dialogs/fornecedor-item-dialo
 import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-transaction-dialog"
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
+import { ViewCaixaDialog } from "@/components/dialogs/view-caixa-dialog"
+import { ViewEstoqueDialog } from "@/components/dialogs/view-estoque-dialog"
+import { ViewClientesDialog } from "@/components/dialogs/view-clientes-dialog"
+import { ViewFornecedoresDialog } from "@/components/dialogs/view-fornecedores-dialog"
 
 import type {
   CaixaItem,
@@ -40,19 +45,6 @@ import type {
 export default function HomePage() {
   const { toast } = useToast()
 
-  useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-    const hasVisited = localStorage.getItem("organizebiz-visited")
-    if (!hasVisited) {
-      toast({
-        title: "Bem-vindo ao OrganizeBiz! 🎉",
-        description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
-        variant: "success",
-      })
-      localStorage.setItem("organizebiz-visited", "true")
-    }
-  }, [toast])
-
   // Estados para controlar os dialogs de itens
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
   const [showEstoqueItemDialog, setShowEstoqueItemDialog] = useState(false)
@@ -67,6 +59,12 @@ export default function HomePage() {
   const [showPagamentoTransactionDialog, setShowPagamentoTransactionDialog] = useState(false)
   const [showTransferenciaTransactionDialog, setShowTransferenciaTransactionDialog] = useState(false)
 
+  // Estados para controlar os diálogos de visualização
+  const [showViewCaixaDialog, setShowViewCaixaDialog] = useState(false)
+  const [showViewEstoqueDialog, setShowViewEstoqueDialog] = useState(false)
+  const [showViewClientesDialog, setShowViewClientesDialog] = useState(false)
+  const [showViewFornecedoresDialog, setShowViewFornecedoresDialog] = useState(false)
+
   // Estados para armazenar dados
   const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
   const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
@@ -79,7 +77,52 @@ export default function HomePage() {
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
-  // Mostrar toast de boas-vindas na primeira visita
+  // Contadores dinâmicos baseados no Supabase
+  const [caixaCount, setCaixaCount] = useState(0)
+  const [estoqueCount, setEstoqueCount] = useState(0)
+  const [clientesCount, setClientesCount] = useState(0)
+  const [fornecedoresCount, setFornecedoresCount] = useState(0)
+
+  const fetchCounts = async () => {
+    try {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) return
+
+      // Buscar contadores de cada tabela
+      const [caixaResult, estoqueResult, clientesResult, fornecedoresResult] = await Promise.all([
+        supabase.from("caixa-itens").select("id", { count: "exact" }).eq("user_id", user.id),
+        supabase.from("estoque-itens").select("id", { count: "exact" }).eq("user_id", user.id),
+        supabase.from("cliente").select("id", { count: "exact" }).eq("user_id", user.id),
+        supabase.from("fornecedores").select("id", { count: "exact" }).eq("user_id", user.id),
+      ])
+
+      setCaixaCount(caixaResult.count || 0)
+      setEstoqueCount(estoqueResult.count || 0)
+      setClientesCount(clientesResult.count || 0)
+      setFornecedoresCount(fornecedoresResult.count || 0)
+    } catch (error) {
+      console.error("Erro ao buscar contadores:", error)
+    }
+  }
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+    const hasVisited = localStorage.getItem("organizebiz-visited")
+    if (!hasVisited) {
+      toast({
+        title: "Bem-vindo ao OrganizeBiz! 🎉",
+        description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
+        variant: "success",
+      })
+      localStorage.setItem("organizebiz-visited", "true")
+    }
+
+    fetchCounts()
+  }, [toast])
 
   // Handlers para submissão dos formulários de itens
   const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
@@ -90,7 +133,7 @@ export default function HomePage() {
     setCaixaItems([...caixaItems, newItem])
     toast({
       title: "Item de caixa adicionado!",
-      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
+      description: `${data.nome} foi adicionado com sucesso.`,
       variant: "success",
     })
   }
@@ -307,7 +350,7 @@ export default function HomePage() {
 
   const dashboardCards = [
     {
-      title: "Caixa",
+      title: `Caixa (${caixaCount} itens)`,
       icon: DollarSign,
       color: "from-emerald-500 to-emerald-600",
       bgColor: "bg-emerald-50",
@@ -331,7 +374,7 @@ export default function HomePage() {
         },
         {
           label: "Saldo Total",
-          value: saldoAtual, // Changed from totalRegistrosCaixa to saldoAtual
+          value: saldoAtual,
           color: "text-gray-600",
           isAnimated: true,
           formatAsUnits: true,
@@ -339,9 +382,10 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowCaixaItemDialog(true),
       onRegisterClick: () => setShowCaixaTransactionDialog(true),
+      onViewClick: () => setShowViewCaixaDialog(true),
     },
     {
-      title: "Estoque",
+      title: `Estoque (${estoqueCount} produtos)`,
       icon: Box,
       color: "from-blue-500 to-blue-600",
       bgColor: "bg-blue-50",
@@ -373,9 +417,10 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowEstoqueItemDialog(true),
       onRegisterClick: () => setShowEstoqueTransactionDialog(true),
+      onViewClick: () => setShowViewEstoqueDialog(true),
     },
     {
-      title: "Clientes",
+      title: `Clientes (${clientesCount})`,
       icon: UserCheck,
       color: "from-purple-500 to-purple-600",
       bgColor: "bg-purple-50",
@@ -407,9 +452,10 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowClienteItemDialog(true),
       onRegisterClick: () => setShowClienteTransactionDialog(true),
+      onViewClick: () => setShowViewClientesDialog(true),
     },
     {
-      title: "Fornecedores",
+      title: `Fornecedores (${fornecedoresCount})`,
       icon: Truck,
       color: "from-orange-500 to-orange-600",
       bgColor: "bg-orange-50",
@@ -441,6 +487,7 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowFornecedorItemDialog(true),
       onRegisterClick: () => setShowFornecedorTransactionDialog(true),
+      onViewClick: () => setShowViewFornecedoresDialog(true),
     },
     {
       title: "Transferências",
@@ -473,8 +520,9 @@ export default function HomePage() {
           isAnimated: true,
         },
       ],
-      onPlusClick: null, // Sem ação no ícone +
+      onPlusClick: null,
       onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
+      onViewClick: null,
     },
     {
       title: "Pagamentos",
@@ -507,8 +555,9 @@ export default function HomePage() {
           isAnimated: true,
         },
       ],
-      onPlusClick: null, // Sem ação no ícone +
+      onPlusClick: null,
       onRegisterClick: () => setShowPagamentoTransactionDialog(true),
+      onViewClick: null,
     },
   ]
 
@@ -668,8 +717,7 @@ export default function HomePage() {
                                     className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      // TODO: Implementar funcionalidade de visualizar
-                                      console.log(`Visualizar ${card.title}`)
+                                      card.onViewClick?.()
                                     }}
                                   >
                                     Visualizar
@@ -768,6 +816,12 @@ export default function HomePage() {
         onOpenChange={setShowTransferenciaTransactionDialog}
         onSubmit={handleTransferenciaTransactionSubmit}
       />
+
+      {/* View Dialogs */}
+      <ViewCaixaDialog open={showViewCaixaDialog} onOpenChange={setShowViewCaixaDialog} />
+      <ViewEstoqueDialog open={showViewEstoqueDialog} onOpenChange={setShowViewEstoqueDialog} />
+      <ViewClientesDialog open={showViewClientesDialog} onOpenChange={setShowViewClientesDialog} />
+      <ViewFornecedoresDialog open={showViewFornecedoresDialog} onOpenChange={setShowViewFornecedoresDialog} />
     </div>
   )
 }
