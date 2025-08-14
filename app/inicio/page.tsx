@@ -689,6 +689,7 @@ export default function HomePage() {
                                       card.onRegisterClick()
                                     }}
                                   >
+                                    {Icon && <Icon className="w-4 h-4 mr-2" />}
                                     Registrar
                                   </Button>
                                 </TooltipTrigger>
