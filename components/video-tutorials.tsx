@@ -2,9 +2,8 @@
 
 import { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Play, Clock, User, ChevronLeft, ChevronRight } from "lucide-react"
+import { Play, Clock, User } from "lucide-react"
 
 interface Tutorial {
   id: number
@@ -87,22 +86,7 @@ const levelColors = {
 }
 
 export function VideoTutorials() {
-  const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(null)
-
-  const itemsPerPage = 3
-  const totalPages = Math.ceil(tutorials.length / itemsPerPage)
-  const currentTutorials = tutorials.slice(currentIndex, currentIndex + itemsPerPage)
-
-  const nextSlide = () => {
-    setCurrentIndex((prev) => (prev + itemsPerPage >= tutorials.length ? 0 : prev + itemsPerPage))
-  }
-
-  const prevSlide = () => {
-    setCurrentIndex((prev) =>
-      prev - itemsPerPage < 0 ? Math.max(0, tutorials.length - itemsPerPage) : prev - itemsPerPage,
-    )
-  }
 
   const handlePlayTutorial = (tutorial: Tutorial) => {
     setSelectedTutorial(tutorial)
@@ -112,42 +96,20 @@ export function VideoTutorials() {
 
   return (
     <div className="space-y-4">
-      {/* Navigation Controls */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-8 h-8 bg-red-600 rounded-lg shadow-md">
-            <svg viewBox="0 0 24 24" className="w-5 h-5 text-white fill-current" xmlns="http://www.w3.org/2000/svg">
-              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-            </svg>
-          </div>
-          <span className="text-sm font-medium text-gray-700">Tutoriais em Vídeo</span>
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-4">
+        <div className="flex items-center justify-center w-8 h-8 bg-red-600 rounded-lg shadow-md">
+          <svg viewBox="0 0 24 24" className="w-5 h-5 text-white fill-current" xmlns="http://www.w3.org/2000/svg">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+          </svg>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={prevSlide}
-            disabled={currentIndex === 0}
-            className="hover:bg-blue-50 bg-transparent border-gray-200"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={nextSlide}
-            disabled={currentIndex + itemsPerPage >= tutorials.length}
-            className="hover:bg-blue-50 border-gray-200"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
+        <span className="text-sm font-medium text-gray-700">Tutoriais em Vídeo</span>
       </div>
 
       {/* Horizontally Scrollable Tutorials Grid */}
-      <div className="overflow-x-auto pb-4">
-        <div className="flex gap-4 min-w-max">
-          {currentTutorials.map((tutorial) => (
+      <div className="overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <div className="flex gap-4 w-max">
+          {tutorials.map((tutorial) => (
             <Card
               key={tutorial.id}
               className="cursor-pointer border hover:shadow-lg hover:scale-105 transition-all duration-300 flex-shrink-0 w-80"
@@ -158,7 +120,7 @@ export function VideoTutorials() {
                 {/* Thumbnail */}
                 <div className="relative">
                   <img
-                    src={"/images/youtube-background-logo otimizado.jpg"}
+                    src={"/images/youtube-logo.jpg"}
                     alt={tutorial.title}
                     className="w-full h-40 object-cover rounded-t-lg"
                   />
@@ -199,19 +161,6 @@ export function VideoTutorials() {
             </Card>
           ))}
         </div>
-      </div>
-
-      {/* Progress Indicators */}
-      <div className="flex justify-center gap-2">
-        {Array.from({ length: totalPages }).map((_, index) => (
-          <button
-            key={index}
-            className={`w-2 h-2 rounded-full transition-colors duration-200 ${
-              Math.floor(currentIndex / itemsPerPage) === index ? "bg-blue-600" : "bg-gray-300 hover:bg-gray-400"
-            }`}
-            onClick={() => setCurrentIndex(index * itemsPerPage)}
-          />
-        ))}
       </div>
 
       {/* Selected Tutorial Info */}

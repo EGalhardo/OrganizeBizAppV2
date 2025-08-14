@@ -39,7 +39,7 @@ export default function CancelarAssinaturaPage() {
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-white">
-      <TopHeader title="Cancelar Assinatura" />
+      <TopHeader title="Cancelar Assinatura" showBackButton={true} />
       <div className="flex flex-1">
         {!isMobile && <Sidebar />}
         <main className="flex-1 p-4 md:p-6 lg:p-8 flex justify-center items-start">

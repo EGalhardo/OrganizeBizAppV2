@@ -3,7 +3,7 @@
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel, // Importar AlertDialogCancel
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -18,35 +18,74 @@ import type React from "react"
 
 interface LogoutDialogProps {
   children?: React.ReactNode
-  open: boolean
+  open?: boolean
   onOpenChange?: (open: boolean) => void
+  isOpen?: boolean
+  onClose?: () => void
+  onConfirm?: () => void
 }
 
-export function LogoutDialog({ children, open, onOpenChange = () => {} }: LogoutDialogProps) {
+export function LogoutDialog({
+  children,
+  open,
+  onOpenChange = () => {},
+  isOpen,
+  onClose,
+  onConfirm,
+}: LogoutDialogProps) {
   const { toast } = useToast()
   const router = useRouter()
 
+  const isDialogOpen = isOpen !== undefined ? isOpen : open
+  const handleOpenChange = (newOpen: boolean) => {
+    // Permitir fechamento ao clicar fora
+    if (!newOpen) {
+      if (onClose) {
+        onClose()
+      }
+    }
+    onOpenChange(newOpen)
+  }
+
   const handleLogout = async () => {
-    toast({
-      title: "Saindo...",
-      description: "Encerrando sua sessão. Por favor, aguarde.",
-    })
+    try {
+      if (onConfirm) {
+        onConfirm()
+        return
+      }
 
-    // Simulate logout process (e.g., API call, clearing session)
-    await new Promise((resolve) => setTimeout(resolve, 1500)) // Simulate network delay
+      toast({
+        title: "Saindo...",
+        description: "Encerrando sua sessão. Por favor, aguarde.",
+      })
 
-    toast({
-      title: "Sessão Encerrada",
-      description: "Você foi desconectado com sucesso.",
-      variant: "success",
-    })
+      // Simulate logout process (e.g., API call, clearing session)
+      await new Promise((resolve) => setTimeout(resolve, 1500)) // Simulate network delay
 
-    onOpenChange(false) // Close the dialog after logout
-    router.push("/") // Redireciona para a página inicial (/) após o logout
+      toast({
+        title: "Sessão Encerrada",
+        description: "Você foi desconectado com sucesso.",
+        variant: "success",
+      })
+
+      handleOpenChange(false)
+
+      setTimeout(() => {
+        router.push("/")
+      }, 100)
+    } catch (error) {
+      console.error("Erro durante logout:", error)
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro durante o logout. Tente novamente.",
+        variant: "destructive",
+      })
+      handleOpenChange(false)
+    }
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
       {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
       <AlertDialogContent className="sm:max-w-md p-6 rounded-lg shadow-lg">
         <AlertDialogHeader className="text-center space-y-4">
@@ -58,13 +97,13 @@ export function LogoutDialog({ children, open, onOpenChange = () => {} }: Logout
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="flex flex-col sm:flex-row justify-center gap-3 mt-6">
-          {/* Usar AlertDialogCancel para fechar o diálogo automaticamente */}
           <AlertDialogCancel asChild>
             <Button
+              type="button"
               variant="outline"
               className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
             >
-              Cancelar
+              Sair
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>

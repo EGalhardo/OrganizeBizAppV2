@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, Copy, Eye, EyeOff } from 'lucide-react'
+import { Upload, Copy, Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
@@ -82,11 +82,7 @@ export default function InformacoesPessoaisPage() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <img
-                          src="/placeholder.svg?height=128&width=128"
-                          alt="Profile placeholder"
-                          className="w-full h-full object-cover"
-                        />
+                        <span className="text-2xl sm:text-3xl">👤</span>
                       )}
                     </div>
                     <label className="absolute bottom-0 right-0 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700 transition-colors">
@@ -138,11 +134,7 @@ export default function InformacoesPessoaisPage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <img
-                            src="/placeholder.svg?height=48&width=48"
-                            alt="Company logo placeholder"
-                            className="w-full h-full object-cover"
-                          />
+                          <span className="text-xs text-gray-400">Logo</span>
                         )}
                       </div>
                       <div className="flex-1">
@@ -215,7 +207,6 @@ export default function InformacoesPessoaisPage() {
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                      aria-label={showCurrentPassword ? "Ocultar senha atual" : "Mostrar senha atual"}
                     >
                       {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -234,7 +225,6 @@ export default function InformacoesPessoaisPage() {
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                      aria-label={showNewPassword ? "Ocultar nova senha" : "Mostrar nova senha"}
                     >
                       {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -253,7 +243,6 @@ export default function InformacoesPessoaisPage() {
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                      aria-label={showConfirmPassword ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"}
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
