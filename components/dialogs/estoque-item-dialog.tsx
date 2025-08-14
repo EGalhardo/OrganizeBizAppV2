@@ -10,7 +10,7 @@ import { Package, Sparkles, Hash } from "lucide-react"
 import type { EstoqueItem } from "@/lib/types"
 import { EstoqueItemUploader } from "@/components/estoque-item-uploader"
 import { useToast } from "@/hooks/use-toast"
-import { supabase } from "@/lib/supabase"
+import { createClient } from "@/lib/supabase"
 
 interface EstoqueItemDialogProps {
   open: boolean
@@ -51,6 +51,8 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
         })
         return
       }
+
+      const supabase = createClient()
 
       // Obter usuário atual
       const {
@@ -106,9 +108,9 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
         fotoUrl = publicUrl
       }
 
-      // Registrar na tabela estoque-itens
-      const { error: insertError } = await supabase.from("estoque-itens").insert({
-        user_id: user.id,
+      // Registrar na tabela estoque_items
+      const { error: insertError } = await supabase.from("estoque_items").insert({
+        usuario_id: user.id,
         nome: formData.nome,
         preco_unitario: Number.parseFloat(formData.precoUnitario),
         quantidade: Number.parseInt(formData.quantidade),

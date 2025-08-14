@@ -10,7 +10,7 @@ import type { CaixaItem } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 import { TrendingUp, Package, Sparkles, Hash } from "lucide-react"
 import { CaixaItemUploader } from "@/components/caixa-item-uploader"
-import { supabase } from "@/lib/supabase"
+import { createClient } from "@/lib/supabase"
 
 interface CaixaItemDialogProps {
   open: boolean
@@ -75,6 +75,8 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     }
 
     try {
+      const supabase = createClient()
+
       // Obter usuário atual
       const {
         data: { user },
@@ -120,12 +122,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         fotoUrl = publicUrlData.publicUrl
       }
 
-      // Registrar na tabela caixa-itens
+      // Registrar na tabela caixa_items
       const { data, error } = await supabase
-        .from("caixa-itens")
+        .from("caixa_items")
         .insert([
           {
-            user_id: user.id,
+            usuario_id: user.id,
             nome: formData.nome,
             preco_unitario: Number.parseFloat(formData.precoUnitario),
             quantidade: Number.parseInt(formData.quantidade),

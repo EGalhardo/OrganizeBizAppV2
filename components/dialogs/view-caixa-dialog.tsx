@@ -29,7 +29,7 @@ interface CaixaItem {
   quantidade: number
   foto_url?: string
   created_at: string
-  user_id: string
+  usuario_id: string
 }
 
 interface ViewCaixaDialogProps {
@@ -65,9 +65,9 @@ export function ViewCaixaDialog({ open, onOpenChange }: ViewCaixaDialogProps) {
       }
 
       const { data, error } = await supabase
-        .from("caixa-itens")
+        .from("caixa_items")
         .select("*")
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .order("created_at", { ascending: false })
 
       if (error) throw error
@@ -87,7 +87,7 @@ export function ViewCaixaDialog({ open, onOpenChange }: ViewCaixaDialogProps) {
   const handleDelete = async (id: string) => {
     try {
       const supabase = createClient()
-      const { error } = await supabase.from("caixa-itens").delete().eq("id", id)
+      const { error } = await supabase.from("caixa_items").delete().eq("id", id)
 
       if (error) throw error
 
@@ -277,10 +277,10 @@ export function ViewCaixaDialog({ open, onOpenChange }: ViewCaixaDialogProps) {
                             <AlertDialogContent>
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja excluir "{item.nome}"? Esta ação não pode ser desfeita.
-                                </AlertDialogDescription>
                               </AlertDialogHeader>
+                              <AlertDialogDescription>
+                                Tem certeza que deseja excluir "{item.nome}"? Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                 <AlertDialogAction
