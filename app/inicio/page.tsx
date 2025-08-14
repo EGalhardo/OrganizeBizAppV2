@@ -659,22 +659,44 @@ export default function HomePage() {
                               ))}
                             </div>
 
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  className={`w-full bg-gradient-to-r ${card.color} hover:shadow-xl transition-all duration-500 text-white border-0 group-hover:scale-105 py-3 font-bold text-sm rounded-xl hover:rounded-2xl`}
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    card.onRegisterClick()
-                                  }}
-                                >
-                                  Registrar
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>Registrar nova transação</p>
-                              </TooltipContent>
-                            </Tooltip>
+                            <div className="flex gap-3">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      // TODO: Implementar funcionalidade de visualizar
+                                      console.log(`Visualizar ${card.title}`)
+                                    }}
+                                  >
+                                    Visualizar
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Visualizar registros</p>
+                                </TooltipContent>
+                              </Tooltip>
+
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    className={`flex-1 h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      card.onRegisterClick()
+                                    }}
+                                  >
+                                    Registrar
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Registrar nova transação</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
                           </CardContent>
                         </Card>
                       )
