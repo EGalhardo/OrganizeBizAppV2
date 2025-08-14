@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
+import { Plus, TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -308,7 +308,7 @@ export default function HomePage() {
   const dashboardCards = [
     {
       title: "Caixa",
-      icon: TrendingUp,
+      icon: DollarSign,
       color: "from-emerald-500 to-emerald-600",
       bgColor: "bg-emerald-50",
       textColor: "text-emerald-600",
@@ -342,7 +342,7 @@ export default function HomePage() {
     },
     {
       title: "Estoque",
-      icon: Package,
+      icon: Box,
       color: "from-blue-500 to-blue-600",
       bgColor: "bg-blue-50",
       textColor: "text-blue-600",
@@ -376,7 +376,7 @@ export default function HomePage() {
     },
     {
       title: "Clientes",
-      icon: Users,
+      icon: UserCheck,
       color: "from-purple-500 to-purple-600",
       bgColor: "bg-purple-50",
       textColor: "text-purple-600",
@@ -410,7 +410,7 @@ export default function HomePage() {
     },
     {
       title: "Fornecedores",
-      icon: TrendingDown,
+      icon: Truck,
       color: "from-orange-500 to-orange-600",
       bgColor: "bg-orange-50",
       textColor: "text-orange-600",
