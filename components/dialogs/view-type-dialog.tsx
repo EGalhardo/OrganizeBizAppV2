@@ -4,7 +4,29 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Eye, DollarSign, Box, UserCheck, Truck, ArrowUpDown, CreditCard } from "lucide-react"
+import {
+  Eye,
+  DollarSign,
+  Box,
+  UserCheck,
+  Truck,
+  ArrowUpDown,
+  CreditCard,
+  TrendingUp,
+  TrendingDown,
+  Package,
+  PackageOpen,
+  PackagePlus,
+  ShoppingCart,
+  Users,
+  UserX,
+  CheckCircle,
+  XCircle,
+  Send,
+  Download,
+  Banknote,
+  Smartphone,
+} from "lucide-react"
 
 interface ViewTypeDialogProps {
   open: boolean
@@ -18,54 +40,54 @@ const categoryConfig = {
     icon: DollarSign,
     color: "from-emerald-500 to-emerald-600",
     options: [
-      { value: "Receita", label: "Receita", color: "text-emerald-600" },
-      { value: "Despesa", label: "Despesa", color: "text-red-500" },
-      { value: "Item", label: "Item", color: "text-blue-600" },
+      { value: "Receita", label: "Receita", color: "text-emerald-600", icon: TrendingUp },
+      { value: "Despesa", label: "Despesa", color: "text-red-500", icon: TrendingDown },
+      { value: "Item", label: "Item", color: "text-blue-600", icon: Package },
     ],
   },
   Estoque: {
     icon: Box,
     color: "from-blue-500 to-blue-600",
     options: [
-      { value: "EntradaStock", label: "EntradaStock", color: "text-emerald-600" },
-      { value: "SaidaStock", label: "SaidaStock", color: "text-red-500" },
-      { value: "Produtos", label: "Produtos", color: "text-blue-600" },
+      { value: "EntradaStock", label: "EntradaStock", color: "text-emerald-600", icon: PackagePlus },
+      { value: "SaidaStock", label: "SaidaStock", color: "text-red-500", icon: PackageOpen },
+      { value: "Produtos", label: "Produtos", color: "text-blue-600", icon: ShoppingCart },
     ],
   },
   Clientes: {
     icon: UserCheck,
     color: "from-purple-500 to-purple-600",
     options: [
-      { value: "Pagos", label: "Pagos", color: "text-emerald-600" },
-      { value: "Devedores", label: "Devedores", color: "text-red-500" },
-      { value: "Clientes", label: "Clientes", color: "text-purple-600" },
+      { value: "Pagos", label: "Pagos", color: "text-emerald-600", icon: CheckCircle },
+      { value: "Devedores", label: "Devedores", color: "text-red-500", icon: UserX },
+      { value: "Clientes", label: "Clientes", color: "text-purple-600", icon: Users },
     ],
   },
   Fornecedores: {
     icon: Truck,
     color: "from-orange-500 to-orange-600",
     options: [
-      { value: "Pagos", label: "Pagos", color: "text-emerald-600" },
-      { value: "Não Pagos", label: "Não Pagos", color: "text-red-500" },
-      { value: "Fornecedores", label: "Fornecedores", color: "text-orange-600" },
+      { value: "Pagos", label: "Pagos", color: "text-emerald-600", icon: CheckCircle },
+      { value: "Não Pagos", label: "Não Pagos", color: "text-red-500", icon: XCircle },
+      { value: "Fornecedores", label: "Fornecedores", color: "text-orange-600", icon: Truck },
     ],
   },
   Transferências: {
     icon: ArrowUpDown,
     color: "from-indigo-500 to-indigo-600",
     options: [
-      { value: "Enviadas", label: "Enviadas", color: "text-red-500" },
-      { value: "Recebidas", label: "Recebidas", color: "text-emerald-600" },
-      { value: "Transferências", label: "Transferências", color: "text-indigo-600" },
+      { value: "Enviadas", label: "Enviadas", color: "text-red-500", icon: Send },
+      { value: "Recebidas", label: "Recebidas", color: "text-emerald-600", icon: Download },
+      { value: "Transferências", label: "Transferências", color: "text-indigo-600", icon: ArrowUpDown },
     ],
   },
   Pagamentos: {
     icon: CreditCard,
     color: "from-teal-500 to-teal-600",
     options: [
-      { value: "Dinheiro", label: "Dinheiro", color: "text-yellow-600" },
-      { value: "Cartão", label: "Cartão", color: "text-blue-600" },
-      { value: "Digitais", label: "Digitais", color: "text-emerald-600" },
+      { value: "Dinheiro", label: "Dinheiro", color: "text-yellow-600", icon: Banknote },
+      { value: "Cartão", label: "Cartão", color: "text-blue-600", icon: CreditCard },
+      { value: "Digitais", label: "Digitais", color: "text-emerald-600", icon: Smartphone },
     ],
   },
 }
@@ -104,7 +126,7 @@ export function ViewTypeDialog({ open, onOpenChange, category, onSubmit }: ViewT
                   <Eye className="w-7 h-7 text-white" />
                 </div>
                 <div className="flex-1">
-                  <h2 className="text-xl font-bold mb-1">Escolher o Tipo de Visualização</h2>
+                  <h2 className="text-xl font-bold mb-1">Escolha o Tipo de Registro</h2>
                   <p className="text-white/90 text-sm">Selecione o tipo de dados para visualizar</p>
                 </div>
               </div>
@@ -126,24 +148,30 @@ export function ViewTypeDialog({ open, onOpenChange, category, onSubmit }: ViewT
 
               {/* Radio Group Options */}
               <RadioGroup value={selectedType} onValueChange={setSelectedType} className="space-y-4">
-                {config.options.map((option) => (
-                  <div
-                    key={option.value}
-                    className="flex items-center space-x-3 p-4 rounded-xl border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all duration-200 cursor-pointer"
-                  >
-                    <RadioGroupItem
-                      value={option.value}
-                      id={option.value}
-                      className="border-2 border-gray-300 text-primary"
-                    />
-                    <Label
-                      htmlFor={option.value}
-                      className={`flex-1 text-base font-semibold cursor-pointer ${option.color}`}
+                {config.options.map((option) => {
+                  const OptionIcon = option.icon
+                  return (
+                    <div
+                      key={option.value}
+                      className="flex items-center space-x-3 p-4 rounded-xl border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all duration-200 cursor-pointer"
                     >
-                      {option.label}
-                    </Label>
-                  </div>
-                ))}
+                      <RadioGroupItem
+                        value={option.value}
+                        id={option.value}
+                        className="border-2 border-gray-300 text-primary"
+                      />
+                      <div className="flex items-center gap-3 flex-1">
+                        <OptionIcon className={`w-5 h-5 ${option.color}`} />
+                        <Label
+                          htmlFor={option.value}
+                          className={`text-base font-semibold cursor-pointer ${option.color}`}
+                        >
+                          {option.label}
+                        </Label>
+                      </div>
+                    </div>
+                  )
+                })}
               </RadioGroup>
             </div>
           </div>
