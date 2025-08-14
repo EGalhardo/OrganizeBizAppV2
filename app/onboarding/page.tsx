@@ -16,7 +16,7 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 1.jpg"
+          src="/images/passo-1.jpg"
           alt="Homem preocupado com papéis espalhados"
           width={400}
           height={225}
@@ -38,7 +38,7 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 2.jpg"
+          src="/images/passo-2.jpg"
           alt="Mulher frustrada com gráficos de crescimento"
           width={400}
           height={225}
@@ -60,7 +60,7 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 3.jpg"
+          src="/images/passo-3.jpg"
           alt="Homem sorrindo com aplicativo OrganizeBiz no celular"
           width={400}
           height={225}

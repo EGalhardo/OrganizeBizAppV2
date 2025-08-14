@@ -5,7 +5,6 @@ import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { AppProvider } from "@/lib/contexts/app-context"
 
 export const metadata: Metadata = {
   title: "OrganizeBiz App",
@@ -98,11 +97,9 @@ export default function RootLayout({
         />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <TooltipProvider>
-            <AppProvider>
-              <PageTransitionLoader />
-              {children}
-              <Toaster />
-            </AppProvider>
+            <PageTransitionLoader />
+            {children}
+            <Toaster />
           </TooltipProvider>
         </ThemeProvider>
       </body>

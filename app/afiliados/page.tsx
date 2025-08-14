@@ -8,99 +8,21 @@ import { Copy, DollarSign, Users, Percent, Info, PlayCircle } from "lucide-react
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
-import { useEffect, useState } from "react"
-import { useAuth, useBusiness } from "@/lib/contexts/app-context"
-import { usePageData } from "@/lib/hooks/use-page-data"
-import { toast } from "@/hooks/use-toast"
+import { useEffect } from "react" // Ensure useEffect is imported
 
 export default function AfiliadosPage() {
-  const { user, userProfile } = useAuth()
-  const { businessData, updateBusinessData } = useBusiness()
-
-  const [affiliateStats, setAffiliateStats] = useState({
-    totalReferrals: 0,
-    totalEarnings: 0,
-    monthlyEarnings: 0,
-  })
-
-  const {
-    data: affiliateData,
-    addItem: createAffiliate,
-    updateItem: updateAffiliate,
-  } = usePageData({
-    table: "affiliates",
-    select: "*",
-  })
-
-  const { data: referralData } = usePageData({
-    table: "referrals",
-    select: "*",
-    orderBy: { column: "created_at", ascending: false },
-  })
-
-  const { data: earningsData } = usePageData({
-    table: "affiliate_earnings",
-    select: "*",
-    orderBy: { column: "created_at", ascending: false },
-  })
-
-  const affiliateLink = `https://organizebiz.com/ref/${user?.id || "seucodigo"}`
+  const affiliateLink = "https://seusite.com/afiliado?ref=seucodigo"
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-
-    if (user && !affiliateData?.[0]) {
-      createAffiliate({
-        affiliate_code: user.id,
-        status: "active",
-        commission_rate: 0.1, // 10%
-        total_referrals: 0,
-        total_earnings: 0,
-        monthly_earnings: 0,
-      })
-    }
-  }, [user, affiliateData])
-
-  useEffect(() => {
-    if (referralData && earningsData) {
-      const totalReferrals = referralData.length
-      const totalEarnings = earningsData.reduce((sum, earning) => sum + (earning.amount || 0), 0)
-
-      // Calcular ganhos do mês atual
-      const currentMonth = new Date().getMonth()
-      const currentYear = new Date().getFullYear()
-      const monthlyEarnings = earningsData
-        .filter((earning) => {
-          const earningDate = new Date(earning.created_at)
-          return earningDate.getMonth() === currentMonth && earningDate.getFullYear() === currentYear
-        })
-        .reduce((sum, earning) => sum + (earning.amount || 0), 0)
-
-      setAffiliateStats({
-        totalReferrals,
-        totalEarnings,
-        monthlyEarnings,
-      })
-
-      updateBusinessData({
-        affiliateReferrals: totalReferrals,
-        affiliateEarnings: totalEarnings,
-        monthlyAffiliateEarnings: monthlyEarnings,
-      })
-    }
-  }, [referralData, earningsData, updateBusinessData])
-
-  const copyAffiliateLink = () => {
-    navigator.clipboard.writeText(affiliateLink)
-    toast({
-      title: "Link copiado!",
-      description: "Seu link de afiliado foi copiado para a área de transferência.",
-    })
-  }
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
-      <TopHeader title="Programa de Afiliados" />
+      <TopHeader
+        title="Programa de Afiliados"
+        // Removed leftContent and onLeftContentClick props to default to the Menu icon and its dropdown
+      />
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
@@ -114,35 +36,24 @@ export default function AfiliadosPage() {
             <div className="text-center space-y-2">
               <h1 className="text-3xl md:text-4xl font-bold text-gray-900">Programa de Afiliados</h1>
               <p className="text-lg text-gray-600">Ganhe comissões indicando nossos serviços!</p>
-              {userProfile && (
-                <div className="mt-4 p-3 bg-blue-50 rounded-lg inline-block">
-                  <p className="text-sm text-blue-800">
-                    Afiliado: <span className="font-semibold">{userProfile.full_name || user?.email}</span>
-                  </p>
-                  <p className="text-xs text-blue-600">
-                    Código: <span className="font-mono">{user?.id?.slice(0, 8) || "N/A"}</span>
-                  </p>
-                </div>
-              )}
             </div>
 
             {/* Stats Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <Link href="/indicados" className="block">
+                {" "}
+                {/* Added Link wrapper */}
                 <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#2563eb] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">N° Indicados</CardTitle>
                     <Users className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{affiliateStats.totalReferrals}</div>
-                    <p className="text-xs text-blue-100 mt-1">
-                      {affiliateStats.totalReferrals > 0 ? "Usuários ativos" : "Comece a indicar!"}
-                    </p>
+                    <div className="text-2xl font-bold">123</div>
                   </CardContent>
                 </Card>
               </Link>
-
+              {/* Wrap the "Total Ganho" card with a Link */}
               <Link href="/total-ganho" className="block">
                 <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#16a34a] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -150,12 +61,11 @@ export default function AfiliadosPage() {
                     <DollarSign className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">Kz {affiliateStats.totalEarnings.toLocaleString("pt-AO")}</div>
-                    <p className="text-xs text-green-100 mt-1">Comissões acumuladas</p>
+                    <div className="text-2xl font-bold">Kz 1.234,56</div>
                   </CardContent>
                 </Card>
               </Link>
-
+              {/* Link for Rendimento Mensal */}
               <Link href="/rendimento-mensal" className="block">
                 <Card className="border-[#E6E6E6] hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-[#9333ea] text-white">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -163,10 +73,7 @@ export default function AfiliadosPage() {
                     <Percent className="h-4 w-4 text-white" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
-                      Kz {affiliateStats.monthlyEarnings.toLocaleString("pt-AO")}
-                    </div>
-                    <p className="text-xs text-purple-100 mt-1">Este mês</p>
+                    <div className="text-2xl font-bold">Kz 30.000</div>
                   </CardContent>
                 </Card>
               </Link>
@@ -186,13 +93,9 @@ export default function AfiliadosPage() {
               <CardContent>
                 <div className="flex space-x-2">
                   <Input readOnly value={affiliateLink} className="flex-1" />
-                  <Button onClick={copyAffiliateLink} variant="outline" size="icon">
+                  <Button onClick={() => navigator.clipboard.writeText(affiliateLink)} variant="outline" size="icon">
                     <Copy className="h-4 w-4" />
                   </Button>
-                </div>
-                <div className="mt-3 text-xs text-gray-500">
-                  <p>Cliques no link: {affiliateData?.[0]?.link_clicks || 0}</p>
-                  <p>Taxa de conversão: {affiliateData?.[0]?.conversion_rate || 0}%</p>
                 </div>
               </CardContent>
             </Card>
@@ -245,51 +148,6 @@ export default function AfiliadosPage() {
                 </div>
               </CardContent>
             </Card>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="border-[#E6E6E6]">
-                <CardHeader>
-                  <CardTitle className="text-lg">Performance do Mês</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Novos indicados:</span>
-                    <span className="font-semibold">
-                      {referralData?.filter((ref) => {
-                        const refDate = new Date(ref.created_at)
-                        const currentMonth = new Date().getMonth()
-                        return refDate.getMonth() === currentMonth
-                      }).length || 0}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Comissões ganhas:</span>
-                    <span className="font-semibold text-green-600">
-                      Kz {affiliateStats.monthlyEarnings.toLocaleString("pt-AO")}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Próximo pagamento:</span>
-                    <span className="font-semibold text-blue-600">
-                      {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 5).toLocaleDateString("pt-BR")}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-[#E6E6E6]">
-                <CardHeader>
-                  <CardTitle className="text-lg">Dicas para Aumentar Ganhos</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-sm text-gray-600">• Compartilhe em grupos de empreendedores</div>
-                  <div className="text-sm text-gray-600">• Use stories no Instagram e Facebook</div>
-                  <div className="text-sm text-gray-600">• Crie conteúdo sobre gestão empresarial</div>
-                  <div className="text-sm text-gray-600">• Indique para clientes e parceiros</div>
-                  <div className="text-sm text-gray-600">• Participe de eventos de negócios</div>
-                </CardContent>
-              </Card>
-            </div>
           </div>
         </main>
       </div>

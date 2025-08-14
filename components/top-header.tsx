@@ -94,7 +94,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   return (
     <TooltipProvider>
       <>
-        <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
+        <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md relative">
           {/* Left side */}
           <div className="flex items-center">
             {showBackButton ? ( // Se showBackButton for true, renderiza APENAS o botão de voltar
@@ -865,6 +865,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               </div>
             </Link>
           </div>
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-[#D1D5DB]" />
         </header>
         {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
         <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />

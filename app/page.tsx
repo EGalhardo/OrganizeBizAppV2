@@ -36,7 +36,7 @@ export default function SplashScreenPage() {
       <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-4 z-50">
         <div className="flex flex-col items-center space-y-4 w-full max-w-sm sm:max-w-md md:max-w-lg px-4 sm:px-6 lg:px-8">
           <Image
-            src="/images/OrganizeBiz Logomarca.jpg"
+            src="/images/logomarca.jpg"
             alt="OrganizeBiz Logo"
             width={300}
             height={300}

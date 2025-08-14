@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,9 +14,6 @@ import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { TopHeader } from "@/components/top-header"
-import { useAuth, useBusiness } from "@/lib/contexts/app-context"
-import { usePageData } from "@/lib/hooks/use-page-data"
-import { toast } from "@/hooks/use-toast"
 
 export default function InformacoesPessoaisPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -24,59 +22,9 @@ export default function InformacoesPessoaisPage() {
   const [profileImage, setProfileImage] = useState<string | null>(null)
   const [companyLogo, setCompanyLogo] = useState<string | null>(null)
 
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    whatsapp: "",
-    nif: "",
-    company: "",
-    dateOfBirth: "",
-    address: "",
-    signature: "",
-    status: "ativo",
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  })
-
-  const { user, userProfile, refreshUserData } = useAuth()
-  const { businessData, updateBusinessData } = useBusiness()
-
-  const {
-    data: profileData,
-    updateItem: updateProfile,
-    loading,
-  } = usePageData({
-    table: "profiles",
-    select: "*",
-  })
-
   useEffect(() => {
-    window.scrollTo(0, 0)
-
-    if (userProfile) {
-      setFormData({
-        firstName: userProfile.full_name?.split(" ")[0] || "",
-        lastName: userProfile.full_name?.split(" ").slice(1).join(" ") || "",
-        whatsapp: profileData?.[0]?.whatsapp || "",
-        nif: profileData?.[0]?.nif || "",
-        company: profileData?.[0]?.company || "",
-        dateOfBirth: profileData?.[0]?.date_of_birth || "",
-        address: profileData?.[0]?.address || "",
-        signature: profileData?.[0]?.signature || "",
-        status: profileData?.[0]?.status || "ativo",
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      })
-      setProfileImage(userProfile.avatar_url || null)
-      setCompanyLogo(profileData?.[0]?.company_logo || null)
-    }
-  }, [userProfile, profileData])
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+    window.scrollTo(0, 0) // Scroll to top on page load
+  }, [])
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -101,67 +49,7 @@ export default function InformacoesPessoaisPage() {
   }
 
   const copyAffiliateLink = () => {
-    const affiliateLink = `https://organizebiz.com/ref/${user?.id || "user123"}`
-    navigator.clipboard.writeText(affiliateLink)
-    toast({
-      title: "Link copiado!",
-      description: "Link de afiliado copiado para a área de transferência.",
-    })
-  }
-
-  const handleSave = async () => {
-    if (!user) return
-
-    try {
-      // Validação de senhas
-      if (formData.newPassword && formData.newPassword !== formData.confirmPassword) {
-        toast({
-          title: "Erro",
-          description: "As senhas não coincidem.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      // Atualizar perfil no Supabase
-      const profileUpdate = {
-        full_name: `${formData.firstName} ${formData.lastName}`.trim(),
-        whatsapp: formData.whatsapp,
-        nif: formData.nif,
-        company: formData.company,
-        date_of_birth: formData.dateOfBirth,
-        address: formData.address,
-        signature: formData.signature,
-        status: formData.status,
-        avatar_url: profileImage,
-        company_logo: companyLogo,
-        updated_at: new Date().toISOString(),
-      }
-
-      await updateProfile(user.id, profileUpdate)
-
-      // Atualizar dados de negócio se empresa mudou
-      if (formData.company !== profileData?.[0]?.company) {
-        updateBusinessData({
-          companyName: formData.company,
-        })
-      }
-
-      // Refresh dos dados do usuário
-      await refreshUserData()
-
-      toast({
-        title: "Sucesso!",
-        description: "Informações pessoais atualizadas com sucesso.",
-      })
-    } catch (error) {
-      console.error("Erro ao salvar:", error)
-      toast({
-        title: "Erro",
-        description: "Erro ao salvar as informações. Tente novamente.",
-        variant: "destructive",
-      })
-    }
+    navigator.clipboard.writeText("https://organizebiz.com/ref/user123")
   }
 
   return (
@@ -209,21 +97,11 @@ export default function InformacoesPessoaisPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">Primeiro Nome</Label>
-                    <Input
-                      id="firstName"
-                      placeholder="Digite seu primeiro nome"
-                      value={formData.firstName}
-                      onChange={(e) => handleInputChange("firstName", e.target.value)}
-                    />
+                    <Input id="firstName" placeholder="Digite seu primeiro nome" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="lastName">Último Nome</Label>
-                    <Input
-                      id="lastName"
-                      placeholder="Digite seu último nome"
-                      value={formData.lastName}
-                      onChange={(e) => handleInputChange("lastName", e.target.value)}
-                    />
+                    <Input id="lastName" placeholder="Digite seu último nome" />
                   </div>
                 </div>
 
@@ -231,21 +109,11 @@ export default function InformacoesPessoaisPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="whatsapp">Contacto WhatsApp</Label>
-                    <Input
-                      id="whatsapp"
-                      placeholder="+244 900 000 000"
-                      value={formData.whatsapp}
-                      onChange={(e) => handleInputChange("whatsapp", e.target.value)}
-                    />
+                    <Input id="whatsapp" placeholder="+244 900 000 000" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="nif">NIF (Opcional)</Label>
-                    <Input
-                      id="nif"
-                      placeholder="Digite seu NIF"
-                      value={formData.nif}
-                      onChange={(e) => handleInputChange("nif", e.target.value)}
-                    />
+                    <Input id="nif" placeholder="Digite seu NIF" />
                   </div>
                 </div>
 
@@ -253,12 +121,7 @@ export default function InformacoesPessoaisPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="company">Empresa</Label>
-                    <Input
-                      id="company"
-                      placeholder="Nome da empresa"
-                      value={formData.company}
-                      onChange={(e) => handleInputChange("company", e.target.value)}
-                    />
+                    <Input id="company" placeholder="Nome da empresa" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="companyLogo">Logotipo Empresa</Label>
@@ -293,41 +156,25 @@ export default function InformacoesPessoaisPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="dateOfBirth">Data de Nascimento</Label>
-                    <Input
-                      id="dateOfBirth"
-                      type="date"
-                      value={formData.dateOfBirth}
-                      onChange={(e) => handleInputChange("dateOfBirth", e.target.value)}
-                    />
+                    <Input id="dateOfBirth" type="date" />
                   </div>
                 </div>
 
                 {/* Address */}
                 <div className="space-y-2">
                   <Label htmlFor="address">Endereço (Opcional)</Label>
-                  <Textarea
-                    id="address"
-                    placeholder="Digite seu endereço completo"
-                    rows={3}
-                    value={formData.address}
-                    onChange={(e) => handleInputChange("address", e.target.value)}
-                  />
+                  <Textarea id="address" placeholder="Digite seu endereço completo" rows={3} />
                 </div>
 
                 {/* Signature and Status */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signature">Assinatura</Label>
-                    <Input
-                      id="signature"
-                      placeholder="Sua assinatura digital"
-                      value={formData.signature}
-                      onChange={(e) => handleInputChange("signature", e.target.value)}
-                    />
+                    <Input id="signature" placeholder="Sua assinatura digital" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="status">Status</Label>
-                    <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
+                    <Select>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione o status" />
                       </SelectTrigger>
@@ -355,8 +202,6 @@ export default function InformacoesPessoaisPage() {
                       id="currentPassword"
                       type={showCurrentPassword ? "text" : "password"}
                       placeholder="Digite sua senha atual"
-                      value={formData.currentPassword}
-                      onChange={(e) => handleInputChange("currentPassword", e.target.value)}
                     />
                     <button
                       type="button"
@@ -375,8 +220,6 @@ export default function InformacoesPessoaisPage() {
                       id="newPassword"
                       type={showNewPassword ? "text" : "password"}
                       placeholder="Digite sua nova senha"
-                      value={formData.newPassword}
-                      onChange={(e) => handleInputChange("newPassword", e.target.value)}
                     />
                     <button
                       type="button"
@@ -395,8 +238,6 @@ export default function InformacoesPessoaisPage() {
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       placeholder="Confirme sua nova senha"
-                      value={formData.confirmPassword}
-                      onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
                     />
                     <button
                       type="button"
@@ -419,12 +260,7 @@ export default function InformacoesPessoaisPage() {
                 <div className="space-y-2">
                   <Label htmlFor="affiliateLink">Link de Afiliado</Label>
                   <div className="flex gap-2">
-                    <Input
-                      id="affiliateLink"
-                      value={`https://organizebiz.com/ref/${user?.id || "user123"}`}
-                      readOnly
-                      className="flex-1"
-                    />
+                    <Input id="affiliateLink" value="https://organizebiz.com/ref/user123" readOnly className="flex-1" />
                     <Button
                       type="button"
                       variant="outline"
@@ -447,12 +283,8 @@ export default function InformacoesPessoaisPage() {
               <Button className="flex-1 sm:flex-none sm:w-32 h-11 bg-blue-600 hover:bg-blue-700" asChild>
                 <Link href="/">Cancelar</Link>
               </Button>
-              <Button
-                onClick={handleSave}
-                disabled={loading}
-                className="flex-1 sm:flex-none sm:w-32 h-11 bg-white border border-[#2563eb] text-[#2563eb] hover:bg-gray-50"
-              >
-                {loading ? "Salvando..." : "Salvar"}
+              <Button className="flex-1 sm:flex-none sm:w-32 h-11 bg-white border border-[#2563eb] text-[#2563eb] hover:bg-gray-50">
+                Salvar
               </Button>
             </div>
           </div>
