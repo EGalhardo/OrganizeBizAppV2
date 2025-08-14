@@ -6,9 +6,11 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Building2, User, Phone, FileText } from "lucide-react"
+import { Building2, User, Phone, FileText, Mail } from "lucide-react"
 import type { FornecedorItem } from "@/lib/types"
 import { FornecedorUploader } from "@/components/fornecedor-uploader"
+import { createClient } from "@/lib/supabase"
+import { toast } from "sonner"
 
 interface FornecedorItemDialogProps {
   open: boolean
@@ -20,39 +22,103 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
   const [formData, setFormData] = useState({
     nome: "",
     contacto: "",
+    email: "",
     nif: "",
     foto: "",
   })
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!formData.nome || !formData.contacto || !formData.nif) {
+    if (!formData.nome || !formData.contacto || !formData.email) {
+      toast.error("Por favor, preencha todos os campos obrigatórios")
       return
     }
 
-    onSubmit({
-      nome: formData.nome,
-      contacto: formData.contacto,
-      nif: formData.nif,
-      foto: formData.foto || undefined,
-    })
+    setIsLoading(true)
 
-    // Reset form
-    setFormData({
-      nome: "",
-      contacto: "",
-      nif: "",
-      foto: "",
-    })
+    try {
+      const supabase = createClient()
 
-    onOpenChange(false)
+      // Obter usuário atual
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast.error("Erro ao obter usuário atual")
+        return
+      }
+
+      let foto_url = ""
+
+      // Upload da imagem se fornecida
+      if (formData.foto) {
+        const file = formData.foto as unknown as File
+        const fileExt = file.name.split(".").pop()
+        const fileName = `${Date.now()}.${fileExt}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("profile-image-url")
+          .upload(fileName, file)
+
+        if (uploadError) {
+          toast.error("Erro ao fazer upload da imagem")
+          return
+        }
+
+        // Gerar URL pública
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("profile-image-url").getPublicUrl(uploadData.path)
+
+        foto_url = publicUrl
+      }
+
+      // Registrar na tabela fornecedores
+      const { error: insertError } = await supabase.from("fornecedores").insert({
+        user_id: user.id,
+        nome: formData.nome,
+        contacto: formData.contacto,
+        email: formData.email,
+        nif: formData.nif || null,
+        foto_url: foto_url || null,
+        created_at: new Date().toISOString(),
+      })
+
+      if (insertError) {
+        toast.error("Erro ao adicionar fornecedor")
+        console.error("Erro ao inserir fornecedor:", insertError)
+        return
+      }
+
+      toast.success("Fornecedor adicionado com sucesso!")
+
+      // Reset form
+      setFormData({
+        nome: "",
+        contacto: "",
+        email: "",
+        nif: "",
+        foto: "",
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro inesperado:", error)
+      toast.error("Erro inesperado ao adicionar fornecedor")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCancel = () => {
     setFormData({
       nome: "",
       contacto: "",
+      email: "",
       nif: "",
       foto: "",
     })
@@ -122,18 +188,32 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
                 />
               </div>
 
-              {/* NIF */}
+              <div className="space-y-3">
+                <Label htmlFor="email" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="Digite o email"
+                  required
+                  className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
+                />
+              </div>
+
               <div className="space-y-3">
                 <Label htmlFor="nif" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  NIF
+                  NIF (opcional)
                 </Label>
                 <Input
                   id="nif"
                   value={formData.nif}
                   onChange={(e) => setFormData({ ...formData, nif: e.target.value })}
                   placeholder="Digite o NIF"
-                  required
                   className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
                   maxLength={14}
                   pattern="[0-9]{12}[A-Z]{2}"
@@ -152,6 +232,7 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
+                disabled={isLoading}
                 className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
@@ -159,9 +240,10 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                🏢 Adicionar Fornecedor
+                {isLoading ? "Adicionando..." : "🏢 Adicionar Fornecedor"}
               </Button>
             </div>
           </div>
