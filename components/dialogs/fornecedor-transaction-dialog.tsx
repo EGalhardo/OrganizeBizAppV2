@@ -1,83 +1,186 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, Building2, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
-import type { FornecedorTransaction } from "@/lib/types"
+import { createClient } from "@/lib/supabase"
+import { toast } from "sonner"
 
 interface FornecedorTransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (data: Omit<FornecedorTransaction, "id" | "data">) => void
 }
 
-export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: FornecedorTransactionDialogProps) {
+export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTransactionDialogProps) {
   const [formData, setFormData] = useState({
+    fornecedor_id: "",
     tipo: "",
     nome: "",
-    quantidade: "",
-    valorTotal: "",
-    metodoPagamento: "",
-    statusPagamento: "",
-    entidadeDevedora: "Empresa",
-    anexo: "",
+    descricao: "",
+    quantidade: "1",
+    valor_unitario: "",
+    valor_total: "",
+    metodo_pagamento: "",
+    status_pagamento: "",
+    anexo: null as File | null,
   })
+  const [fornecedores, setFornecedores] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (open) {
+      loadFornecedores()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const quantidade = Number.parseFloat(formData.quantidade) || 0
+    const valorUnitario = Number.parseFloat(formData.valor_unitario) || 0
+    const valorTotal = quantidade * valorUnitario
+    setFormData((prev) => ({ ...prev, valor_total: valorTotal.toFixed(2) }))
+  }, [formData.quantidade, formData.valor_unitario])
+
+  const loadFornecedores = async () => {
+    try {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user) return
+
+      const { data, error } = await supabase
+        .from("fornecedores")
+        .select("id, nome, empresa")
+        .eq("usuario_id", user.id)
+        .eq("ativo", true)
+        .order("nome")
+
+      if (error) {
+        console.error("Erro ao carregar fornecedores:", error)
+        return
+      }
+
+      setFornecedores(data || [])
+    } catch (error) {
+      console.error("Erro ao carregar fornecedores:", error)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (
+      !formData.fornecedor_id ||
       !formData.tipo ||
       !formData.nome ||
       !formData.quantidade ||
-      !formData.valorTotal ||
-      !formData.metodoPagamento ||
-      !formData.statusPagamento
+      !formData.valor_total ||
+      !formData.metodo_pagamento ||
+      !formData.status_pagamento
     ) {
+      toast.error("Por favor, preencha todos os campos obrigatórios")
       return
     }
 
-    onSubmit({
-      tipo: formData.tipo as "Compra" | "Pagamento",
-      nome: formData.nome,
-      quantidade: Number.parseInt(formData.quantidade),
-      valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
-      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
-      entidadeDevedora: formData.entidadeDevedora,
-      anexo: formData.anexo || undefined,
-    })
+    setIsLoading(true)
 
-    // Reset form
-    setFormData({
-      tipo: "",
-      nome: "",
-      quantidade: "",
-      valorTotal: "",
-      metodoPagamento: "",
-      statusPagamento: "",
-      entidadeDevedora: "Empresa",
-      anexo: "",
-    })
+    try {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
 
-    onOpenChange(false)
+      if (!user) {
+        toast.error("Usuário não autenticado")
+        return
+      }
+
+      let anexo_url = ""
+
+      if (formData.anexo) {
+        const fileExt = formData.anexo.name.split(".").pop()
+        const fileName = `fornecedor-${Date.now()}.${fileExt}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produto")
+          .upload(fileName, formData.anexo)
+
+        if (uploadError) {
+          toast.error("Erro ao fazer upload do anexo")
+          return
+        }
+
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("produto").getPublicUrl(uploadData.path)
+
+        anexo_url = publicUrl
+      }
+
+      const { error: insertError } = await supabase.from("fornecedor_transactions").insert({
+        usuario_id: user.id,
+        fornecedor_id: formData.fornecedor_id,
+        data: new Date().toISOString().split("T")[0],
+        tipo: formData.tipo,
+        nome: formData.nome,
+        descricao: formData.descricao || null,
+        quantidade: Number.parseInt(formData.quantidade),
+        valor_unitario: Number.parseFloat(formData.valor_unitario),
+        valor_total: Number.parseFloat(formData.valor_total),
+        metodo_pagamento: formData.metodo_pagamento,
+        status_pagamento: formData.status_pagamento,
+        anexo: anexo_url || null,
+      })
+
+      if (insertError) {
+        toast.error("Erro ao registrar transação")
+        console.error("Erro ao inserir transação:", insertError)
+        return
+      }
+
+      toast.success("Transação registrada com sucesso!")
+
+      // Reset form
+      setFormData({
+        fornecedor_id: "",
+        tipo: "",
+        nome: "",
+        descricao: "",
+        quantidade: "1",
+        valor_unitario: "",
+        valor_total: "",
+        metodo_pagamento: "",
+        status_pagamento: "",
+        anexo: null,
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro inesperado:", error)
+      toast.error("Erro inesperado ao registrar transação")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCancel = () => {
     setFormData({
+      fornecedor_id: "",
       tipo: "",
       nome: "",
-      quantidade: "",
-      valorTotal: "",
-      metodoPagamento: "",
-      statusPagamento: "",
-      entidadeDevedora: "Empresa",
-      anexo: "",
+      descricao: "",
+      quantidade: "1",
+      valor_unitario: "",
+      valor_total: "",
+      metodo_pagamento: "",
+      status_pagamento: "",
+      anexo: null,
     })
     onOpenChange(false)
   }
@@ -108,6 +211,35 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2 space-y-3">
+                  <Label htmlFor="fornecedor" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                    <Building2 className="w-4 h-4" />
+                    Fornecedor
+                  </Label>
+                  <Select
+                    value={formData.fornecedor_id}
+                    onValueChange={(value) => setFormData({ ...formData, fornecedor_id: value })}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione o fornecedor" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {fornecedores.map((fornecedor) => (
+                        <SelectItem
+                          key={fornecedor.id}
+                          value={fornecedor.id}
+                          className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                            {fornecedor.nome} {fornecedor.empresa && `- ${fornecedor.empresa}`}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
@@ -154,6 +286,20 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                   />
                 </div>
 
+                <div className="md:col-span-2 space-y-3">
+                  <Label htmlFor="descricao" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Descrição (opcional)
+                  </Label>
+                  <Input
+                    id="descricao"
+                    value={formData.descricao}
+                    onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
+                    placeholder="Digite uma descrição"
+                    className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
                 {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
@@ -172,6 +318,28 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                   />
                 </div>
 
+                <div className="space-y-3">
+                  <Label htmlFor="valor_unitario" className="text-sm font-semibold text-gray-800">
+                    Valor Unitário
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="valor_unitario"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.valor_unitario}
+                      onChange={(e) => setFormData({ ...formData, valor_unitario: e.target.value })}
+                      placeholder="0.00"
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
+                </div>
+
                 {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
@@ -183,11 +351,9 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                       type="number"
                       step="0.01"
                       min="0"
-                      value={formData.valorTotal}
-                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
-                      placeholder="0.00"
-                      required
-                      className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      value={formData.valor_total}
+                      readOnly
+                      className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 font-semibold text-gray-700"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
@@ -205,8 +371,8 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     Método de Pagamento
                   </Label>
                   <Select
-                    value={formData.metodoPagamento}
-                    onValueChange={(value) => setFormData({ ...formData, metodoPagamento: value })}
+                    value={formData.metodo_pagamento}
+                    onValueChange={(value) => setFormData({ ...formData, metodo_pagamento: value })}
                   >
                     <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
                       <SelectValue placeholder="Selecione o método" />
@@ -244,8 +410,8 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     Status do Pagamento
                   </Label>
                   <Select
-                    value={formData.statusPagamento}
-                    onValueChange={(value) => setFormData({ ...formData, statusPagamento: value })}
+                    value={formData.status_pagamento}
+                    onValueChange={(value) => setFormData({ ...formData, status_pagamento: value })}
                   >
                     <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
                       <SelectValue placeholder="Selecione o status" />
@@ -278,11 +444,9 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                   </Label>
                   <Input
                     id="entidadeDevedora"
-                    value={formData.entidadeDevedora}
-                    onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Empresa"
-                    className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    value="Empresa"
                     readOnly
+                    className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 font-semibold text-gray-700"
                   />
                   <p className="text-xs text-gray-500">Este campo é fixo como "Empresa" para fornecedores</p>
                 </div>
@@ -296,15 +460,10 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     <Input
                       id="anexo"
                       type="file"
+                      accept="image/*,.pdf,.doc,.docx"
                       onChange={(e) => {
                         const file = e.target.files?.[0]
-                        if (file) {
-                          const reader = new FileReader()
-                          reader.onload = (e) => {
-                            setFormData({ ...formData, anexo: e.target?.result as string })
-                          }
-                          reader.readAsDataURL(file)
-                        }
+                        setFormData({ ...formData, anexo: file || null })
                       }}
                       className="hidden"
                     />
@@ -322,7 +481,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setFormData({ ...formData, anexo: "" })}
+                        onClick={() => setFormData({ ...formData, anexo: null })}
                         className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
                       >
                         <X className="w-5 h-5" />
@@ -332,7 +491,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                   {formData.anexo && (
                     <div className="text-sm text-orange-600 font-medium flex items-center gap-2">
                       <CheckCircle className="w-4 h-4" />
-                      Arquivo selecionado
+                      {formData.anexo.name}
                     </div>
                   )}
                 </div>
@@ -347,6 +506,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
+                disabled={isLoading}
                 className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
@@ -354,9 +514,10 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-orange-500 to-red-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50"
               >
-                🏢 Registrar Transação
+                {isLoading ? "Registrando..." : "🏢 Registrar Transação"}
               </Button>
             </div>
           </div>
