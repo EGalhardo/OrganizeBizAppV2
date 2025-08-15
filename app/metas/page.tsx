@@ -40,9 +40,11 @@ import {
   CheckCircle2,
   Clock,
   Trash2,
+  RefreshCw,
 } from "lucide-react"
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { metasService } from "@/lib/metas-service"
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
 
@@ -100,66 +102,10 @@ const formatDate = (date: Date): string => {
   })
 }
 
-// Dados simulados para demonstração
 const mockMetas: Record<Module, Meta[]> = {
-  Caixa: [
-    {
-      id: "1",
-      modulo: "Caixa",
-      tipo: "Receita",
-      periodo: "Mensal",
-      titulo: "Receita Mensal",
-      descricao: "Atingir Kz 50.000 em receitas mensais",
-      valorMeta: 50000,
-      valorAtual: 35000,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-    {
-      id: "2",
-      modulo: "Caixa",
-      tipo: "Despesa",
-      periodo: "Mensal",
-      titulo: "Redução de Despesas",
-      descricao: "Manter despesas abaixo de Kz 15.000",
-      valorMeta: 15000,
-      valorAtual: 12500,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Estoque: [
-    {
-      id: "3",
-      modulo: "Estoque",
-      tipo: "TotalStock",
-      periodo: "Mensal",
-      titulo: "Rotatividade de Estoque",
-      descricao: "Aumentar rotatividade para 85%",
-      valorMeta: 85,
-      valorAtual: 72,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-02-15"),
-      status: "Ativa",
-    },
-  ],
-  Clientes: [
-    {
-      id: "4",
-      modulo: "Clientes",
-      tipo: "Total",
-      periodo: "Mensal",
-      titulo: "Novos Clientes",
-      descricao: "Cadastrar 50 novos clientes",
-      valorMeta: 50,
-      valorAtual: 32,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
+  Caixa: [],
+  Estoque: [],
+  Clientes: [],
   Fornecedores: [],
   Transferencias: [],
   Pagamentos: [],
@@ -173,50 +119,113 @@ export default function MetasPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
   const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
 
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
+    window.scrollTo(0, 0)
+    loadMetas()
   }, [])
+
+  useEffect(() => {
+    loadMetas()
+  }, [selectedModule])
+
+  const loadMetas = async () => {
+    setIsLoading(true)
+    try {
+      const metasData = await metasService.getMetasByModule(selectedModule)
+      setMetas((prev) => ({
+        ...prev,
+        [selectedModule]: metasData,
+      }))
+    } catch (error) {
+      console.error("Erro ao carregar metas:", error)
+      toast({
+        title: "Erro ao carregar metas",
+        description: "Não foi possível carregar as metas. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const refreshProgress = async () => {
+    setIsRefreshing(true)
+    try {
+      await metasService.calculateProgressForModule(selectedModule)
+      await loadMetas() // Reload to get updated values
+      toast({
+        title: "Progresso atualizado! 📊",
+        description: "O progresso de todas as metas foi recalculado com base nos dados atuais.",
+        variant: "success",
+      })
+    } catch (error) {
+      console.error("Erro ao atualizar progresso:", error)
+      toast({
+        title: "Erro ao atualizar progresso",
+        description: "Não foi possível atualizar o progresso. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    const newMeta: Meta = {
-      ...data,
-      id: Date.now().toString(),
-      valorAtual: 0, // Always start at 0 for new metas
-      dataInicio: new Date(), // Set current date as start date
-      status: "Ativa", // Default status for new metas
-      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
-      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
-    }
+  const handleMetaSubmit = async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+    try {
+      const newMeta = await metasService.createMeta(data)
 
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
-
-    toast({
-      title: "Meta criada com sucesso! 🎯",
-      description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-      variant: "success",
-    })
-  }
-
-  const handleDeleteMeta = () => {
-    if (metaToDeleteId) {
       setMetas((prev) => ({
         ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
+        [selectedModule]: [...(prev[selectedModule] || []), newMeta],
       }))
+
       toast({
-        title: "Meta eliminada! ✅",
-        description: "A meta foi removida com sucesso.",
+        title: "Meta criada com sucesso! 🎯",
+        description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
         variant: "success",
       })
-      setMetaToDeleteId(null) // Reset the ID after deletion
+    } catch (error) {
+      console.error("Erro ao criar meta:", error)
+      toast({
+        title: "Erro ao criar meta",
+        description: "Não foi possível criar a meta. Tente novamente.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDeleteMeta = async () => {
+    if (metaToDeleteId) {
+      try {
+        await metasService.deleteMeta(metaToDeleteId)
+
+        setMetas((prev) => ({
+          ...prev,
+          [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
+        }))
+
+        toast({
+          title: "Meta eliminada! ✅",
+          description: "A meta foi removida com sucesso.",
+          variant: "success",
+        })
+      } catch (error) {
+        console.error("Erro ao eliminar meta:", error)
+        toast({
+          title: "Erro ao eliminar meta",
+          description: "Não foi possível eliminar a meta. Tente novamente.",
+          variant: "destructive",
+        })
+      } finally {
+        setMetaToDeleteId(null)
+      }
     }
   }
 
@@ -308,22 +317,42 @@ export default function MetasPage() {
                       </TooltipProvider>
                       <CardTitle className={`text-xl ${config.color}`}>{config.title}</CardTitle>
                     </div>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            onClick={() => setShowMetaDialog(true)}
-                            className="bg-blue-600 hover:bg-blue-700 hover:scale-105 transition-all duration-200"
-                          >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Nova Meta
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Criar uma nova meta para este módulo</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    <div className="flex items-center gap-2">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              onClick={refreshProgress}
+                              disabled={isRefreshing}
+                              variant="outline"
+                              size="icon"
+                              className="hover:scale-105 transition-all duration-200 bg-transparent"
+                            >
+                              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Atualizar progresso das metas</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              onClick={() => setShowMetaDialog(true)}
+                              className="bg-blue-600 hover:bg-blue-700 hover:scale-105 transition-all duration-200"
+                            >
+                              <Plus className="w-4 h-4 mr-2" />
+                              Nova Meta
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Criar uma nova meta para este módulo</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
                   </div>
                   <Select value={selectedModule} onValueChange={(value: Module) => setSelectedModule(value)}>
                     <SelectTrigger
@@ -391,7 +420,12 @@ export default function MetasPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {displayMetas.length > 0 ? (
+                  {isLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <RefreshCw className="w-6 h-6 animate-spin text-blue-500" />
+                      <span className="ml-2 text-gray-600">Carregando metas...</span>
+                    </div>
+                  ) : displayMetas.length > 0 ? (
                     <div className="space-y-4">
                       {displayMetas.map((meta) => {
                         const progress = calculateProgress(meta.valorAtual, meta.valorMeta)
