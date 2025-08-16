@@ -13,7 +13,7 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("metas")
       .insert({
-        user_id: user.id,
+        usuario_id: user.id,
         modulo: meta.modulo,
         tipo: meta.tipo,
         periodo: meta.periodo,
@@ -41,7 +41,7 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("metas")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
       .eq("modulo", modulo)
       .order("created_at", { ascending: false })
 
@@ -59,7 +59,7 @@ export class MetasService {
       .from("metas")
       .select("*")
       .eq("id", metaId)
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
       .single()
 
     if (fetchError) throw fetchError
@@ -74,7 +74,7 @@ export class MetasService {
         updated_at: new Date().toISOString(),
       })
       .eq("id", metaId)
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
 
     if (error) throw error
   }
@@ -85,7 +85,7 @@ export class MetasService {
     } = await this.supabase.auth.getUser()
     if (!user) throw new Error("Usuário não autenticado")
 
-    const { error } = await this.supabase.from("metas").delete().eq("id", metaId).eq("user_id", user.id)
+    const { error } = await this.supabase.from("metas").delete().eq("id", metaId).eq("usuario_id", user.id)
 
     if (error) throw error
   }
@@ -99,7 +99,7 @@ export class MetasService {
     const { data: metas, error: metasError } = await this.supabase
       .from("metas")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
       .eq("modulo", modulo)
       .eq("status", "Ativa")
 
@@ -147,7 +147,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("caixa_transactions")
         .select("valor_total")
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("tipo", "Receita")
         .gte("data", startOfMonth.toISOString().split("T")[0])
 
@@ -159,7 +159,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("caixa_transactions")
         .select("valor_total")
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("tipo", "Despesa")
         .gte("data", startOfMonth.toISOString().split("T")[0])
 
@@ -180,7 +180,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("estoque_transactions")
         .select("quantidade")
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("tipo", "EntradaStock")
 
       if (error) return 0
@@ -191,7 +191,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("estoque_transactions")
         .select("quantidade")
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("tipo", "SaidaStock")
 
       if (error) return 0
@@ -211,7 +211,7 @@ export class MetasService {
       const { count, error } = await this.supabase
         .from("clientes")
         .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("ativo", true)
 
       if (error) return 0
@@ -231,7 +231,7 @@ export class MetasService {
       const { count, error } = await this.supabase
         .from("fornecedores")
         .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
+        .eq("usuario_id", user.id)
         .eq("ativo", true)
 
       if (error) return 0
@@ -253,7 +253,7 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("transferencias")
       .select("valor")
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
       .gte("data", startOfMonth.toISOString().split("T")[0])
 
     if (error) return 0
@@ -272,7 +272,7 @@ export class MetasService {
     let query = this.supabase
       .from("pagamentos")
       .select("valor")
-      .eq("user_id", user.id)
+      .eq("usuario_id", user.id)
       .gte("data", startOfMonth.toISOString().split("T")[0])
 
     if (tipo !== "Total") {
