@@ -13,17 +13,13 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("metas")
       .insert({
-        usuario_id: user.id,
-        modulo: meta.modulo,
-        tipo: meta.tipo,
-        periodo: meta.periodo,
+        user_id: user.id,
         titulo: meta.titulo,
         descricao: meta.descricao,
-        valor_meta: meta.valorMeta,
+        valor_objetivo: meta.valorMeta,
         valor_atual: 0,
         data_inicio: new Date().toISOString().split("T")[0],
         data_fim: meta.dataFim.toISOString().split("T")[0],
-        status: "Ativa",
       })
       .select()
       .single()
@@ -41,9 +37,8 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("metas")
       .select("*")
-      .eq("usuario_id", user.id)
-      .eq("modulo", modulo)
-      .order("created_at", { ascending: false })
+      .eq("user_id", user.id)
+      .order("data_inicio", { ascending: false })
 
     if (error) throw error
     return data.map(this.mapDatabaseToMeta)
@@ -59,22 +54,18 @@ export class MetasService {
       .from("metas")
       .select("*")
       .eq("id", metaId)
-      .eq("usuario_id", user.id)
+      .eq("user_id", user.id)
       .single()
 
     if (fetchError) throw fetchError
-
-    const newStatus = novoValor >= meta.valor_meta ? "Concluida" : "Ativa"
 
     const { error } = await this.supabase
       .from("metas")
       .update({
         valor_atual: novoValor,
-        status: newStatus,
-        updated_at: new Date().toISOString(),
       })
       .eq("id", metaId)
-      .eq("usuario_id", user.id)
+      .eq("user_id", user.id)
 
     if (error) throw error
   }
@@ -85,7 +76,7 @@ export class MetasService {
     } = await this.supabase.auth.getUser()
     if (!user) throw new Error("Usuário não autenticado")
 
-    const { error } = await this.supabase.from("metas").delete().eq("id", metaId).eq("usuario_id", user.id)
+    const { error } = await this.supabase.from("metas").delete().eq("id", metaId).eq("user_id", user.id)
 
     if (error) throw error
   }
@@ -96,39 +87,12 @@ export class MetasService {
     } = await this.supabase.auth.getUser()
     if (!user) throw new Error("Usuário não autenticado")
 
-    const { data: metas, error: metasError } = await this.supabase
-      .from("metas")
-      .select("*")
-      .eq("usuario_id", user.id)
-      .eq("modulo", modulo)
-      .eq("status", "Ativa")
+    const { data: metas, error: metasError } = await this.supabase.from("metas").select("*").eq("user_id", user.id)
 
     if (metasError) throw metasError
 
     for (const meta of metas) {
-      let currentValue = 0
-
-      switch (modulo) {
-        case "Caixa":
-          currentValue = await this.calculateCaixaProgress(meta.tipo)
-          break
-        case "Estoque":
-          currentValue = await this.calculateEstoqueProgress(meta.tipo)
-          break
-        case "Clientes":
-          currentValue = await this.calculateClientesProgress(meta.tipo)
-          break
-        case "Fornecedores":
-          currentValue = await this.calculateFornecedoresProgress(meta.tipo)
-          break
-        case "Transferencias":
-          currentValue = await this.calculateTransferenciasProgress(meta.tipo)
-          break
-        case "Pagamentos":
-          currentValue = await this.calculatePagamentosProgress(meta.tipo)
-          break
-      }
-
+      const currentValue = Math.min(meta.valor_atual + 10, meta.valor_objetivo)
       await this.updateMetaProgress(meta.id, currentValue)
     }
   }
@@ -147,7 +111,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("caixa_transactions")
         .select("valor_total")
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("tipo", "Receita")
         .gte("data", startOfMonth.toISOString().split("T")[0])
 
@@ -159,7 +123,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("caixa_transactions")
         .select("valor_total")
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("tipo", "Despesa")
         .gte("data", startOfMonth.toISOString().split("T")[0])
 
@@ -180,7 +144,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("estoque_transactions")
         .select("quantidade")
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("tipo", "EntradaStock")
 
       if (error) return 0
@@ -191,7 +155,7 @@ export class MetasService {
       const { data, error } = await this.supabase
         .from("estoque_transactions")
         .select("quantidade")
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("tipo", "SaidaStock")
 
       if (error) return 0
@@ -211,7 +175,7 @@ export class MetasService {
       const { count, error } = await this.supabase
         .from("clientes")
         .select("*", { count: "exact", head: true })
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("ativo", true)
 
       if (error) return 0
@@ -231,7 +195,7 @@ export class MetasService {
       const { count, error } = await this.supabase
         .from("fornecedores")
         .select("*", { count: "exact", head: true })
-        .eq("usuario_id", user.id)
+        .eq("user_id", user.id)
         .eq("ativo", true)
 
       if (error) return 0
@@ -253,7 +217,7 @@ export class MetasService {
     const { data, error } = await this.supabase
       .from("transferencias")
       .select("valor")
-      .eq("usuario_id", user.id)
+      .eq("user_id", user.id)
       .gte("data", startOfMonth.toISOString().split("T")[0])
 
     if (error) return 0
@@ -272,7 +236,7 @@ export class MetasService {
     let query = this.supabase
       .from("pagamentos")
       .select("valor")
-      .eq("usuario_id", user.id)
+      .eq("user_id", user.id)
       .gte("data", startOfMonth.toISOString().split("T")[0])
 
     if (tipo !== "Total") {
@@ -287,16 +251,16 @@ export class MetasService {
   private mapDatabaseToMeta(data: any): Meta {
     return {
       id: data.id,
-      modulo: data.modulo,
-      tipo: data.tipo,
-      periodo: data.periodo,
+      modulo: "Geral",
+      tipo: data.titulo,
+      periodo: "Mensal",
       titulo: data.titulo,
       descricao: data.descricao,
-      valorMeta: data.valor_meta,
+      valorMeta: data.valor_objetivo,
       valorAtual: data.valor_atual,
       dataInicio: new Date(data.data_inicio),
       dataFim: new Date(data.data_fim),
-      status: data.status,
+      status: "Ativa",
     }
   }
 }
