@@ -134,13 +134,15 @@ export default function MetasPage() {
   const loadMetas = async () => {
     setIsLoading(true)
     try {
+      console.log("[v0] Loading metas for module:", selectedModule)
       const metasData = await metasService.getMetasByModule(selectedModule)
+      console.log("[v0] Loaded metas data:", metasData)
       setMetas((prev) => ({
         ...prev,
         [selectedModule]: metasData,
       }))
     } catch (error) {
-      console.error("Erro ao carregar metas:", error)
+      console.error("[v0] Error loading metas:", error)
       toast({
         title: "Erro ao carregar metas",
         description: "Não foi possível carregar as metas. Tente novamente.",
