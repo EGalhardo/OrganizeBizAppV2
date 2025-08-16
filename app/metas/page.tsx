@@ -1,11 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -43,7 +42,6 @@ import {
   RefreshCw,
 } from "lucide-react"
 import type { Meta } from "@/lib/types"
-import { AnimatedCounter } from "@/components/animated-counter"
 import { metasService } from "@/lib/metas-service"
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
@@ -123,11 +121,19 @@ export default function MetasPage() {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-    loadMetas()
-  }, [selectedModule])
+    const handleResizeObserverError = (e: ErrorEvent) => {
+      if (e.message === "ResizeObserver loop completed with undelivered notifications.") {
+        e.preventDefault()
+        e.stopPropagation()
+        return false
+      }
+    }
 
-  const loadMetas = async () => {
+    window.addEventListener("error", handleResizeObserverError)
+    return () => window.removeEventListener("error", handleResizeObserverError)
+  }, [])
+
+  const loadMetas = useCallback(async () => {
     setIsLoading(true)
     try {
       console.log("[v0] Loading metas for module:", selectedModule)
@@ -147,13 +153,18 @@ export default function MetasPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [selectedModule, toast])
 
-  const refreshProgress = async () => {
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    loadMetas()
+  }, [loadMetas])
+
+  const refreshProgress = useCallback(async () => {
     setIsRefreshing(true)
     try {
       await metasService.calculateProgressForModule(selectedModule)
-      await loadMetas() // Reload to get updated values
+      await loadMetas()
       toast({
         title: "Progresso atualizado! 📊",
         description: "O progresso de todas as metas foi recalculado com base nos dados atuais.",
@@ -169,37 +180,40 @@ export default function MetasPage() {
     } finally {
       setIsRefreshing(false)
     }
-  }
+  }, [selectedModule, loadMetas, toast])
 
-  const config = moduleConfig[selectedModule]
+  const config = useMemo(() => moduleConfig[selectedModule], [selectedModule])
   const Icon = config.icon
-  const currentMetas = metas[selectedModule] || []
+  const currentMetas = useMemo(() => metas[selectedModule] || [], [metas, selectedModule])
 
-  const handleMetaSubmit = async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    try {
-      const newMeta = await metasService.createMeta(data)
+  const handleMetaSubmit = useCallback(
+    async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+      try {
+        const newMeta = await metasService.createMeta(data)
 
-      setMetas((prev) => ({
-        ...prev,
-        [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-      }))
+        setMetas((prev) => ({
+          ...prev,
+          [selectedModule]: [...(prev[selectedModule] || []), newMeta],
+        }))
 
-      toast({
-        title: "Meta criada com sucesso! 🎯",
-        description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-        variant: "success",
-      })
-    } catch (error) {
-      console.error("Erro ao criar meta:", error)
-      toast({
-        title: "Erro ao criar meta",
-        description: "Não foi possível criar a meta. Tente novamente.",
-        variant: "destructive",
-      })
-    }
-  }
+        toast({
+          title: "Meta criada com sucesso! 🎯",
+          description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
+          variant: "success",
+        })
+      } catch (error) {
+        console.error("Erro ao criar meta:", error)
+        toast({
+          title: "Erro ao criar meta",
+          description: "Não foi possível criar a meta. Tente novamente.",
+          variant: "destructive",
+        })
+      }
+    },
+    [selectedModule, toast],
+  )
 
-  const handleDeleteMeta = async () => {
+  const handleDeleteMeta = useCallback(async () => {
     if (metaToDeleteId) {
       try {
         await metasService.deleteMeta(metaToDeleteId)
@@ -225,24 +239,26 @@ export default function MetasPage() {
         setMetaToDeleteId(null)
       }
     }
-  }
+  }, [metaToDeleteId, selectedModule, toast])
 
-  const handleSearch = (query: string, filters: any[]) => {
-    setSearchQuery(query)
-    // Implementar lógica de busca aqui
-    const filtered = currentMetas.filter(
-      (meta) =>
-        meta.titulo.toLowerCase().includes(query.toLowerCase()) ||
-        meta.descricao.toLowerCase().includes(query.toLowerCase()),
-    )
-    setFilteredMetas(filtered)
-  }
+  const handleSearch = useCallback(
+    (query: string, filters: any[]) => {
+      setSearchQuery(query)
+      const filtered = currentMetas.filter(
+        (meta) =>
+          meta.titulo.toLowerCase().includes(query.toLowerCase()) ||
+          meta.descricao.toLowerCase().includes(query.toLowerCase()),
+      )
+      setFilteredMetas(filtered)
+    },
+    [currentMetas],
+  )
 
-  const calculateProgress = (atual: number, meta: number) => {
+  const calculateProgress = useCallback((atual: number, meta: number) => {
     return Math.min((atual / meta) * 100, 100)
-  }
+  }, [])
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = useCallback((status: string) => {
     switch (status) {
       case "Concluida":
         return "bg-emerald-500"
@@ -253,9 +269,9 @@ export default function MetasPage() {
       default:
         return "bg-gray-500"
     }
-  }
+  }, [])
 
-  const getStatusIcon = (status: string) => {
+  const getStatusIcon = useCallback((status: string) => {
     switch (status) {
       case "Concluida":
         return CheckCircle2
@@ -266,16 +282,19 @@ export default function MetasPage() {
       default:
         return Target
     }
-  }
+  }, [])
 
-  const getProgressColor = (progress: number) => {
+  const getProgressColor = useCallback((progress: number) => {
     if (progress >= 100) return "bg-emerald-500"
     if (progress >= 75) return "bg-blue-500"
     if (progress >= 50) return "bg-yellow-500"
     return "bg-red-500"
-  }
+  }, [])
 
-  const displayMetas = searchQuery ? filteredMetas : currentMetas
+  const displayMetas = useMemo(
+    () => (searchQuery ? filteredMetas : currentMetas),
+    [searchQuery, filteredMetas, currentMetas],
+  )
 
   return (
     <div className="h-screen bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
@@ -293,7 +312,7 @@ export default function MetasPage() {
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Module Selector */}
               <Card
-                className="shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300 dark:bg-gray-800"
+                className="shadow-lg border hover:shadow-xl transition-all duration-300 dark:bg-gray-800"
                 style={{ borderColor: "#D1D5DB" }}
               >
                 <CardHeader className="pb-4">
@@ -324,7 +343,7 @@ export default function MetasPage() {
                               disabled={isRefreshing}
                               variant="outline"
                               size="icon"
-                              className="hover:scale-105 transition-all duration-200 bg-transparent"
+                              className="transition-all duration-200 bg-transparent"
                             >
                               <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
                             </Button>
@@ -339,7 +358,7 @@ export default function MetasPage() {
                           <TooltipTrigger asChild>
                             <Button
                               onClick={() => setShowMetaDialog(true)}
-                              className="bg-blue-600 hover:bg-blue-700 hover:scale-105 transition-all duration-200"
+                              className="bg-blue-600 hover:bg-blue-700 transition-all duration-200"
                             >
                               <Plus className="w-4 h-4 mr-2" />
                               Nova Meta
@@ -433,7 +452,7 @@ export default function MetasPage() {
                         return (
                           <Card
                             key={meta.id}
-                            className="border shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer dark:bg-gray-700"
+                            className="border shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer dark:bg-gray-700"
                             style={{ borderColor: "#D1D5DB" }}
                           >
                             <CardContent className="p-6">
@@ -505,15 +524,11 @@ export default function MetasPage() {
                                     selectedModule === "Transferencias" ||
                                     selectedModule === "Pagamentos" ? (
                                       <>
-                                        Kz{" "}
-                                        <AnimatedCounter value={meta.valorAtual} duration={1500} formatAsUnits={true} />{" "}
-                                        / Kz{" "}
-                                        <AnimatedCounter value={meta.valorMeta} duration={1500} formatAsUnits={true} />
+                                        Kz {meta.valorAtual.toLocaleString()} / Kz {meta.valorMeta.toLocaleString()}
                                       </>
                                     ) : (
                                       <>
-                                        <AnimatedCounter value={meta.valorAtual} duration={1500} /> /{" "}
-                                        <AnimatedCounter value={meta.valorMeta} duration={1500} />
+                                        {meta.valorAtual} / {meta.valorMeta}
                                         {selectedModule === "Estoque" && meta.titulo.includes("Rotatividade")
                                           ? "%"
                                           : ""}
@@ -522,13 +537,13 @@ export default function MetasPage() {
                                   </span>
                                 </div>
 
-                                {/* Enhanced Progress Bar */}
                                 <div className="relative">
-                                  <Progress value={progress} className="h-3 bg-gray-200 dark:bg-gray-600" />
-                                  <div
-                                    className={`absolute top-0 left-0 h-3 rounded-full transition-all duration-1000 ease-out ${progressColor}`}
-                                    style={{ width: `${progress}%` }}
-                                  />
+                                  <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-3">
+                                    <div
+                                      className={`h-3 rounded-full transition-all duration-500 ease-out ${progressColor}`}
+                                      style={{ width: `${Math.min(progress, 100)}%` }}
+                                    />
+                                  </div>
                                   {progress >= 25 && (
                                     <div className="absolute inset-0 flex items-center justify-center">
                                       <span className="text-xs font-medium text-white drop-shadow-sm">
@@ -550,12 +565,7 @@ export default function MetasPage() {
                                             : "text-red-600"
                                     }`}
                                   >
-                                    <AnimatedCounter
-                                      value={progress}
-                                      duration={2000}
-                                      decimals={1}
-                                      suffix="% concluído"
-                                    />
+                                    {progress.toFixed(1)}% concluído
                                   </span>
 
                                   {progress >= 100 && (
