@@ -4,15 +4,15 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { Button } from "@/components/ui/button"
+import { analiseService, type AnalysisData, type ChartDataPoint, type DateRange } from "@/lib/analise-service"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
@@ -193,10 +192,62 @@ export default function AnalisePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [data, setData] = useState(initialMockData) // Use state for mutable data
   const [itemToDelete, setItemToDelete] = useState<{ category: Category; tab: string; id: number } | null>(null)
+  const [analysisData, setAnalysisData] = useState<AnalysisData | null>(null)
+  const [chartData, setChartData] = useState<{ [key: string]: ChartDataPoint[] }>({})
+  const [loading, setLoading] = useState(true)
+  const [dateRange, setDateRange] = useState<DateRange>({
+    startDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0],
+    endDate: new Date().toISOString().split("T")[0],
+  })
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
   }, [])
+
+  useEffect(() => {
+    loadAnalysisData()
+  }, [dateRange])
+
+  const loadAnalysisData = async () => {
+    try {
+      setLoading(true)
+      console.log("[v0] Loading analysis data with date range:", dateRange)
+
+      const [
+        analysisResult,
+        caixaChart,
+        estoqueChart,
+        clientesChart,
+        fornecedoresChart,
+        transferenciasChart,
+        pagamentosChart,
+      ] = await Promise.all([
+        analiseService.getAnalysisData(dateRange),
+        analiseService.getCaixaChartData(dateRange),
+        analiseService.getEstoqueChartData(),
+        analiseService.getClientesChartData(),
+        analiseService.getFornecedoresChartData(),
+        analiseService.getTransferenciasChartData(dateRange),
+        analiseService.getPagamentosChartData(dateRange),
+      ])
+
+      setAnalysisData(analysisResult)
+      setChartData({
+        caixa: caixaChart,
+        estoque: estoqueChart,
+        clientes: clientesChart,
+        fornecedores: fornecedoresChart,
+        transferencias: transferenciasChart,
+        pagamentos: pagamentosChart,
+      })
+
+      console.log("[v0] Analysis data loaded successfully:", analysisResult)
+    } catch (error) {
+      console.error("[v0] Error loading analysis data:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   // Reset active tab when category changes
   useEffect(() => {
@@ -208,25 +259,25 @@ export default function AnalisePage() {
 
   // Helper function to format Date to YYYY-MM-DD string for input value
   const formatDateToInput = (date: Date) => {
-    if (!date) return ""
-    const year = date.getFullYear()
-    const month = (date.getMonth() + 1).toString().padStart(2, "0")
-    const day = date.getDate().toString().padStart(2, "0")
-    return `${year}-${month}-${day}`
+    return date.toISOString().split("T")[0]
   }
 
   const getChartProps = (tab: string) => {
     const tabColor = config.tabColors[tab as keyof typeof config.tabColors]
+    const realChartData = chartData[selectedCategory] || []
+
     if (tabColor === "comparison") {
       return {
         chartType: "comparison" as const,
-        chartColor: "#10b981", // Default color for comparison
+        chartColor: "#10b981",
         chartStyle:
           selectedCategory === "estoque"
             ? ("bar" as const)
             : selectedCategory === "clientes" || selectedCategory === "fornecedores"
               ? ("pie" as const)
               : ("line" as const),
+        data: realChartData,
+        dataKeys: getDataKeys(selectedCategory, tab),
       }
     }
     return {
@@ -240,79 +291,174 @@ export default function AnalisePage() {
             : selectedCategory === "transferencias" || selectedCategory === "pagamentos"
               ? ("line" as const)
               : ("area" as const),
+      data: realChartData,
+      dataKeys: getDataKeys(selectedCategory, tab),
     }
   }
 
-  // Function to handle item deletion
-  const handleDeleteItem = () => {
-    if (itemToDelete) {
-      const { category, tab, id } = itemToDelete
-      setData((prevData) => {
-        const newData = { ...prevData }
-        // Ensure we're working with a mutable copy of the nested array
-        const currentList = (newData[category] as any)[tab].filter((item: any) => item.id !== id)
-        ;(newData[category] as any)[tab] = currentList
-        return newData
-      })
-      setItemToDelete(null) // Reset the item to delete
+  const getDataKeys = (category: string, tab: string) => {
+    const keyMappings = {
+      caixa: { primary: "receitas", secondary: "despesas", name: "name" },
+      estoque: { primary: "value", name: "name" },
+      clientes: { primary: "value", name: "name" },
+      fornecedores: { primary: "value", name: "name" },
+      transferencias: { primary: "enviadas", secondary: "recebidas", name: "name" },
+      pagamentos: { primary: "value", name: "name" },
+    }
+    return keyMappings[category] || { primary: "value", name: "name" }
+  }
+
+  const getKPIData = () => {
+    if (!analysisData) return null
+
+    switch (selectedCategory) {
+      case "caixa":
+        return [
+          { label: "Total Receitas", value: analysisData.totalReceitas, trend: "up", color: "text-emerald-600" },
+          { label: "Total Despesas", value: analysisData.totalDespesas, trend: "down", color: "text-red-600" },
+          {
+            label: "Saldo Atual",
+            value: analysisData.saldoAtual,
+            trend: analysisData.saldoAtual > 0 ? "up" : "down",
+            color: analysisData.saldoAtual > 0 ? "text-emerald-600" : "text-red-600",
+          },
+        ]
+      case "estoque":
+        return [
+          { label: "Total Produtos", value: analysisData.totalEstoque, trend: "up", color: "text-blue-600" },
+          { label: "Valor Total", value: analysisData.valorTotalEstoque, trend: "up", color: "text-emerald-600" },
+          { label: "Baixo Estoque", value: analysisData.produtosBaixoEstoque, trend: "down", color: "text-red-600" },
+        ]
+      case "clientes":
+        return [
+          { label: "Total Clientes", value: analysisData.totalClientes, trend: "up", color: "text-blue-600" },
+          { label: "Clientes Pagos", value: analysisData.clientesPagos, trend: "up", color: "text-emerald-600" },
+          { label: "Clientes Devedores", value: analysisData.clientesDevedores, trend: "down", color: "text-red-600" },
+        ]
+      case "fornecedores":
+        return [
+          { label: "Total Fornecedores", value: analysisData.totalFornecedores, trend: "up", color: "text-blue-600" },
+          {
+            label: "Fornecedores Pagos",
+            value: analysisData.fornecedoresPagos,
+            trend: "up",
+            color: "text-emerald-600",
+          },
+          { label: "Não Pagos", value: analysisData.fornecedoresNaoPagos, trend: "down", color: "text-red-600" },
+        ]
+      case "transferencias":
+        return [
+          {
+            label: "Total Transferências",
+            value: analysisData.totalTransferencias,
+            trend: "up",
+            color: "text-blue-600",
+          },
+          { label: "Enviadas", value: analysisData.transferenciasEnviadas, trend: "up", color: "text-orange-600" },
+          { label: "Recebidas", value: analysisData.transferenciasRecebidas, trend: "up", color: "text-emerald-600" },
+        ]
+      case "pagamentos":
+        return [
+          { label: "Total Pagamentos", value: analysisData.totalPagamentos, trend: "up", color: "text-blue-600" },
+          { label: "Processados", value: analysisData.pagamentosProcessados, trend: "up", color: "text-emerald-600" },
+          { label: "Pendentes", value: analysisData.pagamentosPendentes, trend: "down", color: "text-orange-600" },
+        ]
+      default:
+        return []
     }
   }
+
+  const handleDeleteItem = (category: Category, tab: string, id: number) => {
+    setItemToDelete({ category, tab, id })
+  }
+
+  const confirmDelete = () => {
+    if (!itemToDelete) return
+
+    const { category, tab, id } = itemToDelete
+    setData((prevData) => ({
+      ...prevData,
+      [category]: {
+        ...prevData[category],
+        [tab]: prevData[category][tab].filter((item: any) => item.id !== id),
+      },
+    }))
+    setItemToDelete(null)
+  }
+
+  const shouldHideValueColumn = (category: Category, tab: string) => {
+    return (
+      (category === "estoque" && tab === "comparacao") ||
+      (category === "clientes" && tab === "comparacao") ||
+      (category === "fornecedores" && tab === "comparacao") ||
+      (category === "transferencias" && tab === "comparacao")
+    )
+  }
+
+  const handleStartDateChange = (date: string) => {
+    setDateRange((prev) => ({ ...prev, startDate: date }))
+  }
+
+  const handleEndDateChange = (date: string) => {
+    setDateRange((prev) => ({ ...prev, endDate: date }))
+  }
+
+  const kpiData = getKPIData()
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-hidden">
-      <TopHeader title="Análise" />
+    <div className="min-h-screen bg-gray-50">
+      <TopHeader />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 lg:ml-64 pb-20 lg:pb-8">
+          <div className="p-4 lg:p-8">
+            <div className="max-w-7xl mx-auto space-y-6">
+              {/* Header */}
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Análise de Dados</h1>
+                  <p className="text-gray-600 mt-1">Visualize e analise os dados do seu negócio</p>
+                </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="analise" />
-        </div>
-
-        {/* Main Content - Fixed Height, No Scroll */}
-        <main className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto">
-            <div className="max-w-7xl mx-auto space-y-4">
-              {/* Category Selector */}
-              <Card className="shadow-lg border transition-all duration-300" style={{ borderColor: "#D1D5DB" }}>
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 ${config.bgColor} rounded-xl flex items-center justify-center`}>
-                        <Icon className={`w-5 h-5 ${config.color}`} />
-                      </div>
-                      <CardTitle className={`text-xl ${config.color}`}>{config.title}</CardTitle>
-                    </div>
-
-                    {/* Date Picker - Replaced with Input type="date" */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex flex-col">
+                    <label className="text-xs text-gray-500 mb-1">Data Início</label>
                     <Input
                       type="date"
-                      value={formatDateToInput(selectedDate)}
-                      onChange={(e) => {
-                        const dateString = e.target.value
-                        if (dateString) {
-                          setSelectedDate(new Date(dateString))
-                        } else {
-                          setSelectedDate(new Date()) // Or handle as null if empty input is allowed
-                        }
-                      }}
-                      className="w-[200px] justify-start text-left font-normal hover:bg-blue-50/30 transition-colors duration-200 bg-transparent"
+                      value={dateRange.startDate}
+                      onChange={(e) => handleStartDateChange(e.target.value)}
+                      className="w-full sm:w-auto"
                     />
                   </div>
+                  <div className="flex flex-col">
+                    <label className="text-xs text-gray-500 mb-1">Data Fim</label>
+                    <Input
+                      type="date"
+                      value={dateRange.endDate}
+                      onChange={(e) => handleEndDateChange(e.target.value)}
+                      className="w-full sm:w-auto"
+                    />
+                  </div>
+                  <Button onClick={loadAnalysisData} className="mt-4 sm:mt-5" disabled={loading}>
+                    {loading ? "Carregando..." : "Atualizar"}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Category Selection */}
+              <Card>
+                <CardContent className="p-4">
                   <Select value={selectedCategory} onValueChange={(value: Category) => setSelectedCategory(value)}>
-                    <SelectTrigger className="w-full hover:bg-blue-50/30 transition-colors duration-200">
+                    <SelectTrigger className="w-full lg:w-64">
                       <SelectValue placeholder="Selecione uma categoria" />
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(categoryConfig).map(([key, config]) => {
-                        const CategoryIcon = config.icon
+                        const Icon = config.icon
                         return (
-                          <SelectItem
-                            key={key}
-                            value={key}
-                            className="hover:bg-blue-50/50 transition-colors duration-200"
-                          >
+                          <SelectItem key={key} value={key}>
                             <div className="flex items-center gap-2">
-                              <CategoryIcon className="w-4 h-4" />
+                              <Icon className="h-4 w-4" />
                               {config.title}
                             </div>
                           </SelectItem>
@@ -320,24 +466,58 @@ export default function AnalisePage() {
                       })}
                     </SelectContent>
                   </Select>
-                </CardHeader>
+                </CardContent>
               </Card>
 
+              {kpiData && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {kpiData.map((kpi, index) => (
+                    <Card key={index}>
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm text-gray-600">{kpi.label}</p>
+                            <p className={`text-2xl font-bold ${kpi.color}`}>
+                              <AnimatedCounter
+                                value={kpi.value}
+                                prefix={kpi.label.includes("Total") && !kpi.label.includes("Valor") ? "" : "Kz "}
+                              />
+                            </p>
+                          </div>
+                          <div className={`p-2 rounded-full ${kpi.trend === "up" ? "bg-emerald-100" : "bg-red-100"}`}>
+                            {kpi.trend === "up" ? (
+                              <TrendingUp
+                                className={`h-4 w-4 ${kpi.trend === "up" ? "text-emerald-600" : "text-red-600"}`}
+                              />
+                            ) : (
+                              <TrendingDown
+                                className={`h-4 w-4 ${kpi.trend === "up" ? "text-emerald-600" : "text-red-600"}`}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
               {/* Analysis Content */}
-              <Card
-                className="shadow-lg border flex-1 transition-shadow duration-300"
-                style={{ borderColor: "#D1D5DB" }}
-              >
+              <Card className={`${config.bgColor} border-0`}>
+                <CardHeader className="bg-gradient-to-r from-gray-800 to-gray-900 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center gap-2 text-xl">
+                    <Icon className="h-6 w-6" />
+                    {config.title}
+                  </CardTitle>
+                </CardHeader>
                 <CardContent className="p-6">
-                  <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                    <TabsList
-                      className="grid w-full grid-cols-3 mb-6 bg-[#2563eb]" // Applied background color
-                    >
+                  <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+                    <TabsList className="grid w-full bg-white/50 backdrop-blur-sm border border-white/20 rounded-lg p-1">
                       {config.tabs.map((tab) => (
                         <TabsTrigger
                           key={tab}
                           value={tab}
-                          className="text-white data-[state=active]:bg-white/20 data-[state=active]:text-white" // Applied text and active state colors
+                          className="text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
                         >
                           {config.tabLabels[tab as keyof typeof config.tabLabels]}
                         </TabsTrigger>
@@ -346,1370 +526,33 @@ export default function AnalisePage() {
 
                     {config.tabs.map((tab) => (
                       <TabsContent key={tab} value={tab} className="space-y-4">
-                        {selectedCategory === "caixa" && (
+                        {loading ? (
+                          <div className="flex justify-center items-center h-64">
+                            <div className="text-gray-600">Carregando dados...</div>
+                          </div>
+                        ) : (
                           <>
-                            {tab === "receitas" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Receitas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
-                                  {data.caixa.receitas.map((item) => (
-                                    <div
-                                      key={item.id}
-                                      className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <div>
-                                        <p className="font-medium text-gray-800">{item.descricao}</p>
-                                        <p className="text-sm text-gray-500">{item.data}</p>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <div className="text-right">
-                                          <p className="font-bold text-emerald-600">
-                                            <AnimatedCounter value={item.valor} prefix="Kz " />
-                                          </p>
-                                          <Badge
-                                            variant="secondary"
-                                            className={`transition-colors duration-200 ${
-                                              activeTab === "receitas" ? "bg-green-100 text-green-800" : ""
-                                            }`}
-                                          >
-                                            {item.categoria}
-                                          </Badge>
-                                        </div>
-                                        <AlertDialog>
-                                          <AlertDialogTrigger asChild>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                              onClick={() =>
-                                                setItemToDelete({ category: "caixa", tab: "receitas", id: item.id })
-                                              }
-                                            >
-                                              <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                          </AlertDialogTrigger>
-                                          <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                              <AlertDialogDescription>
-                                                Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                desfeita.
-                                              </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                              <AlertDialogAction
-                                                onClick={handleDeleteItem}
-                                                className="bg-red-500 hover:bg-red-600"
-                                              >
-                                                Eliminar
-                                              </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                          </AlertDialogContent>
-                                        </AlertDialog>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {tab === "despesas" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Despesas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
-                                  {data.caixa.despesas.map((item) => (
-                                    <div
-                                      key={item.id}
-                                      className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <div>
-                                        <p className="font-medium text-gray-800">{item.descricao}</p>
-                                        <p className="text-sm text-gray-500">{item.data}</p>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <div className="text-right">
-                                          <p className="font-bold text-red-600">
-                                            <AnimatedCounter value={item.valor} prefix="Kz " />
-                                          </p>
-                                          <Badge
-                                            variant="destructive"
-                                            className={activeTab === "despesas" ? "bg-red-100 text-red-800" : ""}
-                                          >
-                                            {item.categoria}
-                                          </Badge>
-                                        </div>
-                                        <AlertDialog>
-                                          <AlertDialogTrigger asChild>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                              onClick={() =>
-                                                setItemToDelete({ category: "caixa", tab: "despesas", id: item.id })
-                                              }
-                                            >
-                                              <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                          </AlertDialogTrigger>
-                                          <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                              <AlertDialogDescription>
-                                                Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                desfeita.
-                                              </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                              <AlertDialogAction
-                                                onClick={handleDeleteItem}
-                                                className="bg-red-500 hover:bg-red-600"
-                                              >
-                                                Eliminar
-                                              </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                          </AlertDialogContent>
-                                        </AlertDialog>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {tab === "comparacao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Comparação Receitas vs Despesas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  {data.caixa.comparacao.map((item, index) => (
-                                    <Card
-                                      key={index}
-                                      className="border shadow-md transition-all duration-300"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <CardContent className="p-4">
-                                        <h4 className="font-semibold text-gray-800 mb-3">{item.periodo}</h4>
-                                        <div className="space-y-2">
-                                          <div className="flex justify-between">
-                                            <span className="text-sm text-gray-600">Receitas:</span>
-                                            <span className="font-medium text-emerald-600">
-                                              <AnimatedCounter value={item.receitas} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                          <div className="flex justify-between">
-                                            <span className="text-sm text-gray-600">Despesas:</span>
-                                            <span className="font-medium text-red-600">
-                                              <AnimatedCounter value={item.despesas} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                          <div className="flex justify-between border-t pt-2">
-                                            <span className="font-medium text-gray-800">Saldo:</span>
-                                            <span className="font-bold text-blue-600">
-                                              <AnimatedCounter value={item.saldo} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </CardContent>
-                                    </Card>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
+                            <AnalysisChart
+                              {...getChartProps(tab)}
+                              title={`Análise de ${config.tabLabels[tab as keyof typeof config.tabLabels]}`}
+                              className="border"
+                              style={{ borderColor: "#D1D5DB" }}
+                            />
 
-                        {selectedCategory === "estoque" && (
-                          <>
-                            {tab === "entrada" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de EntradaStock"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Entradas Recentes</h3>
-                                  {data.estoque.entrada.map((item) => (
-                                    <div
-                                      key={item.id}
-                                      className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <div>
-                                        <p className="font-medium text-gray-800">{item.produto}</p>
-                                        <p className="text-sm text-gray-500">{item.data}</p>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <div className="text-right">
-                                          <p className="font-bold text-emerald-600">
-                                            <AnimatedCounter value={item.quantidade} suffix=" unidades" formatAsUnits />
-                                          </p>
-                                          {!shouldHideEstoqueValues(selectedCategory) && (
-                                            <p className="text-sm text-gray-600">
-                                              <AnimatedCounter value={item.valor} prefix="Kz " />
-                                            </p>
-                                          )}
-                                        </div>
-                                        <AlertDialog>
-                                          <AlertDialogTrigger asChild>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                              onClick={() =>
-                                                setItemToDelete({ category: "estoque", tab: "entrada", id: item.id })
-                                              }
-                                            >
-                                              <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                          </AlertDialogTrigger>
-                                          <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                              <AlertDialogDescription>
-                                                Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                desfeita.
-                                              </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                              <AlertDialogAction
-                                                onClick={handleDeleteItem}
-                                                className="bg-red-500 hover:bg-red-600"
-                                              >
-                                                Eliminar
-                                              </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                          </AlertDialogContent>
-                                        </AlertDialog>
-                                      </div>
-                                    </div>
-                                  ))}
+                            <div className="space-y-2">
+                              <h3 className="text-lg font-semibold text-gray-800">Dados Recentes</h3>
+                              {!chartData[selectedCategory] || chartData[selectedCategory].length === 0 ? (
+                                <div className="text-center py-8 text-gray-500">
+                                  <p>Nenhum dado encontrado para o período selecionado.</p>
+                                  <p className="text-sm mt-2">Registre transações para ver as análises aqui.</p>
                                 </div>
-                              </div>
-                            )}
-                            {tab === "saida" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de SaidaStock"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Saídas Recentes</h3>
-                                  {data.estoque.saida.map((item) => (
-                                    <div
-                                      key={item.id}
-                                      className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <div>
-                                        <p className="font-medium text-gray-800">{item.produto}</p>
-                                        <p className="text-sm text-gray-500">{item.data}</p>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <div className="text-right">
-                                          <p className="font-bold text-red-600">
-                                            <AnimatedCounter value={item.quantidade} suffix=" unidades" formatAsUnits />
-                                          </p>
-                                          {!shouldHideEstoqueValues(selectedCategory) && (
-                                            <p className="text-sm text-gray-600">
-                                              <AnimatedCounter value={item.valor} prefix="Kz " />
-                                            </p>
-                                          )}
-                                        </div>
-                                        <AlertDialog>
-                                          <AlertDialogTrigger asChild>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                              onClick={() =>
-                                                setItemToDelete({ category: "estoque", tab: "saida", id: item.id })
-                                              }
-                                            >
-                                              <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                          </AlertDialogTrigger>
-                                          <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                              <AlertDialogDescription>
-                                                Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                desfeita.
-                                              </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                              <AlertDialogAction
-                                                onClick={handleDeleteItem}
-                                                className="bg-red-500 hover:bg-red-600"
-                                              >
-                                                Eliminar
-                                              </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                          </AlertDialogContent>
-                                        </AlertDialog>
-                                      </div>
-                                    </div>
-                                  ))}
+                              ) : (
+                                <div className="text-center py-4 text-gray-600">
+                                  <p>Dados carregados com sucesso!</p>
+                                  <p className="text-sm">Visualize os gráficos acima para análises detalhadas.</p>
                                 </div>
-                              </div>
-                            )}
-                            {tab === "comparacao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Comparação EntradaStock vs SaidaStock"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  {data.estoque.comparacao.map((item, index) => (
-                                    <Card
-                                      key={index}
-                                      className="border shadow-md transition-all duration-300"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <CardContent className="p-4">
-                                        <h4 className="font-semibold text-gray-800 mb-3">{item.produto}</h4>
-                                        <div className="space-y-2">
-                                          <div className="flex justify-between">
-                                            <span className="text-sm text-gray-600">Estoque:</span>
-                                            <span className="font-medium text-blue-600">
-                                              <AnimatedCounter value={item.estoque} suffix=" un" formatAsUnits />
-                                            </span>
-                                          </div>
-                                          {!shouldHideEstoqueValues(selectedCategory) && (
-                                            <>
-                                              <div className="flex justify-between">
-                                                <span className="text-sm text-gray-600">Valor Unit.:</span>
-                                                <span className="font-medium text-gray-700">
-                                                  <AnimatedCounter value={item.valorUnitario} prefix="Kz " />
-                                                </span>
-                                              </div>
-                                              <div className="flex justify-between border-t pt-2">
-                                                <span className="font-medium text-gray-800">Total:</span>
-                                                <span className="font-bold text-emerald-600">
-                                                  <AnimatedCounter value={item.valorTotal} prefix="Kz " />
-                                                </span>
-                                              </div>
-                                            </>
-                                          )}
-                                        </div>
-                                      </CardContent>
-                                    </Card>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        {selectedCategory === "clientes" && (
-                          <>
-                            {tab === "pagos" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Clientes Pagos"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Clientes Pagos Recentes</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.clientes.pagos.map((cliente) => (
-                                      <div
-                                        key={cliente.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{cliente.nome}</p>
-                                          <p className="text-sm text-gray-500">{cliente.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-emerald-600">
-                                              <AnimatedCounter value={cliente.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="secondary"
-                                              className={
-                                                activeTab === "pagos"
-                                                  ? "bg-green-100 text-green-800"
-                                                  : "transition-colors duration-200"
-                                              }
-                                            >
-                                              {cliente.status}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "clientes",
-                                                    tab: "pagos",
-                                                    id: cliente.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "devedores" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Clientes Devedores"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Clientes Devedores</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.clientes.devedores.map((cliente) => (
-                                      <div
-                                        key={cliente.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{cliente.nome}</p>
-                                          <p className="text-sm text-gray-500">{cliente.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-red-600">
-                                              <AnimatedCounter value={cliente.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="destructive"
-                                              className={activeTab === "devedores" ? "bg-red-100 text-red-800" : ""}
-                                            >
-                                              {cliente.status}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "clientes",
-                                                    tab: "devedores",
-                                                    id: cliente.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "comparacao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Comparação Pagos vs Devedores"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                  <Card
-                                    className="border shadow-md transition-all duration-300"
-                                    style={{ borderColor: "#D1D5DB" }}
-                                  >
-                                    <CardContent className="p-4">
-                                      <h4 className="font-semibold text-emerald-600 mb-3">Clientes Pagos</h4>
-                                      <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Total:</span>
-                                          <span className="font-medium text-emerald-600">
-                                            <AnimatedCounter
-                                              value={data.clientes.comparacao[0].totalPagos}
-                                              suffix=" clientes"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Valor:</span>
-                                          <span className="font-medium text-emerald-600">
-                                            <AnimatedCounter
-                                              value={data.clientes.comparacao[0].valorPagos}
-                                              prefix="Kz "
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between border-t pt-2">
-                                          <span className="font-medium text-gray-800">Percentual:</span>
-                                          <span className="font-bold text-emerald-600">
-                                            <AnimatedCounter
-                                              value={
-                                                (data.clientes.comparacao[0].totalPagos /
-                                                  (data.clientes.comparacao[0].totalPagos +
-                                                    data.clientes.comparacao[0].totalDevedores)) *
-                                                100
-                                              }
-                                              suffix="%"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                  <Card
-                                    className="border shadow-md transition-all duration-300"
-                                    style={{ borderColor: "#D1D5DB" }}
-                                  >
-                                    <CardContent className="p-4">
-                                      <h4 className="font-semibold text-red-600 mb-3">Clientes Devedores</h4>
-                                      <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Total:</span>
-                                          <span className="font-medium text-red-600">
-                                            <AnimatedCounter
-                                              value={data.clientes.comparacao[0].totalDevedores}
-                                              suffix=" clientes"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Valor:</span>
-                                          <span className="font-medium text-red-600">
-                                            <AnimatedCounter
-                                              value={data.clientes.comparacao[0].valorDevedores}
-                                              prefix="Kz "
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between border-t pt-2">
-                                          <span className="font-medium text-gray-800">Percentual:</span>
-                                          <span className="font-bold text-red-600">
-                                            <AnimatedCounter
-                                              value={
-                                                (data.clientes.comparacao[0].totalDevedores /
-                                                  (data.clientes.comparacao[0].totalPagos +
-                                                    data.clientes.comparacao[0].totalDevedores)) *
-                                                100
-                                              }
-                                              suffix="%"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        {selectedCategory === "fornecedores" && (
-                          <>
-                            {tab === "pagos" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Fornecedores Pagos"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Fornecedores Pagos Recentes</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.fornecedores.pagos.map((fornecedor) => (
-                                      <div
-                                        key={fornecedor.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{fornecedor.nome}</p>
-                                          <p className="text-sm text-gray-500">{fornecedor.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-emerald-600">
-                                              <AnimatedCounter value={fornecedor.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="secondary"
-                                              className={
-                                                activeTab === "pagos"
-                                                  ? "bg-green-100 text-green-800"
-                                                  : "transition-colors duration-200"
-                                              }
-                                            >
-                                              {fornecedor.status}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "fornecedores",
-                                                    tab: "pagos",
-                                                    id: fornecedor.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "naopagos" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Fornecedores Não Pagos"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Fornecedores Não Pagos</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.fornecedores.naopagos.map((fornecedor) => (
-                                      <div
-                                        key={fornecedor.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{fornecedor.nome}</p>
-                                          <p className="text-sm text-gray-500">{fornecedor.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-red-600">
-                                              <AnimatedCounter value={fornecedor.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="destructive"
-                                              className={activeTab === "naopagos" ? "bg-red-100 text-red-800" : ""}
-                                            >
-                                              {fornecedor.status}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "fornecedores",
-                                                    tab: "naopagos",
-                                                    id: fornecedor.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "comparacao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Comparação Pagos vs Não Pagos"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                  <Card
-                                    className="border shadow-md transition-all duration-300"
-                                    style={{ borderColor: "#D1D5DB" }}
-                                  >
-                                    <CardContent className="p-4">
-                                      <h4 className="font-semibold text-emerald-600 mb-3">Fornecedores Pagos</h4>
-                                      <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Total:</span>
-                                          <span className="font-medium text-emerald-600">
-                                            <AnimatedCounter
-                                              value={data.fornecedores.comparacao[0].totalPagos}
-                                              suffix=" fornecedores"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Valor:</span>
-                                          <span className="font-medium text-emerald-600">
-                                            <AnimatedCounter
-                                              value={data.fornecedores.comparacao[0].valorPagos}
-                                              prefix="Kz "
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between border-t pt-2">
-                                          <span className="font-medium text-gray-800">Percentual:</span>
-                                          <span className="font-bold text-emerald-600">
-                                            <AnimatedCounter
-                                              value={
-                                                (data.fornecedores.comparacao[0].totalPagos /
-                                                  (data.fornecedores.comparacao[0].totalPagos +
-                                                    data.fornecedores.comparacao[0].totalNaoPagos)) *
-                                                100
-                                              }
-                                              suffix="%"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                  <Card
-                                    className="border shadow-md transition-all duration-300"
-                                    style={{ borderColor: "#D1D5DB" }}
-                                  >
-                                    <CardContent className="p-4">
-                                      <h4 className="font-semibold text-red-600 mb-3">Fornecedores Não Pagos</h4>
-                                      <div className="space-y-2">
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Total:</span>
-                                          <span className="font-medium text-red-600">
-                                            <AnimatedCounter
-                                              value={data.fornecedores.comparacao[0].totalNaoPagos}
-                                              suffix=" fornecedores"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                          <span className="text-sm text-gray-600">Valor:</span>
-                                          <span className="font-medium text-red-600">
-                                            <AnimatedCounter
-                                              value={data.fornecedores.comparacao[0].valorNaoPagos}
-                                              prefix="Kz "
-                                            />
-                                          </span>
-                                        </div>
-                                        <div className="flex justify-between border-t pt-2">
-                                          <span className="font-medium text-gray-800">Percentual:</span>
-                                          <span className="font-bold text-red-600">
-                                            <AnimatedCounter
-                                              value={
-                                                (data.fornecedores.comparacao[0].totalNaoPagos /
-                                                  (data.fornecedores.comparacao[0].totalPagos +
-                                                    data.fornecedores.comparacao[0].totalNaoPagos)) *
-                                                100
-                                              }
-                                              suffix="%"
-                                              formatAsUnits
-                                            />
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </CardContent>
-                                  </Card>
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        {selectedCategory === "transferencias" && (
-                          <>
-                            {tab === "enviadas" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Transferências Enviadas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">
-                                    Transferências Enviadas Recentes
-                                  </h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.transferencias.enviadas.map((transferencia) => (
-                                      <div
-                                        key={transferencia.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{transferencia.destino}</p>
-                                          <p className="text-sm text-gray-500">{transferencia.data}</p>
-                                        </div>
-                                        <div classNameName="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-emerald-600">
-                                              <AnimatedCounter value={transferencia.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="secondary"
-                                              className={
-                                                activeTab === "enviadas"
-                                                  ? "bg-green-100 text-green-800"
-                                                  : "transition-colors duration-200"
-                                              }
-                                            >
-                                              {transferencia.tipo}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "transferencias",
-                                                    tab: "enviadas",
-                                                    id: transferencia.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "recebidas" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Transferências Recebidas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">
-                                    Transferências Recebidas Recentes
-                                  </h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.transferencias.recebidas.map((transferencia) => (
-                                      <div
-                                        key={transferencia.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{transferencia.origem}</p>
-                                          <p className="text-sm text-gray-500">{transferencia.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p className="font-bold text-red-600">
-                                              <AnimatedCounter value={transferencia.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant="destructive"
-                                              className={activeTab === "recebidas" ? "bg-red-100 text-red-800" : ""}
-                                            >
-                                              {transferencia.tipo}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "transferencias",
-                                                    tab: "recebidas",
-                                                    id: transferencia.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "comparacao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Comparação Enviadas vs Recebidas"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                  {data.transferencias.comparacao.map((item, index) => (
-                                    <Card
-                                      key={index}
-                                      className="border shadow-md transition-all duration-300"
-                                      style={{ borderColor: "#D1D5DB" }}
-                                    >
-                                      <CardContent className="p-4">
-                                        <h4 className="font-semibold text-gray-800 mb-3">{item.periodo}</h4>
-                                        <div className="space-y-2">
-                                          <div className="flex justify-between">
-                                            <span className="text-sm text-gray-600">Enviadas:</span>
-                                            <span className="font-medium text-emerald-600">
-                                              <AnimatedCounter value={item.enviadas} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                          <div className="flex justify-between">
-                                            <span className="text-sm text-gray-600">Recebidas:</span>
-                                            <span className="font-medium text-red-600">
-                                              <AnimatedCounter value={item.recebidas} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                          <div className="flex justify-between border-t pt-2">
-                                            <span className="font-medium text-gray-800">Saldo:</span>
-                                            <span
-                                              className={`font-bold ${item.saldo >= 0 ? "text-blue-600" : "text-red-600"}`}
-                                            >
-                                              <AnimatedCounter value={item.saldo} prefix="Kz " />
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </CardContent>
-                                    </Card>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        {selectedCategory === "pagamentos" && (
-                          <>
-                            {tab === "dinheiro" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Pagamentos em Dinheiro"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">
-                                    Transações em Dinheiro Recentes
-                                  </h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.pagamentos.dinheiro.map((pagamento) => (
-                                      <div
-                                        key={pagamento.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{pagamento.descricao}</p>
-                                          <p className="text-sm text-gray-500">{pagamento.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p
-                                              className={`font-bold ${pagamento.tipo === "Receita" ? "text-emerald-600" : "text-red-600"}`}
-                                            >
-                                              <AnimatedCounter value={pagamento.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant={pagamento.tipo === "Receita" ? "secondary" : "destructive"}
-                                              className={
-                                                activeTab === "dinheiro"
-                                                  ? "bg-green-100 text-green-800"
-                                                  : pagamento.tipo === "Receita"
-                                                    ? "transition-colors duration-200"
-                                                    : ""
-                                              }
-                                            >
-                                              {pagamento.tipo}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "pagamentos",
-                                                    tab: "dinheiro",
-                                                    id: pagamento.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "cartao" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Pagamentos no Cartão de Crédito"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Transações no Cartão Recentes</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.pagamentos.cartao.map((pagamento) => (
-                                      <div
-                                        key={pagamento.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{pagamento.descricao}</p>
-                                          <p className="text-sm text-gray-500">{pagamento.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p
-                                              className={`font-bold ${pagamento.tipo === "Receita" ? "text-emerald-600" : "text-red-600"}`}
-                                            >
-                                              <AnimatedCounter value={pagamento.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant={pagamento.tipo === "Receita" ? "secondary" : "destructive"}
-                                              className={
-                                                activeTab === "cartao"
-                                                  ? "bg-red-100 text-red-800"
-                                                  : pagamento.tipo === "Receita"
-                                                    ? "transition-colors duration-200"
-                                                    : ""
-                                              }
-                                            >
-                                              {pagamento.tipo}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "pagamentos",
-                                                    tab: "cartao",
-                                                    id: pagamento.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                            {tab === "digital" && (
-                              <div className="space-y-4">
-                                <AnalysisChart
-                                  {...getChartProps(tab)}
-                                  title="Análise de Pagamentos Digitais"
-                                  className="border"
-                                  style={{ borderColor: "#D1D5DB" }}
-                                />
-                                <div className="space-y-2">
-                                  <h3 className="text-lg font-semibold text-gray-800">Transações Digitais Recentes</h3>
-                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {data.pagamentos.digital.map((pagamento) => (
-                                      <div
-                                        key={pagamento.id}
-                                        className="flex justify-between items-center p-3 bg-white rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
-                                        style={{ borderColor: "#D1D5DB" }}
-                                      >
-                                        <div>
-                                          <p className="font-medium text-gray-800">{pagamento.descricao}</p>
-                                          <p className="text-sm text-gray-500">{pagamento.data}</p>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <p
-                                              className={`font-bold ${pagamento.tipo === "Receita" ? "text-emerald-600" : "text-red-600"}`}
-                                            >
-                                              <AnimatedCounter value={pagamento.valor} prefix="Kz " />
-                                            </p>
-                                            <Badge
-                                              variant={pagamento.tipo === "Receita" ? "secondary" : "destructive"}
-                                              className={
-                                                pagamento.tipo === "Receita" ? "transition-colors duration-200" : ""
-                                              }
-                                            >
-                                              {pagamento.tipo}
-                                            </Badge>
-                                          </div>
-                                          <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="text-red-500 hover:text-red-600" // Changed from text-gray-400
-                                                onClick={() =>
-                                                  setItemToDelete({
-                                                    category: "pagamentos",
-                                                    tab: "digital",
-                                                    id: pagamento.id,
-                                                  })
-                                                }
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                              <AlertDialogHeader>
-                                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                  Tem certeza de que deseja eliminar este dado? Esta ação não pode ser
-                                                  desfeita.
-                                                </AlertDialogDescription>
-                                              </AlertDialogHeader>
-                                              <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                <AlertDialogAction
-                                                  onClick={handleDeleteItem}
-                                                  className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                  Eliminar
-                                                </AlertDialogAction>
-                                              </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                          </AlertDialog>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            )}
+                              )}
+                            </div>
                           </>
                         )}
                       </TabsContent>
@@ -1721,11 +564,25 @@ export default function AnalisePage() {
           </div>
         </main>
       </div>
+      <BottomNav />
 
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="analise" />
-      </div>
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza de que deseja excluir este item? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
