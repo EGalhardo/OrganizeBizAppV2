@@ -125,10 +125,6 @@ export default function MetasPage() {
   useEffect(() => {
     window.scrollTo(0, 0)
     loadMetas()
-  }, [])
-
-  useEffect(() => {
-    loadMetas()
   }, [selectedModule])
 
   const loadMetas = async () => {
