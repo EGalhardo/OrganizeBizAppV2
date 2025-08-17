@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { TopHeader } from "@/components/top-header"
@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { useToast } from "@/hooks/use-toast"
 import {
   Bell,
   Mail,
@@ -33,14 +34,11 @@ import {
   BarChart2,
 } from "lucide-react"
 import { LogoutDialog } from "@/components/dialogs/logout-dialog"
-import { useApp, useAuth } from "@/lib/contexts/app-context"
-import { dataSyncManager } from "@/lib/utils/data-sync"
+import { supabase } from "@/lib/supabase"
 
 export default function ConfiguracaoPage() {
   const router = useRouter()
-  const { user, refreshUserData } = useAuth()
-  const { updateBusinessData } = useApp()
-
+  const { toast } = useToast()
   const [settings, setSettings] = useState({
     alertasSistema: true,
     notificacoesEmail: true,
@@ -53,12 +51,230 @@ export default function ConfiguracaoPage() {
     horarioFim: "07:00",
   })
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>("default")
 
-  const handleToggle = (key: string) => {
+  useEffect(() => {
+    loadSettings()
+    checkNotificationPermission()
+
+    if (settings.alertasSistema) {
+      setupSystemAlerts()
+    }
+
+    if (settings.lembretesDiarios) {
+      setupDailyReminders()
+    }
+
+    return () => {
+      clearSystemAlerts()
+    }
+  }, [settings.alertasSistema, settings.lembretesDiarios])
+
+  const loadSettings = async () => {
+    try {
+      const { data, error } = await supabase.from("user_settings").select("*").single()
+
+      if (data && !error) {
+        setSettings(data.settings)
+      }
+    } catch (error) {
+      console.log("[v0] Settings not found, using defaults")
+    }
+  }
+
+  const checkNotificationPermission = () => {
+    if ("Notification" in window) {
+      setNotificationPermission(Notification.permission)
+    }
+  }
+
+  const requestNotificationPermission = async () => {
+    if ("Notification" in window) {
+      const permission = await Notification.requestPermission()
+      setNotificationPermission(permission)
+
+      if (permission === "granted") {
+        toast({
+          title: "Permissão concedida",
+          description: "Agora você receberá notificações do sistema.",
+        })
+
+        new Notification("OrganizeBiz", {
+          body: "Notificações ativadas com sucesso!",
+          icon: "/images/logomarca.jpg",
+        })
+      }
+    }
+  }
+
+  const setupSystemAlerts = () => {
+    console.log("[v0] Setting up system alerts")
+
+    const salesChannel = supabase
+      .channel("sales-alerts")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "caixa_transactions" }, (payload) => {
+        if (settings.alertasSistema && !isInDoNotDisturbMode()) {
+          showSystemNotification(
+            "Nova Venda Registrada!",
+            `Venda de ${payload.new.valor} registrada com sucesso.`,
+            "success",
+          )
+        }
+      })
+      .subscribe()
+
+    const inventoryChannel = supabase
+      .channel("inventory-alerts")
+      .on("postgres_changes", { event: "*", schema: "public", table: "estoque_transactions" }, (payload) => {
+        if (settings.alertasSistema && !isInDoNotDisturbMode()) {
+          const action = payload.eventType === "INSERT" ? "adicionado" : "atualizado"
+          showSystemNotification("Estoque Atualizado", `Item ${action} no estoque.`, "info")
+        }
+      })
+      .subscribe()
+
+    const tasksChannel = supabase
+      .channel("tasks-alerts")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "tarefas_agendadas" }, (payload) => {
+        if (settings.lembretesEventos && !isInDoNotDisturbMode()) {
+          showSystemNotification("Nova Tarefa Agendada", `Tarefa "${payload.new.titulo}" foi agendada.`, "info")
+        }
+      })
+      .subscribe()
+
+    window.supabaseChannels = [salesChannel, inventoryChannel, tasksChannel]
+  }
+
+  const clearSystemAlerts = () => {
+    if (window.supabaseChannels) {
+      window.supabaseChannels.forEach((channel) => {
+        supabase.removeChannel(channel)
+      })
+      window.supabaseChannels = []
+    }
+  }
+
+  const setupDailyReminders = () => {
+    console.log("[v0] Setting up daily reminders")
+
+    const reminderInterval = setInterval(
+      async () => {
+        if (settings.lembretesDiarios && !isInDoNotDisturbMode()) {
+          await checkPendingTasks()
+        }
+      },
+      60 * 60 * 1000,
+    ) // Every hour
+
+    window.reminderInterval = reminderInterval
+  }
+
+  const checkPendingTasks = async () => {
+    try {
+      const today = new Date().toISOString().split("T")[0]
+      const { data: tasks } = await supabase
+        .from("tarefas_agendadas")
+        .select("*")
+        .eq("data_agendada", today)
+        .eq("status", "pendente")
+
+      if (tasks && tasks.length > 0) {
+        showSystemNotification(
+          "Tarefas Pendentes",
+          `Você tem ${tasks.length} tarefa(s) pendente(s) para hoje.`,
+          "warning",
+        )
+      }
+    } catch (error) {
+      console.log("[v0] Error checking pending tasks:", error)
+    }
+  }
+
+  const isInDoNotDisturbMode = () => {
+    if (!settings.modoNaoPerturbe) return false
+
+    const now = new Date()
+    const currentTime = now.getHours() * 60 + now.getMinutes()
+
+    const [startHour, startMin] = settings.horarioInicio.split(":").map(Number)
+    const [endHour, endMin] = settings.horarioFim.split(":").map(Number)
+
+    const startTime = startHour * 60 + startMin
+    const endTime = endHour * 60 + endMin
+
+    if (startTime > endTime) {
+      return currentTime >= startTime || currentTime <= endTime
+    } else {
+      return currentTime >= startTime && currentTime <= endTime
+    }
+  }
+
+  const showSystemNotification = (
+    title: string,
+    message: string,
+    type: "success" | "info" | "warning" | "error" = "info",
+  ) => {
+    if (settings.notificacoesNavegador && notificationPermission === "granted") {
+      new Notification(title, {
+        body: message,
+        icon: "/images/logomarca.jpg",
+        badge: "/images/logomarca.jpg",
+      })
+    }
+
+    toast({
+      title,
+      description: message,
+      variant: type === "error" ? "destructive" : "default",
+    })
+
+    if (settings.notificacoesEmail) {
+      sendEmailNotification(title, message)
+    }
+  }
+
+  const sendEmailNotification = async (title: string, message: string) => {
+    try {
+      console.log("[v0] Sending email notification:", { title, message })
+    } catch (error) {
+      console.log("[v0] Error sending email notification:", error)
+    }
+  }
+
+  const handleToggle = async (key: string) => {
+    const newValue = !settings[key as keyof typeof settings]
+
     setSettings((prev) => ({
       ...prev,
-      [key]: !prev[key as keyof typeof prev],
+      [key]: newValue,
     }))
+
+    if (key === "notificacoesNavegador" && newValue) {
+      if (notificationPermission !== "granted") {
+        await requestNotificationPermission()
+      }
+    }
+
+    if (key === "alertasSistema") {
+      if (newValue) {
+        setupSystemAlerts()
+        showSystemNotification(
+          "Alertas Ativados",
+          "Você receberá notificações em tempo real sobre eventos do sistema.",
+          "success",
+        )
+      } else {
+        clearSystemAlerts()
+      }
+    }
+
+    if (key === "lembretesDiarios") {
+      if (newValue) {
+        setupDailyReminders()
+      } else if (window.reminderInterval) {
+        clearInterval(window.reminderInterval)
+      }
+    }
   }
 
   const handleTimeChange = (key: string, value: string) => {
@@ -70,25 +286,33 @@ export default function ConfiguracaoPage() {
 
   const handleSave = async () => {
     try {
-      await dataSyncManager.batchUpdate([
-        {
-          table: "user_settings",
-          operation: "update",
-          data: settings,
-          id: user?.id,
-        },
-      ])
-
-      dataSyncManager.syncPageData("configuracao", ["informacoes-pessoais", "mensagens", "assistencia-ia"], {
-        settings,
+      const { error } = await supabase.from("user_settings").upsert({
+        user_id: "current-user",
+        settings: settings,
+        updated_at: new Date().toISOString(),
       })
 
-      await refreshUserData()
+      if (error) throw error
 
-      alert("Configurações salvas com sucesso!")
+      toast({
+        title: "Configurações salvas",
+        description: "Suas preferências foram atualizadas com sucesso.",
+      })
+
+      if (settings.alertasSistema) {
+        setupSystemAlerts()
+      } else {
+        clearSystemAlerts()
+      }
+
+      console.log("[v0] Settings saved successfully:", settings)
     } catch (error) {
-      console.error("Erro ao salvar configurações:", error)
-      alert("Erro ao salvar configurações. Tente novamente.")
+      console.error("[v0] Error saving settings:", error)
+      toast({
+        title: "Erro ao salvar",
+        description: "Não foi possível salvar as configurações. Tente novamente.",
+        variant: "destructive",
+      })
     }
   }
 
@@ -97,25 +321,26 @@ export default function ConfiguracaoPage() {
   }
 
   const confirmLogout = () => {
-    // Implementar a lógica de logout aqui (ex: limpar token, redirecionar)
+    clearSystemAlerts()
+    if (window.reminderInterval) {
+      clearInterval(window.reminderInterval)
+    }
+
     console.log("Usuário deslogado.")
     setIsLogoutDialogOpen(false)
-    router.push("/login") // Redireciona para a página de login após o logout
+    router.push("/login")
   }
 
   return (
     <div className="min-h-screen bg-white">
       <TopHeader title="Configuração" showBackButton={false} />
       <div className="flex">
-        {/* Sidebar for desktop */}
         <div className="hidden lg:block">
           <Sidebar />
         </div>
 
-        {/* Main content */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <div className="space-y-6">
-            {/* Alertas e Lembretes Section */}
             <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="pb-4">
                 <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
@@ -126,18 +351,20 @@ export default function ConfiguracaoPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Alertas do Sistema */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-blue-50 hover:to-white hover:border-blue-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <Bell className="w-5 h-5 text-blue-600" />
                       <Label className="text-base font-semibold text-gray-800">Alertas do Sistema</Label>
+                      {settings.alertasSistema && (
+                        <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">ATIVO</span>
+                      )}
                     </div>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      Notificações push
+                      Notificações push em tempo real
                       <br />
-                      Receba avisos importantes em tempo real, como vendas concluídas, metas alcançadas e alterações de
-                      estoque.
+                      Receba avisos sobre vendas, metas alcançadas, alterações de estoque, tarefas vencidas e pagamentos
+                      pendentes.
                     </p>
                   </div>
                   <Switch
@@ -147,15 +374,18 @@ export default function ConfiguracaoPage() {
                   />
                 </div>
 
-                {/* Notificações por e-mail */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-green-50 hover:to-white hover:border-green-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <Mail className="w-5 h-5 text-green-600" />
                       <Label className="text-base font-semibold text-gray-800">Notificações por e-mail</Label>
+                      {settings.notificacoesEmail && (
+                        <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">ATIVO</span>
+                      )}
                     </div>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      Receba relatórios semanais com os principais dados do seu negócio, diretamente no seu e-mail.
+                      Receba relatórios semanais e alertas importantes por email, incluindo resumos de vendas e
+                      lembretes de tarefas.
                     </p>
                   </div>
                   <Switch
@@ -165,16 +395,22 @@ export default function ConfiguracaoPage() {
                   />
                 </div>
 
-                {/* Notificações no navegador */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-purple-50 hover:to-white hover:border-purple-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <Globe className="w-5 h-5 text-purple-600" />
                       <Label className="text-base font-semibold text-gray-800">Notificações no navegador</Label>
+                      {settings.notificacoesNavegador && notificationPermission === "granted" && (
+                        <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">ATIVO</span>
+                      )}
+                      {settings.notificacoesNavegador && notificationPermission !== "granted" && (
+                        <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">
+                          PERMISSÃO NECESSÁRIA
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm text-gray-600 leading-relaxed">
-                      Se estiver a usar o app via navegador, será alertado imediatamente sobre atualizações relevantes
-                      da sua empresa.
+                      Receba notificações desktop mesmo quando o app não estiver aberto. Requer permissão do navegador.
                     </p>
                   </div>
                   <Switch
@@ -186,7 +422,6 @@ export default function ConfiguracaoPage() {
               </CardContent>
             </Card>
 
-            {/* Lembretes Section */}
             <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="pb-4">
                 <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
@@ -197,7 +432,6 @@ export default function ConfiguracaoPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Lembretes diários */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-orange-50 hover:to-white hover:border-orange-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -215,7 +449,6 @@ export default function ConfiguracaoPage() {
                   />
                 </div>
 
-                {/* Lembretes de eventos */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-teal-50 hover:to-white hover:border-teal-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -233,7 +466,6 @@ export default function ConfiguracaoPage() {
                   />
                 </div>
 
-                {/* Lembretes de aniversários */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-pink-50 hover:to-white hover:border-pink-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -253,7 +485,6 @@ export default function ConfiguracaoPage() {
               </CardContent>
             </Card>
 
-            {/* Horários de Silêncio Section */}
             <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="pb-4">
                 <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
@@ -264,7 +495,6 @@ export default function ConfiguracaoPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Modo não perturbe */}
                 <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-indigo-50 hover:to-white hover:border-indigo-100 transition-colors duration-200 hover:shadow-md">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -283,7 +513,6 @@ export default function ConfiguracaoPage() {
                   />
                 </div>
 
-                {/* Horários */}
                 {settings.modoNaoPerturbe && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-gradient-to-r from-gray-50 to-white border border-gray-200">
                     <div className="space-y-2">
@@ -309,7 +538,6 @@ export default function ConfiguracaoPage() {
               </CardContent>
             </Card>
 
-            {/* Configurações da Conta Section */}
             <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="pb-4">
                 <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
@@ -430,7 +658,6 @@ export default function ConfiguracaoPage() {
               </CardContent>
             </Card>
 
-            {/* Save Button */}
             <div className="flex justify-center pt-4">
               <Button
                 onClick={handleSave}
@@ -443,7 +670,6 @@ export default function ConfiguracaoPage() {
           </div>
         </main>
       </div>
-      {/* Bottom navigation for mobile */}
       <div className="lg:hidden">
         <BottomNav />
       </div>

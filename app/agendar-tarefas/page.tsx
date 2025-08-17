@@ -11,18 +11,13 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Calendar, Clock, User, FileText, AlertCircle, MessageSquare, CheckCircle } from "lucide-react"
-import { useAuth, useBusiness } from "@/lib/contexts/app-context"
-import { usePageData } from "@/lib/hooks/use-page-data"
-import { toast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
-import { dataSyncManager } from "@/lib/utils/data-sync"
+import { Calendar, Clock, User, FileText, AlertCircle, MessageSquare, CheckCircle, Bell, Repeat } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { supabase } from "@/lib/supabase/client"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AgendarTarefasPage() {
-  const router = useRouter()
-  const { user, userProfile } = useAuth()
-  const { businessData, updateBusinessData } = useBusiness()
-
+  const { toast } = useToast()
   const [formData, setFormData] = useState({
     funcionario: "",
     descricao: "",
@@ -32,106 +27,81 @@ export default function AgendarTarefasPage() {
     horaTermino: "",
     prioridade: "",
     observacoes: "",
-    relatedBudgetId: "",
+    lembrete: false,
+    tempoLembrete: "15",
+    recorrencia: "nenhuma",
+    categoria: "",
   })
 
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const { addItem: addTask } = usePageData({
-    table: "tasks",
-    select: "*",
-  })
-
-  const { data: employees } = usePageData({
-    table: "employees",
-    select: "*",
-  })
-
-  const { data: budgets } = usePageData({
-    table: "budgets",
-    select: "id, client_name, status",
-    filters: { status: "sent" },
-  })
-
-  const { addItem: addTaskHistory } = usePageData({
-    table: "task_history",
-    select: "*",
-  })
+  const [funcionarios, setFuncionarios] = useState<Array<{ id: string; nome: string }>>([])
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    loadFuncionarios()
   }, [])
+
+  const loadFuncionarios = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("trabalhadores")
+        .select("id, nome")
+        .eq("status", "ativo")
+        .is("deleted_at", null)
+
+      if (error) throw error
+      setFuncionarios(data || [])
+    } catch (error) {
+      console.error("Erro ao carregar funcionários:", error)
+      setFuncionarios([
+        { id: "1", nome: "João Silva" },
+        { id: "2", nome: "Maria Santos" },
+        { id: "3", nome: "Pedro Costa" },
+        { id: "4", nome: "Ana Oliveira" },
+      ])
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (!user) {
-      toast({
-        title: "Erro",
-        description: "Você precisa estar logado para agendar tarefas.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    if (!formData.funcionario || !formData.descricao || !formData.dataInicio || !formData.horaInicio) {
-      toast({
-        title: "Campos Obrigatórios",
-        description: "Preencha todos os campos obrigatórios.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsSubmitting(true)
+    setLoading(true)
 
     try {
-      const startDateTime = new Date(`${formData.dataInicio}T${formData.horaInicio}`)
-      const endDateTime =
-        formData.dataTermino && formData.horaTermino
-          ? new Date(`${formData.dataTermino}T${formData.horaTermino}`)
-          : new Date(startDateTime.getTime() + 60 * 60 * 1000) // 1 hora depois se não especificado
+      if (!formData.funcionario || !formData.descricao || !formData.dataInicio || !formData.horaInicio) {
+        toast({
+          title: "Erro",
+          description: "Por favor, preencha todos os campos obrigatórios.",
+          variant: "destructive",
+        })
+        return
+      }
 
-      const newTask = await addTask({
-        title: `Tarefa para ${formData.funcionario}`,
-        description: formData.descricao,
-        assigned_to: formData.funcionario,
-        created_by: user.id,
-        start_date: startDateTime.toISOString(),
-        due_date: endDateTime.toISOString(),
-        priority: formData.prioridade || "medium",
-        status: "pending",
-        task_type: "manual",
-        notes: formData.observacoes,
-        related_budget_id: formData.relatedBudgetId || null,
-      })
+      const tarefaData = {
+        funcionario_id: formData.funcionario,
+        titulo: formData.descricao.substring(0, 100), // First 100 chars as title
+        descricao: formData.descricao,
+        data_inicio: `${formData.dataInicio}T${formData.horaInicio}:00`,
+        data_termino:
+          formData.dataTermino && formData.horaTermino ? `${formData.dataTermino}T${formData.horaTermino}:00` : null,
+        prioridade: formData.prioridade,
+        categoria: formData.categoria || "geral",
+        observacoes: formData.observacoes,
+        lembrete_ativo: formData.lembrete,
+        tempo_lembrete: formData.lembrete ? Number.parseInt(formData.tempoLembrete) : null,
+        recorrencia: formData.recorrencia !== "nenhuma" ? formData.recorrencia : null,
+        status: "pendente",
+        criado_em: new Date().toISOString(),
+      }
 
-      await addTaskHistory({
-        task_id: newTask.id,
-        action_type: "created",
-        description: `Tarefa criada e atribuída a ${formData.funcionario}`,
-        assigned_to: formData.funcionario,
-        priority: formData.prioridade,
-      })
+      const { error } = await supabase.from("tarefas").insert([tarefaData])
 
-      dataSyncManager.syncPageData("tasks", ["agendar-tarefas", "tarefas-agendadas", "orcamento"], {
-        action: "task_created",
-        task: newTask,
-        relatedBudget: formData.relatedBudgetId,
-      })
-
-      // Atualizar dados de negócio
-      updateBusinessData({
-        totalTasks: (businessData.totalTasks || 0) + 1,
-        pendingTasks: (businessData.pendingTasks || 0) + 1,
-      })
+      if (error) throw error
 
       toast({
-        title: "Tarefa Agendada!",
-        description: `Tarefa criada com sucesso para ${formData.funcionario}.`,
+        title: "Sucesso",
+        description: "Tarefa agendada com sucesso!",
       })
 
-      // Resetar formulário
       setFormData({
         funcionario: "",
         descricao: "",
@@ -141,13 +111,11 @@ export default function AgendarTarefasPage() {
         horaTermino: "",
         prioridade: "",
         observacoes: "",
-        relatedBudgetId: "",
+        lembrete: false,
+        tempoLembrete: "15",
+        recorrencia: "nenhuma",
+        categoria: "",
       })
-
-      // Redirecionar para tarefas agendadas
-      setTimeout(() => {
-        router.push("/tarefas-agendadas")
-      }, 1500)
     } catch (error) {
       console.error("Erro ao agendar tarefa:", error)
       toast({
@@ -156,21 +124,21 @@ export default function AgendarTarefasPage() {
         variant: "destructive",
       })
     } finally {
-      setIsSubmitting(false)
+      setLoading(false)
     }
   }
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case "high":
+      case "alta":
         return "text-red-600 bg-red-50 border-red-200"
-      case "medium":
+      case "media":
         return "text-yellow-600 bg-yellow-50 border-yellow-200"
-      case "low":
+      case "baixa":
         return "text-green-600 bg-green-50 border-green-200"
       default:
         return "text-gray-600 bg-gray-50 border-gray-200"
@@ -226,51 +194,36 @@ export default function AgendarTarefasPage() {
                         <SelectValue placeholder="Selecione o funcionário" />
                       </SelectTrigger>
                       <SelectContent>
-                        {employees.map((employee) => (
-                          <SelectItem key={employee.id} value={employee.id}>
-                            {employee.name} - {employee.department}
+                        {funcionarios.map((funcionario) => (
+                          <SelectItem key={funcionario.id} value={funcionario.id}>
+                            {funcionario.nome}
                           </SelectItem>
                         ))}
-                        {employees.length === 0 && (
-                          <>
-                            <SelectItem value="joao">João Silva - Vendas</SelectItem>
-                            <SelectItem value="maria">Maria Santos - Atendimento</SelectItem>
-                            <SelectItem value="pedro">Pedro Costa - Estoque</SelectItem>
-                            <SelectItem value="ana">Ana Oliveira - Financeiro</SelectItem>
-                          </>
-                        )}
                       </SelectContent>
                     </Select>
                   </div>
 
-                  {/* Orçamento Relacionado */}
-                  {budgets.length > 0 && (
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="relatedBudgetId"
-                        className="text-base font-semibold text-gray-700 flex items-center gap-2"
-                      >
-                        <FileText className="w-4 h-4 text-purple-500" />
-                        Orçamento Relacionado (Opcional)
-                      </Label>
-                      <Select
-                        value={formData.relatedBudgetId}
-                        onValueChange={(value) => handleInputChange("relatedBudgetId", value)}
-                      >
-                        <SelectTrigger className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl">
-                          <SelectValue placeholder="Selecione um orçamento (opcional)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">Nenhum orçamento</SelectItem>
-                          {budgets.map((budget) => (
-                            <SelectItem key={budget.id} value={budget.id}>
-                              {budget.client_name} - {budget.id}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
+                  {/* Categoria */}
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-purple-500" />
+                      Categoria
+                    </Label>
+                    <Select value={formData.categoria} onValueChange={(value) => handleInputChange("categoria", value)}>
+                      <SelectTrigger className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl">
+                        <SelectValue placeholder="Selecione a categoria" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="caixa">Caixa</SelectItem>
+                        <SelectItem value="estoque">Estoque</SelectItem>
+                        <SelectItem value="clientes">Clientes</SelectItem>
+                        <SelectItem value="fornecedores">Fornecedores</SelectItem>
+                        <SelectItem value="transferencias">Transferências</SelectItem>
+                        <SelectItem value="pagamentos">Pagamentos</SelectItem>
+                        <SelectItem value="geral">Geral</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
 
                   {/* Descrição da Tarefa */}
                   <div className="space-y-2">
@@ -287,7 +240,6 @@ export default function AgendarTarefasPage() {
                       value={formData.descricao}
                       onChange={(e) => handleInputChange("descricao", e.target.value)}
                       className="min-h-[100px] border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl resize-none"
-                      required
                     />
                   </div>
 
@@ -305,14 +257,12 @@ export default function AgendarTarefasPage() {
                           value={formData.dataInicio}
                           onChange={(e) => handleInputChange("dataInicio", e.target.value)}
                           className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
-                          required
                         />
                         <Input
                           type="time"
                           value={formData.horaInicio}
                           onChange={(e) => handleInputChange("horaInicio", e.target.value)}
                           className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
-                          required
                         />
                       </div>
                     </div>
@@ -347,7 +297,7 @@ export default function AgendarTarefasPage() {
                       className="text-base font-semibold text-gray-700 flex items-center gap-2"
                     >
                       <AlertCircle className="w-4 h-4 text-red-500" />
-                      Prioridade
+                      Prioridade *
                     </Label>
                     <Select
                       value={formData.prioridade}
@@ -357,24 +307,86 @@ export default function AgendarTarefasPage() {
                         <SelectValue placeholder="Selecione a prioridade" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="high" className="text-red-600">
+                        <SelectItem value="alta" className="text-red-600">
                           <div className="flex items-center gap-2">
                             <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                             Alta Prioridade
                           </div>
                         </SelectItem>
-                        <SelectItem value="medium" className="text-yellow-600">
+                        <SelectItem value="media" className="text-yellow-600">
                           <div className="flex items-center gap-2">
                             <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                             Média Prioridade
                           </div>
                         </SelectItem>
-                        <SelectItem value="low" className="text-green-600">
+                        <SelectItem value="baixa" className="text-green-600">
                           <div className="flex items-center gap-2">
                             <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                             Baixa Prioridade
                           </div>
                         </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Configurações de Lembrete */}
+                  <div className="space-y-4 p-4 bg-blue-50 rounded-xl border border-blue-200">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="lembrete"
+                        checked={formData.lembrete}
+                        onCheckedChange={(checked) => handleInputChange("lembrete", checked as boolean)}
+                      />
+                      <Label
+                        htmlFor="lembrete"
+                        className="text-base font-semibold text-gray-700 flex items-center gap-2"
+                      >
+                        <Bell className="w-4 h-4 text-blue-500" />
+                        Ativar Lembrete
+                      </Label>
+                    </div>
+
+                    {formData.lembrete && (
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium text-gray-600">Tempo de antecedência</Label>
+                        <Select
+                          value={formData.tempoLembrete}
+                          onValueChange={(value) => handleInputChange("tempoLembrete", value)}
+                        >
+                          <SelectTrigger className="h-10 border-gray-200 focus:border-blue-500 rounded-lg">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="5">5 minutos antes</SelectItem>
+                            <SelectItem value="15">15 minutos antes</SelectItem>
+                            <SelectItem value="30">30 minutos antes</SelectItem>
+                            <SelectItem value="60">1 hora antes</SelectItem>
+                            <SelectItem value="1440">1 dia antes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Configurações de Recorrência */}
+                  <div className="space-y-2">
+                    <Label className="text-base font-semibold text-gray-700 flex items-center gap-2">
+                      <Repeat className="w-4 h-4 text-purple-500" />
+                      Recorrência
+                    </Label>
+                    <Select
+                      value={formData.recorrencia}
+                      onValueChange={(value) => handleInputChange("recorrencia", value)}
+                    >
+                      <SelectTrigger className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl">
+                        <SelectValue placeholder="Selecione a recorrência" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="nenhuma">Não repetir</SelectItem>
+                        <SelectItem value="diaria">Diariamente</SelectItem>
+                        <SelectItem value="semanal">Semanalmente</SelectItem>
+                        <SelectItem value="mensal">Mensalmente</SelectItem>
+                        <SelectItem value="anual">Anualmente</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -401,11 +413,11 @@ export default function AgendarTarefasPage() {
                   <div className="pt-4">
                     <Button
                       type="submit"
-                      disabled={isSubmitting}
+                      disabled={loading}
                       className="w-full h-14 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Calendar className="w-5 h-5 mr-2" />
-                      {isSubmitting ? "Agendando..." : "Agendar Tarefa"}
+                      {loading ? "Agendando..." : "Agendar Tarefa"}
                     </Button>
                   </div>
                 </form>

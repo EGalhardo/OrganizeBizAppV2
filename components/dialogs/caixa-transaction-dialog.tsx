@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@supabase/supabase-js"
+
+const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
 interface CaixaTransactionDialogProps {
   open: boolean
@@ -92,6 +95,71 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     }
 
     try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
+
+      if (authError || !user) {
+        toast({
+          title: "Erro de Autenticação",
+          description: "Você precisa estar logado para registrar transações.",
+          variant: "destructive",
+        })
+        setIsLoading(false)
+        return
+      }
+
+      let anexoUrl = null
+      if (formData.anexo && formData.anexo.startsWith("data:")) {
+        const response = await fetch(formData.anexo)
+        const blob = await response.blob()
+
+        const timestamp = Date.now()
+        const randomId = Math.random().toString(36).substring(2, 15)
+        const fileName = `caixa-transaction-${timestamp}-${randomId}.jpg`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage.from("produto").upload(fileName, blob, {
+          cacheControl: "3600",
+          upsert: false,
+        })
+
+        if (uploadError) {
+          throw new Error(`Erro no upload do anexo: ${uploadError.message}`)
+        }
+
+        const { data: publicUrlData } = supabase.storage.from("produto").getPublicUrl(fileName)
+
+        anexoUrl = publicUrlData.publicUrl
+      }
+
+      const { data, error } = await supabase
+        .from("caixa_transactions")
+        .insert([
+          {
+            user_id: user.id,
+            tipo: formData.tipo,
+            nome: formData.nome,
+            quantidade: Number.parseInt(formData.quantidade),
+            valor_total: Number.parseFloat(formData.valorTotal),
+            metodo_pagamento: formData.metodoPagamento,
+            status_pagamento: formData.statusPagamento,
+            entidade_devedora: formData.entidadeDevedora || null,
+            anexo_url: anexoUrl,
+          },
+        ])
+        .select()
+        .single()
+
+      if (error) {
+        throw new Error(`Erro ao salvar transação: ${error.message}`)
+      }
+
+      toast({
+        title: "Sucesso!",
+        description: "Transação registrada com sucesso.",
+      })
+
       await onSubmit({
         tipo: formData.tipo as "Receita" | "Despesa",
         nome: formData.nome,
@@ -100,13 +168,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
         metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
         statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
         entidadeDevedora: formData.entidadeDevedora,
-        anexo: formData.anexo || undefined,
+        anexo: anexoUrl || undefined,
       })
-      toast({
-        title: "Sucesso!",
-        description: "Transação registrada com sucesso.",
-      })
-      // Reset form
+
       setFormData({
         tipo: "",
         nome: "",
@@ -122,7 +186,8 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       console.error("Erro ao registrar transação:", error)
       toast({
         title: "Erro",
-        description: "Ocorreu um erro ao registrar a transação. Tente novamente.",
+        description:
+          error instanceof Error ? error.message : "Ocorreu um erro ao registrar a transação. Tente novamente.",
         variant: "destructive",
       })
     } finally {
@@ -148,7 +213,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -166,11 +230,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
@@ -198,7 +260,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
@@ -215,7 +276,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
 
-                {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Hash className="w-4 h-4" />
@@ -234,7 +294,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
                     Valor Total
@@ -258,7 +317,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.valorTotal && <p className="text-red-500 text-sm mt-1">{errors.valorTotal}</p>}
                 </div>
 
-                {/* Método de Pagamento */}
                 <div className="space-y-3">
                   <Label
                     htmlFor="metodoPagamento"
@@ -298,7 +356,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.metodoPagamento && <p className="text-red-500 text-sm mt-1">{errors.metodoPagamento}</p>}
                 </div>
 
-                {/* Status do Pagamento */}
                 <div className="space-y-3">
                   <Label
                     htmlFor="statusPagamento"
@@ -332,7 +389,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
                 </div>
 
-                {/* Entidade Devedora */}
                 <div className="md:col-span-2 space-y-3">
                   <Label
                     htmlFor="entidadeDevedora"
@@ -350,7 +406,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   />
                 </div>
 
-                {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
@@ -403,7 +458,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button

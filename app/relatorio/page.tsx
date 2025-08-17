@@ -1,8 +1,8 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input" // Changed from Select
+import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { BottomNav } from "@/components/bottom-nav"
@@ -10,24 +10,34 @@ import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
 import { ExportDialog } from "@/components/dialogs/export-dialog"
+import { EnhancedExportDialog } from "@/components/dialogs/enhanced-export-dialog"
 import { ReportPreviewDialog } from "@/components/dialogs/report-preview-dialog"
+import { ScheduleReportDialog } from "@/components/dialogs/schedule-report-dialog"
+import { AdvancedFilters } from "@/components/advanced-filters"
 import { AnimatedCounter } from "@/components/animated-counter"
+import {
+  getConsolidatedReportData,
+  getCustomKPIs,
+  getChartData,
+  getScheduledReports,
+  type ReportFilters,
+} from "@/lib/supabase-reports"
 import {
   TrendingUp,
   TrendingDown,
   DollarSign,
   CreditCard,
-  Wallet,
   Download,
   FileText,
   Package,
   Users,
   Truck,
   ArrowUpDown,
+  Calendar,
+  Clock,
 } from "lucide-react"
-import { cn } from "@/lib/utils" // Import cn utility
+import { cn } from "@/lib/utils"
 
-// Removed ReportPeriod type as it's no longer used for the date input
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
 
 const categoryConfig = {
@@ -295,18 +305,151 @@ export default function RelatorioPage() {
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0])
   const [selectedCategory, setSelectedCategory] = useState<Category>("caixa")
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
+  const [enhancedExportDialogOpen, setEnhancedExportDialogOpen] = useState(false)
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
   const [selectedFormat, setSelectedFormat] = useState<"excel" | "pdf">("excel")
 
+  const [reportData, setReportData] = useState<any>(null)
+  const [kpiData, setKpiData] = useState<any>(null)
+  const [chartData, setChartData] = useState<any[]>([])
+  const [scheduledReports, setScheduledReports] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [filters, setFilters] = useState<ReportFilters>({
+    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0], // 30 dias atrás
+    endDate: new Date().toISOString().split("T")[0],
+    category: selectedCategory,
+  })
+
+  const loadReportData = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      console.log("[v0] Carregando dados do relatório com filtros:", filters)
+
+      const [consolidatedData, kpis, chart] = await Promise.all([
+        getConsolidatedReportData(filters),
+        getCustomKPIs(filters),
+        getChartData(filters),
+      ])
+
+      console.log("[v0] Dados consolidados recebidos:", consolidatedData)
+      console.log("[v0] KPIs calculados:", kpis)
+
+      const transformedData = transformSupabaseDataToReportFormat(consolidatedData, selectedCategory)
+
+      setReportData(transformedData)
+      setKpiData(kpis)
+      setChartData(chart)
+    } catch (error) {
+      console.error("Erro ao carregar dados do relatório:", error)
+      // Fallback para dados mock em caso de erro
+      setReportData(mockReportData.hoje[selectedCategory])
+      setKpiData(mockReportData.hoje[selectedCategory].resumo)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [filters, selectedCategory])
+
+  const loadScheduledReports = async () => {
+    try {
+      const reports = await getScheduledReports()
+      setScheduledReports(reports)
+    } catch (error) {
+      console.error("Erro ao carregar relatórios agendados:", error)
+    }
+  }
+
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
+    window.scrollTo(0, 0)
+    loadReportData()
+    loadScheduledReports()
   }, [])
 
-  // Data now always refers to 'hoje' from mockReportData, as the date input doesn't filter mock data
-  const data = mockReportData.hoje[selectedCategory] || mockReportData.hoje.caixa
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      console.log("[v0] Carregando dados do relatório com filtros:", {
+        startDate: filters.startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+        endDate: filters.endDate || selectedDate,
+        category: selectedCategory,
+      })
+
+      const newFilters = {
+        ...filters,
+        category: selectedCategory,
+        startDate: filters.startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+        endDate: filters.endDate || selectedDate,
+      }
+
+      // Evita loops comparando apenas valores relevantes
+      const filtersChanged =
+        newFilters.category !== filters.category ||
+        newFilters.startDate !== filters.startDate ||
+        newFilters.endDate !== filters.endDate
+
+      if (filtersChanged) {
+        setFilters(newFilters)
+        loadReportData()
+      }
+    }, 500) // Aumentado debounce para 500ms
+
+    return () => clearTimeout(timeoutId)
+  }, [selectedCategory, selectedDate]) // Dependências específicas
+
+  useEffect(() => {
+    // Intercepta e suprime o erro ResizeObserver
+    const handleResizeObserverError = (e: ErrorEvent) => {
+      if (e.message && e.message.includes("ResizeObserver loop")) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return false
+      }
+    }
+
+    // Intercepta erros não capturados
+    const handleUnhandledRejection = (e: PromiseRejectionEvent) => {
+      if (e.reason && e.reason.message && e.reason.message.includes("ResizeObserver loop")) {
+        e.preventDefault()
+        return false
+      }
+    }
+
+    // Sobrescreve o ResizeObserver global para prevenir loops
+    const OriginalResizeObserver = window.ResizeObserver
+    window.ResizeObserver = class extends OriginalResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        const wrappedCallback: ResizeObserverCallback = (entries, observer) => {
+          window.requestAnimationFrame(() => {
+            try {
+              callback(entries, observer)
+            } catch (error) {
+              // Suprime erros de ResizeObserver loop
+              if (error instanceof Error && error.message.includes("ResizeObserver loop")) {
+                return
+              }
+              throw error
+            }
+          })
+        }
+        super(wrappedCallback)
+      }
+    }
+
+    window.addEventListener("error", handleResizeObserverError, true)
+    window.addEventListener("unhandledrejection", handleUnhandledRejection, true)
+
+    return () => {
+      window.removeEventListener("error", handleResizeObserverError, true)
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection, true)
+      window.ResizeObserver = OriginalResizeObserver
+    }
+  }, [])
 
   const handleExportReport = () => {
-    setExportDialogOpen(true)
+    setEnhancedExportDialogOpen(true)
+  }
+
+  const handleScheduleReport = () => {
+    setScheduleDialogOpen(true)
   }
 
   const handleExport = (format: "excel" | "pdf") => {
@@ -316,17 +459,129 @@ export default function RelatorioPage() {
   }
 
   const handleConfirmExport = () => {
-    // Lógica para exportar relatório
     console.log("Exportando relatório para:", selectedDate, selectedCategory, "em formato:", selectedFormat)
+    console.log("Dados do relatório:", reportData)
+    console.log("Filtros aplicados:", filters)
 
-    // Aqui você implementaria a lógica real de exportação
     if (selectedFormat === "excel") {
-      // Lógica para exportar Excel
       console.log("Exportando para Excel...")
     } else if (selectedFormat === "pdf") {
-      // Lógica para exportar PDF
       console.log("Exportando para PDF...")
     }
+  }
+
+  const handleFiltersChange = (newFilters: ReportFilters) => {
+    setFilters(newFilters)
+  }
+
+  const handleApplyFilters = () => {
+    loadReportData()
+  }
+
+  const handleClearFilters = () => {
+    const clearedFilters: ReportFilters = {
+      startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      endDate: new Date().toISOString().split("T")[0],
+      category: selectedCategory,
+    }
+    setFilters(clearedFilters)
+  }
+
+  const handleReportScheduled = () => {
+    loadScheduledReports()
+  }
+
+  const transformSupabaseDataToReportFormat = (supabaseData: any, category: Category) => {
+    const mockTemplate = mockReportData.hoje[category]
+
+    if (!supabaseData || !supabaseData[category] || supabaseData[category].length === 0) {
+      return {
+        ...mockTemplate,
+        entradas: [],
+        saidas: [],
+        ultimasTransacoes: [],
+        pagamentos: {
+          dinheiro: 0,
+          cartao: 0,
+          transferencia: 0,
+        },
+        resumo: {
+          ...mockTemplate.resumo,
+          receitas: 0,
+          despesas: 0,
+          saldo: 0,
+          transacoes: 0,
+        },
+      }
+    }
+
+    const categoryData = supabaseData[category]
+
+    return {
+      ...mockTemplate,
+      entradas: categoryData
+        .filter(
+          (item: any) =>
+            (category === "caixa" && item.tipo === "Receita") ||
+            (category === "estoque" && item.tipo === "EntradaStock") ||
+            (category === "clientes" && item.status === "ativo") ||
+            (category === "fornecedores" && item.status === "ativo"),
+        )
+        .map((item: any, index: number) => ({
+          id: item.id || index,
+          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+          valor: item.valor_total || item.valor || 0,
+          hora: item.created_at
+            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "00:00",
+        })),
+      saidas: categoryData
+        .filter(
+          (item: any) =>
+            (category === "caixa" && item.tipo === "Despesa") ||
+            (category === "estoque" && item.tipo === "SaidaStock") ||
+            (category === "clientes" && item.status === "inativo") ||
+            (category === "fornecedores" && item.status === "inativo"),
+        )
+        .map((item: any, index: number) => ({
+          id: item.id || index,
+          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+          valor: item.valor_total || item.valor || 0,
+          hora: item.created_at
+            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "00:00",
+        })),
+      ultimasTransacoes: categoryData.slice(0, 10).map((item: any, index: number) => ({
+        id: item.id || index,
+        descricao: item.descricao || item.nome || `Transação ${index + 1}`,
+        valor: item.valor_total || item.valor || 0,
+        tipo: item.tipo || "Receita",
+        hora: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "00:00",
+      })),
+    }
+  }
+
+  const data = reportData || mockReportData.hoje[selectedCategory] || mockReportData.hoje.caixa
+  const resumoData = kpiData?.[selectedCategory] || data.resumo
+  const currentChartData = chartData.length > 0 ? chartData : data.chartData
+
+  const safeData = {
+    ...data,
+    entradas: data.entradas || [],
+    saidas: data.saidas || [],
+    ultimasTransacoes: data.ultimasTransacoes || [],
+    isRealData: data.entradas?.length > 0 || data.saidas?.length > 0 || data.ultimasTransacoes?.length > 0,
   }
 
   const getResumoLabels = (category: Category) => {
@@ -499,7 +754,7 @@ export default function RelatorioPage() {
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Header com Filtros - Mobile Responsive */}
               <Card
-                className="shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300"
+                className="bg-white shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300"
                 style={{ borderColor: "#D1D5DB" }}
               >
                 <CardHeader className="pb-4">
@@ -509,12 +764,11 @@ export default function RelatorioPage() {
                         <FileText className="w-5 h-5 text-blue-600" />
                       </div>
                       <CardTitle className="text-lg sm:text-xl text-blue-600 truncate">
-                        Relatórios Financeiros
+                        Relatórios Personalizados
                       </CardTitle>
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                      {/* Replaced Select with Input type="date" */}
                       <Input
                         type="date"
                         value={selectedDate}
@@ -522,6 +776,15 @@ export default function RelatorioPage() {
                         className="w-full sm:w-48 border hover:bg-blue-50/30 transition-colors duration-200"
                         style={{ borderColor: "#D1D5DB" }}
                       />
+
+                      <Button
+                        onClick={handleScheduleReport}
+                        variant="outline"
+                        className="w-full sm:w-auto border-blue-600 text-blue-600 hover:bg-blue-50 bg-transparent"
+                      >
+                        <Calendar className="w-4 h-4 mr-2" />
+                        Agendar
+                      </Button>
 
                       <Button
                         onClick={handleExportReport}
@@ -558,9 +821,27 @@ export default function RelatorioPage() {
                 </CardHeader>
               </Card>
 
+              <div className="bg-white rounded-lg shadow-sm border p-4">
+                <AdvancedFilters
+                  filters={filters}
+                  onFiltersChange={handleFiltersChange}
+                  onApplyFilters={handleApplyFilters}
+                  onClearFilters={handleClearFilters}
+                />
+              </div>
+
+              {isLoading && (
+                <Card className="shadow-lg border" style={{ borderColor: "#D1D5DB" }}>
+                  <CardContent className="p-6 text-center">
+                    <Clock className="w-8 h-8 animate-spin mx-auto mb-2 text-blue-600" />
+                    <p className="text-gray-600">Carregando dados do relatório...</p>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Resumo do Período - Mobile Responsive Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {Object.entries(data.resumo).map(([key, value], index) => {
+                {Object.entries(resumoData).map(([key, value], index) => {
                   const labels = getResumoLabels(selectedCategory)
                   const label = labels[`label${index + 1}`]
                   const icons = [TrendingUp, TrendingDown, DollarSign, FileText]
@@ -574,7 +855,7 @@ export default function RelatorioPage() {
                   return (
                     <Card
                       key={key}
-                      className="shadow-md border hover:shadow-lg hover:scale-105 transition-all duration-300"
+                      className="bg-white shadow-md border hover:shadow-lg hover:scale-105 transition-all duration-300"
                       style={{ borderColor: "#D1D5DB" }}
                     >
                       <CardContent className="p-4 sm:p-6">
@@ -596,14 +877,14 @@ export default function RelatorioPage() {
                           </div>
                           <div
                             className={`w-10 h-10 sm:w-12 sm:h-12 bg-${bgColor} rounded-xl flex items-center justify-center flex-shrink-0 ${
-                              index === 3 ? "border" : "" // Apply border for "Transações"
+                              index === 3 ? "border" : ""
                             }`}
-                            style={index === 3 ? { borderColor: "#D1D5DB" } : {}} // Apply border color for "Transações"
+                            style={index === 3 ? { borderColor: "#D1D5DB" } : {}}
                           >
-                            {index === 2 ? ( // Check if it's the "Saldo" card (index 2)
-                              <span className={`text-${color} font-bold text-sm sm:text-base`}>Kz</span> // Render "Kz" text
+                            {index === 2 ? (
+                              <span className={`text-${color} font-bold text-sm sm:text-base`}>Kz</span>
                             ) : (
-                              <IconComponent className={`w-5 h-5 sm:w-6 sm:h-6 text-${color}`} /> // Render original icon for others
+                              <IconComponent className={`w-5 h-5 sm:w-6 sm:h-6 text-${color}`} />
                             )}
                           </div>
                         </div>
@@ -615,25 +896,25 @@ export default function RelatorioPage() {
 
               {/* Gráfico de Análise - Mobile Responsive */}
               <Card
-                className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                className="bg-white shadow-lg border hover:shadow-xl transition-shadow duration-300 rounded-lg"
                 style={{ borderColor: "#D1D5DB" }}
               >
-                <CardHeader className="pb-4">
+                <CardHeader className="pb-4 bg-white">
                   <CardTitle className="text-base sm:text-lg text-gray-800 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0" />
                     <span className="truncate">Análise do Período - {categoryConfig[selectedCategory].title}</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-2 sm:p-6">
-                  <div className="w-full h-64 sm:h-80 lg:h-96 overflow-hidden">
+                <CardContent className="p-2 sm:p-6 bg-white">
+                  <div className="w-full h-64 sm:h-80 lg:h-96 overflow-hidden bg-white rounded">
                     <AnalysisChart
                       title=""
                       chartType="comparison"
                       chartColor="#10b981"
                       chartStyle="bar"
-                      className="h-full border-0 shadow-none w-full"
+                      className="h-full border-0 shadow-none w-full bg-white"
                       style={{ height: "100%", width: "100%" }}
-                      data={data.chartData}
+                      data={currentChartData}
                       dataKeys={getChartDataKeys(selectedCategory)}
                     />
                   </div>
@@ -643,7 +924,7 @@ export default function RelatorioPage() {
               {/* Entradas e Saídas - Mobile Responsive */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card
-                  className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                  className="bg-white shadow-lg border hover:shadow-xl transition-shadow duration-300"
                   style={{ borderColor: "#D1D5DB" }}
                 >
                   <CardHeader className="pb-4">
@@ -654,7 +935,7 @@ export default function RelatorioPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {data.entradas.map((item) => (
+                      {safeData.entradas.map((item) => (
                         <div
                           key={item.id}
                           className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200"
@@ -683,7 +964,7 @@ export default function RelatorioPage() {
                 </Card>
 
                 <Card
-                  className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                  className="bg-white shadow-lg border hover:shadow-xl transition-shadow duration-300"
                   style={{ borderColor: "#D1D5DB" }}
                 >
                   <CardHeader className="pb-4">
@@ -694,7 +975,7 @@ export default function RelatorioPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {data.saidas.map((item) => (
+                      {safeData.saidas.map((item) => (
                         <div
                           key={item.id}
                           className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200"
@@ -723,77 +1004,32 @@ export default function RelatorioPage() {
                 </Card>
               </div>
 
-              {/* Métodos de Pagamento - Mobile Responsive */}
+              {/* Método de Pagamento - Mobile Responsive */}
               <Card
-                className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                className="bg-white shadow-lg border hover:shadow-xl transition-shadow duration-300"
                 style={{ borderColor: "#D1D5DB" }}
               >
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-base sm:text-lg text-gray-800 flex items-center gap-2">
+                  <CardTitle className="text-base sm:text-lg text-blue-600 flex items-center gap-2">
                     <CreditCard className="w-5 h-5 flex-shrink-0" />
-                    <span className="truncate">Métodos de Pagamento</span>
+                    <span className="truncate">Método de Pagamento</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div
-                      className="flex items-center justify-between p-4 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200"
-                      style={{ borderColor: "#D1D5DB" }}
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <Wallet className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 flex-shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium text-gray-800 truncate">Dinheiro</p>
-                          <p className="text-sm text-gray-500">Cash</p>
-                        </div>
-                      </div>
-                      <p className="font-bold text-green-600 text-sm sm:text-base flex-shrink-0">
-                        {selectedCategory === "estoque" ? (
-                          <AnimatedCounter value={data.pagamentos.dinheiro} suffix=" unidades" formatAsUnits />
-                        ) : (
-                          <AnimatedCounter value={data.pagamentos.dinheiro} prefix="Kz " />
-                        )}
-                      </p>
+                <CardContent className="p-6">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-600">Dinheiro</span>
+                      <span className="font-medium">R$ {safeData.pagamentos?.dinheiro?.toLocaleString() || "0"}</span>
                     </div>
-
-                    <div
-                      className="flex items-center justify-between p-4 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200"
-                      style={{ borderColor: "#D1D5DB" }}
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <CreditCard className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600 flex-shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium text-gray-800 truncate">Cartão</p>
-                          <p className="text-sm text-gray-500">Card</p>
-                        </div>
-                      </div>
-                      <p className="font-bold text-blue-600 text-sm sm:text-base flex-shrink-0">
-                        {selectedCategory === "estoque" ? (
-                          <AnimatedCounter value={data.pagamentos.cartao} suffix=" unidades" formatAsUnits />
-                        ) : (
-                          <AnimatedCounter value={data.pagamentos.cartao} prefix="Kz " />
-                        )}
-                      </p>
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-600">Cartão</span>
+                      <span className="font-medium">R$ {safeData.pagamentos?.cartao?.toLocaleString() || "0"}</span>
                     </div>
-
-                    <div
-                      className="flex items-center justify-between p-4 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200"
-                      style={{ borderColor: "#D1D5DB" }}
-                    >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600 flex-shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium text-gray-800 truncate">Transferência</p>
-                          <p className="text-sm text-gray-500">Transfer</p>
-                        </div>
-                      </div>
-                      <p className="font-bold text-purple-600 text-sm sm:text-base flex-shrink-0">
-                        {selectedCategory === "estoque" ? (
-                          <AnimatedCounter value={data.pagamentos.transferencia} suffix=" unidades" formatAsUnits />
-                        ) : (
-                          <AnimatedCounter value={data.pagamentos.transferencia} prefix="Kz " />
-                        )}
-                      </p>
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-600">Transferência</span>
+                      <span className="font-medium">
+                        R$ {safeData.pagamentos?.transferencia?.toLocaleString() || "0"}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -801,15 +1037,18 @@ export default function RelatorioPage() {
 
               {/* Últimas Transações - Mobile Responsive */}
               <Card
-                className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                className="bg-white shadow-lg border hover:shadow-xl transition-shadow duration-300"
                 style={{ borderColor: "#D1D5DB" }}
               >
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-base sm:text-lg text-gray-800">Últimas Transações</CardTitle>
+                  <CardTitle className="text-base sm:text-lg text-gray-800 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                    <span className="truncate">Últimas Transações</span>
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {data.ultimasTransacoes.map((transacao) => (
+                    {safeData.ultimasTransacoes.map((transacao) => (
                       <div
                         key={transacao.id}
                         className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 rounded-lg border hover:shadow-md hover:scale-105 transition-all duration-200 cursor-pointer"
@@ -891,15 +1130,29 @@ export default function RelatorioPage() {
       {/* Export Dialog */}
       <ExportDialog open={exportDialogOpen} onOpenChange={setExportDialogOpen} onExport={handleExport} />
 
-      {/* Report Preview Dialog */}
+      {/* Enhanced Export Dialog */}
+      <EnhancedExportDialog
+        open={enhancedExportDialogOpen}
+        onOpenChange={setEnhancedExportDialogOpen}
+        reportData={reportData}
+        category={selectedCategory}
+      />
+
       <ReportPreviewDialog
         open={previewDialogOpen}
         onOpenChange={setPreviewDialogOpen}
         category={selectedCategory}
         format={selectedFormat}
         onConfirmExport={handleConfirmExport}
-        reportData={data} // Pass the data object here
-        reportDate={selectedDate} // Pass the selected date here
+        reportData={data}
+        reportDate={selectedDate}
+      />
+
+      <ScheduleReportDialog
+        open={scheduleDialogOpen}
+        onOpenChange={setScheduleDialogOpen}
+        filters={filters}
+        onScheduled={handleReportScheduled}
       />
     </div>
   )

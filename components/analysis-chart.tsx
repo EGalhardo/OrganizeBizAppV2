@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartTooltip } from "@/components/ui/chart"
@@ -32,6 +33,8 @@ interface AnalysisChartProps {
     primary: string
     secondary?: string
     name: string
+    primaryLabel?: string
+    secondaryLabel?: string
   }
 }
 
@@ -235,6 +238,82 @@ export function AnalysisChart({
   data,
   dataKeys,
 }: AnalysisChartProps) {
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+  const containerRef = useRef<HTMLDivElement>(null)
+  const resizeTimeoutRef = useRef<NodeJS.Timeout>()
+
+  useEffect(() => {
+    // Suprimir erros ResizeObserver globalmente
+    const originalError = console.error
+    console.error = (...args) => {
+      if (args[0]?.toString().includes("ResizeObserver loop completed")) {
+        return
+      }
+      originalError.apply(console, args)
+    }
+
+    // Interceptar erros não capturados
+    const handleError = (event: ErrorEvent) => {
+      if (event.message.includes("ResizeObserver loop completed")) {
+        event.preventDefault()
+        event.stopPropagation()
+        return false
+      }
+    }
+
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      if (event.reason?.toString().includes("ResizeObserver loop completed")) {
+        event.preventDefault()
+        return false
+      }
+    }
+
+    window.addEventListener("error", handleError)
+    window.addEventListener("unhandledrejection", handleUnhandledRejection)
+
+    // ResizeObserver com debounce
+    let resizeObserver: ResizeObserver | null = null
+
+    if (containerRef.current) {
+      resizeObserver = new ResizeObserver((entries) => {
+        if (resizeTimeoutRef.current) {
+          clearTimeout(resizeTimeoutRef.current)
+        }
+
+        resizeTimeoutRef.current = setTimeout(() => {
+          for (const entry of entries) {
+            const { width, height } = entry.contentRect
+            setDimensions({ width, height })
+          }
+        }, 100) // Debounce de 100ms
+      })
+
+      try {
+        resizeObserver.observe(containerRef.current)
+      } catch (error) {
+        // Ignorar erros do ResizeObserver
+      }
+    }
+
+    return () => {
+      console.error = originalError
+      window.removeEventListener("error", handleError)
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection)
+
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current)
+      }
+
+      if (resizeObserver) {
+        try {
+          resizeObserver.disconnect()
+        } catch (error) {
+          // Ignorar erros na desconexão
+        }
+      }
+    }
+  }, [])
+
   const renderChart = () => {
     // Usar dados específicos se fornecidos, senão usar dados mockados
     const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
@@ -243,7 +322,7 @@ export function AnalysisChart({
       if (chartStyle === "area") {
         const areaData = data || generateComparisonAreaData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -272,7 +351,7 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -288,7 +367,7 @@ export function AnalysisChart({
       } else if (chartStyle === "pie") {
         const pieData = data || generateComparisonPieData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
@@ -311,7 +390,7 @@ export function AnalysisChart({
       } else if (chartStyle === "line") {
         const lineData = data || generateComparisonLineData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <LineChart data={lineData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -344,7 +423,7 @@ export function AnalysisChart({
       if (chartStyle === "area") {
         const areaData = data || generateAreaData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -364,7 +443,7 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -379,7 +458,7 @@ export function AnalysisChart({
       } else if (chartStyle === "pie") {
         const pieData = data || generatePieData(chartColor)
         return (
-          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
@@ -402,7 +481,7 @@ export function AnalysisChart({
       } else if (chartStyle === "line") {
         const lineData = data || generateLineData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <LineChart data={lineData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />

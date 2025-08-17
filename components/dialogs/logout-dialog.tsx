@@ -3,6 +3,7 @@
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -37,8 +38,11 @@ export function LogoutDialog({
 
   const isDialogOpen = isOpen !== undefined ? isOpen : open
   const handleOpenChange = (newOpen: boolean) => {
-    if (onClose && !newOpen) {
-      onClose()
+    // Permitir fechamento ao clicar fora
+    if (!newOpen) {
+      if (onClose) {
+        onClose()
+      }
     }
     onOpenChange(newOpen)
   }
@@ -80,16 +84,6 @@ export function LogoutDialog({
     }
   }
 
-  const handleCancel = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (onClose) {
-      onClose()
-    } else {
-      onOpenChange(false)
-    }
-  }
-
   return (
     <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
       {children && <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>}
@@ -103,14 +97,15 @@ export function LogoutDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="flex flex-col sm:flex-row justify-center gap-3 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleCancel}
-            className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
-          >
-            Cancelar
-          </Button>
+          <AlertDialogCancel asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
+            >
+              Sair
+            </Button>
+          </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button
               variant="destructive"

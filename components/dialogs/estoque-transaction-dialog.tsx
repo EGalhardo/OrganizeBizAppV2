@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, Package, Target, Hash, FileText, CheckCircle } from "lucide-react"
 import type { EstoqueTransaction } from "@/lib/types"
+import { useToast } from "@/hooks/use-toast"
+import { supabase } from "@/lib/supabase"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
@@ -23,33 +25,126 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     quantidade: "",
     valorTotal: "",
     anexo: "",
+    observacoes: "",
   })
+  const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsLoading(true)
 
-    if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
-      return
+    try {
+      if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
+        toast({
+          title: "Campos obrigatórios",
+          description: "Por favor, preencha todos os campos obrigatórios.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast({
+          title: "Erro de autenticação",
+          description: "Usuário não autenticado. Faça login novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      let anexoUrl = ""
+
+      if (formData.anexo) {
+        let fileToUpload: File | Blob
+
+        if (formData.anexo.startsWith("data:")) {
+          const response = await fetch(formData.anexo)
+          fileToUpload = await response.blob()
+        } else {
+          fileToUpload = formData.anexo as any
+        }
+
+        const fileName = `estoque_${Date.now()}_${Math.random().toString(36).substring(7)}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produto")
+          .upload(fileName, fileToUpload)
+
+        if (uploadError) {
+          toast({
+            title: "Erro no upload",
+            description: "Falha ao fazer upload do anexo. Tente novamente.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("produto").getPublicUrl(uploadData.path)
+        anexoUrl = publicUrl
+      }
+
+      const { error: insertError } = await supabase.from("estoque_transactions").insert({
+        user_id: user.id,
+        tipo: formData.tipo,
+        nome: formData.nome,
+        quantidade: Number.parseInt(formData.quantidade),
+        valor_total: Number.parseFloat(formData.valorTotal),
+        anexo_url: anexoUrl || null,
+        observacoes: formData.observacoes || null,
+      })
+
+      if (insertError) {
+        console.error("Erro ao inserir transação:", insertError)
+        toast({
+          title: "Erro ao salvar",
+          description: "Falha ao registrar a movimentação. Tente novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      toast({
+        title: "Movimentação registrada!",
+        description: `${formData.tipo} de ${formData.nome} foi registrada com sucesso.`,
+      })
+
+      onSubmit({
+        tipo: formData.tipo as "EntradaStock" | "SaidaStock",
+        nome: formData.nome,
+        quantidade: Number.parseInt(formData.quantidade),
+        valorTotal: Number.parseFloat(formData.valorTotal),
+        anexo: anexoUrl || undefined,
+      })
+
+      // Reset form
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "",
+        valorTotal: "",
+        anexo: "",
+        observacoes: "",
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro inesperado:", error)
+      toast({
+        title: "Erro inesperado",
+        description: "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    onSubmit({
-      tipo: formData.tipo as "EntradaStock" | "SaidaStock",
-      nome: formData.nome,
-      quantidade: Number.parseInt(formData.quantidade),
-      valorTotal: Number.parseFloat(formData.valorTotal),
-      anexo: formData.anexo || undefined,
-    })
-
-    // Reset form
-    setFormData({
-      tipo: "",
-      nome: "",
-      quantidade: "",
-      valorTotal: "",
-      anexo: "",
-    })
-
-    onOpenChange(false)
   }
 
   const handleCancel = () => {
@@ -59,6 +154,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       quantidade: "",
       valorTotal: "",
       anexo: "",
+      observacoes: "",
     })
     onOpenChange(false)
   }
@@ -176,6 +272,19 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </div>
                 </div>
 
+                <div className="md:col-span-2 space-y-3">
+                  <Label htmlFor="observacoes" className="text-sm font-semibold text-gray-800">
+                    Observações (Opcional)
+                  </Label>
+                  <Input
+                    id="observacoes"
+                    value={formData.observacoes}
+                    onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
+                    placeholder="Adicione observações sobre esta movimentação"
+                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
                 {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
@@ -236,6 +345,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
+                disabled={isLoading}
                 className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
@@ -243,9 +353,10 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                📦 Registrar Movimentação
+                {isLoading ? "Registrando..." : "📦 Registrar Movimentação"}
               </Button>
             </div>
           </div>

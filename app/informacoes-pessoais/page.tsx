@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,9 +14,22 @@ import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { TopHeader } from "@/components/top-header"
-import { useAuth, useBusiness } from "@/lib/contexts/app-context"
-import { usePageData } from "@/lib/hooks/use-page-data"
-import { toast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase"
+import { useToast } from "@/hooks/use-toast"
+
+interface ProfileData {
+  id: string
+  first_name: string
+  last_name: string
+  whatsapp_contact: string
+  nif: string | null
+  date_of_birth: string | null
+  empresa_name: string
+  address: string | null
+  profile_picture_url: string | null
+  company_logo_url: string | null
+  email: string
+}
 
 export default function InformacoesPessoaisPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -24,6 +38,9 @@ export default function InformacoesPessoaisPage() {
   const [profileImage, setProfileImage] = useState<string | null>(null)
   const [companyLogo, setCompanyLogo] = useState<string | null>(null)
 
+  const [profileData, setProfileData] = useState<ProfileData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -34,49 +51,160 @@ export default function InformacoesPessoaisPage() {
     address: "",
     signature: "",
     status: "ativo",
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
   })
 
-  const { user, userProfile, refreshUserData } = useAuth()
-  const { businessData, updateBusinessData } = useBusiness()
+  const { toast } = useToast()
+  const supabase = createClient()
 
-  const {
-    data: profileData,
-    updateItem: updateProfile,
-    loading,
-  } = usePageData({
-    table: "profiles",
-    select: "*",
-  })
+  const loadProfileData = async () => {
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast({
+          title: "Erro",
+          description: "Usuário não autenticado",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle()
+
+      if (profileError) {
+        console.error("Erro ao carregar perfil:", profileError)
+        toast({
+          title: "Erro",
+          description: "Erro ao carregar dados do perfil",
+          variant: "destructive",
+        })
+        return
+      }
+
+      if (profile) {
+        setProfileData(profile)
+        setFormData({
+          firstName: profile.first_name || "",
+          lastName: profile.last_name || "",
+          whatsapp: profile.whatsapp_contact || "",
+          nif: profile.nif || "",
+          company: profile.empresa_name || "",
+          dateOfBirth: profile.date_of_birth || "",
+          address: profile.address || "",
+          signature: "", // Não armazenamos assinatura no perfil
+          status: "ativo", // Status padrão
+        })
+        setProfileImage(profile.profile_picture_url)
+        setCompanyLogo(profile.company_logo_url)
+      } else {
+        setProfileData({
+          id: user.id,
+          first_name: "",
+          last_name: "",
+          whatsapp_contact: "",
+          nif: null,
+          date_of_birth: null,
+          empresa_name: "",
+          address: null,
+          profile_picture_url: null,
+          company_logo_url: null,
+          email: user.email || "",
+        })
+        setFormData({
+          firstName: "",
+          lastName: "",
+          whatsapp: "",
+          nif: "",
+          company: "",
+          dateOfBirth: "",
+          address: "",
+          signature: "",
+          status: "ativo",
+        })
+      }
+    } catch (error) {
+      console.error("Erro ao carregar perfil:", error)
+      toast({
+        title: "Erro",
+        description: "Erro inesperado ao carregar dados",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const saveProfileData = async () => {
+    try {
+      setSaving(true)
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast({
+          title: "Erro",
+          description: "Usuário não autenticado",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const { error: upsertError } = await supabase.from("profiles").upsert({
+        id: user.id,
+        first_name: formData.firstName,
+        last_name: formData.lastName,
+        whatsapp_contact: formData.whatsapp,
+        nif: formData.nif || null,
+        date_of_birth: formData.dateOfBirth || null,
+        empresa_name: formData.company,
+        address: formData.address || null,
+        profile_picture_url: profileImage,
+        company_logo_url: companyLogo,
+        email: user.email || "",
+      })
+
+      if (upsertError) {
+        console.error("Erro ao salvar perfil:", upsertError)
+        toast({
+          title: "Erro",
+          description: "Erro ao salvar dados do perfil",
+          variant: "destructive",
+        })
+        return
+      }
+
+      toast({
+        title: "Sucesso",
+        description: "Dados salvos com sucesso!",
+      })
+
+      await loadProfileData()
+    } catch (error) {
+      console.error("Erro ao salvar perfil:", error)
+      toast({
+        title: "Erro",
+        description: "Erro inesperado ao salvar dados",
+        variant: "destructive",
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
-
-    if (userProfile) {
-      setFormData({
-        firstName: userProfile.full_name?.split(" ")[0] || "",
-        lastName: userProfile.full_name?.split(" ").slice(1).join(" ") || "",
-        whatsapp: profileData?.[0]?.whatsapp || "",
-        nif: profileData?.[0]?.nif || "",
-        company: profileData?.[0]?.company || "",
-        dateOfBirth: profileData?.[0]?.date_of_birth || "",
-        address: profileData?.[0]?.address || "",
-        signature: profileData?.[0]?.signature || "",
-        status: profileData?.[0]?.status || "ativo",
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      })
-      setProfileImage(userProfile.avatar_url || null)
-      setCompanyLogo(profileData?.[0]?.company_logo || null)
-    }
-  }, [userProfile, profileData])
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+    loadProfileData()
+  }, [])
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -101,67 +229,25 @@ export default function InformacoesPessoaisPage() {
   }
 
   const copyAffiliateLink = () => {
-    const affiliateLink = `https://organizebiz.com/ref/${user?.id || "user123"}`
+    const affiliateLink = profileData
+      ? `https://organizebiz.com/ref/${profileData.id}`
+      : "https://organizebiz.com/ref/user123"
     navigator.clipboard.writeText(affiliateLink)
     toast({
-      title: "Link copiado!",
-      description: "Link de afiliado copiado para a área de transferência.",
+      title: "Copiado!",
+      description: "Link de afiliado copiado para a área de transferência",
     })
   }
 
-  const handleSave = async () => {
-    if (!user) return
-
-    try {
-      // Validação de senhas
-      if (formData.newPassword && formData.newPassword !== formData.confirmPassword) {
-        toast({
-          title: "Erro",
-          description: "As senhas não coincidem.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      // Atualizar perfil no Supabase
-      const profileUpdate = {
-        full_name: `${formData.firstName} ${formData.lastName}`.trim(),
-        whatsapp: formData.whatsapp,
-        nif: formData.nif,
-        company: formData.company,
-        date_of_birth: formData.dateOfBirth,
-        address: formData.address,
-        signature: formData.signature,
-        status: formData.status,
-        avatar_url: profileImage,
-        company_logo: companyLogo,
-        updated_at: new Date().toISOString(),
-      }
-
-      await updateProfile(user.id, profileUpdate)
-
-      // Atualizar dados de negócio se empresa mudou
-      if (formData.company !== profileData?.[0]?.company) {
-        updateBusinessData({
-          companyName: formData.company,
-        })
-      }
-
-      // Refresh dos dados do usuário
-      await refreshUserData()
-
-      toast({
-        title: "Sucesso!",
-        description: "Informações pessoais atualizadas com sucesso.",
-      })
-    } catch (error) {
-      console.error("Erro ao salvar:", error)
-      toast({
-        title: "Erro",
-        description: "Erro ao salvar as informações. Tente novamente.",
-        variant: "destructive",
-      })
-    }
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Carregando dados do perfil...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -178,7 +264,7 @@ export default function InformacoesPessoaisPage() {
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <div className="space-y-6">
             {/* Personal Information */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="text-lg sm:text-xl">Informações Pessoais</CardTitle>
               </CardHeader>
@@ -213,7 +299,8 @@ export default function InformacoesPessoaisPage() {
                       id="firstName"
                       placeholder="Digite seu primeiro nome"
                       value={formData.firstName}
-                      onChange={(e) => handleInputChange("firstName", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, firstName: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                   <div className="space-y-2">
@@ -222,7 +309,8 @@ export default function InformacoesPessoaisPage() {
                       id="lastName"
                       placeholder="Digite seu último nome"
                       value={formData.lastName}
-                      onChange={(e) => handleInputChange("lastName", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, lastName: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                 </div>
@@ -235,7 +323,8 @@ export default function InformacoesPessoaisPage() {
                       id="whatsapp"
                       placeholder="+244 900 000 000"
                       value={formData.whatsapp}
-                      onChange={(e) => handleInputChange("whatsapp", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                   <div className="space-y-2">
@@ -244,7 +333,8 @@ export default function InformacoesPessoaisPage() {
                       id="nif"
                       placeholder="Digite seu NIF"
                       value={formData.nif}
-                      onChange={(e) => handleInputChange("nif", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, nif: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                 </div>
@@ -257,7 +347,8 @@ export default function InformacoesPessoaisPage() {
                       id="company"
                       placeholder="Nome da empresa"
                       value={formData.company}
-                      onChange={(e) => handleInputChange("company", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, company: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                   <div className="space-y-2">
@@ -276,7 +367,7 @@ export default function InformacoesPessoaisPage() {
                       </div>
                       <div className="flex-1">
                         <label className="cursor-pointer">
-                          <div className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors">
+                          <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md hover:bg-gray-50 transition-colors">
                             <Upload className="w-4 h-4 text-gray-500" />
                             <span className="text-sm text-gray-600">Carregar logotipo</span>
                           </div>
@@ -297,7 +388,8 @@ export default function InformacoesPessoaisPage() {
                       id="dateOfBirth"
                       type="date"
                       value={formData.dateOfBirth}
-                      onChange={(e) => handleInputChange("dateOfBirth", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, dateOfBirth: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                 </div>
@@ -310,7 +402,8 @@ export default function InformacoesPessoaisPage() {
                     placeholder="Digite seu endereço completo"
                     rows={3}
                     value={formData.address}
-                    onChange={(e) => handleInputChange("address", e.target.value)}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, address: e.target.value }))}
+                    className="border-[#E5E7EB]"
                   />
                 </div>
 
@@ -322,13 +415,17 @@ export default function InformacoesPessoaisPage() {
                       id="signature"
                       placeholder="Sua assinatura digital"
                       value={formData.signature}
-                      onChange={(e) => handleInputChange("signature", e.target.value)}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, signature: e.target.value }))}
+                      className="border-[#E5E7EB]"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="status">Status</Label>
-                    <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
-                      <SelectTrigger>
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) => setFormData((prev) => ({ ...prev, status: value }))}
+                    >
+                      <SelectTrigger className="border-[#E5E7EB]">
                         <SelectValue placeholder="Selecione o status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -343,7 +440,7 @@ export default function InformacoesPessoaisPage() {
             </Card>
 
             {/* Security */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="text-lg sm:text-xl">Segurança</CardTitle>
               </CardHeader>
@@ -355,8 +452,7 @@ export default function InformacoesPessoaisPage() {
                       id="currentPassword"
                       type={showCurrentPassword ? "text" : "password"}
                       placeholder="Digite sua senha atual"
-                      value={formData.currentPassword}
-                      onChange={(e) => handleInputChange("currentPassword", e.target.value)}
+                      className="border-[#E5E7EB]"
                     />
                     <button
                       type="button"
@@ -375,8 +471,7 @@ export default function InformacoesPessoaisPage() {
                       id="newPassword"
                       type={showNewPassword ? "text" : "password"}
                       placeholder="Digite sua nova senha"
-                      value={formData.newPassword}
-                      onChange={(e) => handleInputChange("newPassword", e.target.value)}
+                      className="border-[#E5E7EB]"
                     />
                     <button
                       type="button"
@@ -395,8 +490,7 @@ export default function InformacoesPessoaisPage() {
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       placeholder="Confirme sua nova senha"
-                      value={formData.confirmPassword}
-                      onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                      className="border-[#E5E7EB]"
                     />
                     <button
                       type="button"
@@ -411,7 +505,7 @@ export default function InformacoesPessoaisPage() {
             </Card>
 
             {/* Affiliates */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="text-lg sm:text-xl">Afiliados</CardTitle>
               </CardHeader>
@@ -421,9 +515,13 @@ export default function InformacoesPessoaisPage() {
                   <div className="flex gap-2">
                     <Input
                       id="affiliateLink"
-                      value={`https://organizebiz.com/ref/${user?.id || "user123"}`}
+                      value={
+                        profileData
+                          ? `https://organizebiz.com/ref/${profileData.id}`
+                          : "https://organizebiz.com/ref/user123"
+                      }
                       readOnly
-                      className="flex-1"
+                      className="flex-1 border-[#E5E7EB]"
                     />
                     <Button
                       type="button"
@@ -448,11 +546,11 @@ export default function InformacoesPessoaisPage() {
                 <Link href="/">Cancelar</Link>
               </Button>
               <Button
-                onClick={handleSave}
-                disabled={loading}
                 className="flex-1 sm:flex-none sm:w-32 h-11 bg-white border border-[#2563eb] text-[#2563eb] hover:bg-gray-50"
+                onClick={saveProfileData}
+                disabled={saving}
               >
-                {loading ? "Salvando..." : "Salvar"}
+                {saving ? "Salvando..." : "Salvar"}
               </Button>
             </div>
           </div>

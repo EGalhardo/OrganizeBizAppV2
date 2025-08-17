@@ -1,12 +1,13 @@
 "use client"
 
+import type React from "react"
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 import Image from "next/image"
 
 const onboardingSteps = [
@@ -16,19 +17,34 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 1.jpg"
+          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/E1.jpg-yIcLIY3cLE5E6K7XHgkcBtibiDAAvJ.jpeg"
           alt="Homem preocupado com papéis espalhados"
-          width={400}
-          height={225}
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
+          width={500}
+          height={300}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 400px, 400px"
           style={{
             width: "100%",
-            height: "auto",
-            objectFit: "contain",
+            maxHeight: "40vh",
+            objectFit: "cover",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-md"
         />
+        <div className="space-y-2">
+          <p className="text-base font-medium text-gray-700">
+            Passo {1} de {4}
+          </p>
+          <Progress
+            value={25}
+            className="h-1 max-w-md mx-auto"
+            style={
+              {
+                "--progress-background": "#CBD5E1",
+                "--progress-foreground": "#1A64EF",
+              } as React.CSSProperties
+            }
+          />
+        </div>
       </div>
     ),
   },
@@ -38,19 +54,34 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 2.jpg"
+          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/E2.jpg-oMFWwljmXFAy4b5eXrAO48NrT7kRxY.jpeg"
           alt="Mulher frustrada com gráficos de crescimento"
-          width={400}
-          height={225}
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
+          width={500}
+          height={300}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 400px, 400px"
           style={{
             width: "100%",
-            height: "auto",
-            objectFit: "contain",
+            maxHeight: "40vh",
+            objectFit: "cover",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-md"
         />
+        <div className="space-y-2">
+          <p className="text-base font-medium text-gray-700">
+            Passo {2} de {4}
+          </p>
+          <Progress
+            value={50}
+            className="h-1 max-w-md mx-auto"
+            style={
+              {
+                "--progress-background": "#CBD5E1",
+                "--progress-foreground": "#1A64EF",
+              } as React.CSSProperties
+            }
+          />
+        </div>
       </div>
     ),
   },
@@ -60,19 +91,34 @@ const onboardingSteps = [
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="/images/Passo 3.jpg"
+          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/E3.jpg-LHhkiByi5XThPgOj6nkUSLc1AjO4XW.jpeg"
           alt="Homem sorrindo com aplicativo OrganizeBiz no celular"
-          width={400}
-          height={225}
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 300px, 300px"
+          width={500}
+          height={300}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 400px, 400px"
           style={{
             width: "100%",
-            height: "auto",
-            objectFit: "contain",
+            maxHeight: "40vh",
+            objectFit: "cover",
           }}
           quality={70}
-          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-sm"
+          className="mx-auto rounded-lg shadow-md max-w-sm md:max-w-md"
         />
+        <div className="space-y-2">
+          <p className="text-base font-medium text-gray-700">
+            Passo {3} de {4}
+          </p>
+          <Progress
+            value={75}
+            className="h-1 max-w-md mx-auto"
+            style={
+              {
+                "--progress-background": "#CBD5E1",
+                "--progress-foreground": "#1A64EF",
+              } as React.CSSProperties
+            }
+          />
+        </div>
       </div>
     ),
   },
@@ -81,8 +127,35 @@ const onboardingSteps = [
     description: "Registe-se agora e descubra todas as ferramentas que vão ajudar a organizar e crescer o seu negócio.",
     content: (
       <div className="space-y-4 text-center">
-        <h3 className="text-xl md:text-xl font-bold">Clique em 'Iniciar'</h3>
-        <p className="text-base md:text-base text-muted-foreground">Comece a sua jornada com o Organize Biz!</p>
+        <div
+          className="flex items-center justify-center mx-auto rounded-lg shadow-md max-w-sm md:max-w-md bg-gradient-to-br from-blue-50 to-indigo-100 border border-blue-200"
+          style={{ width: "100%", maxHeight: "40vh", height: "300px" }}
+        >
+          <div className="text-center space-y-3 p-8">
+            <div className="w-16 h-16 mx-auto bg-blue-500 rounded-full flex items-center justify-center">
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800">Clique em 'Iniciar'</h3>
+            <p className="text-base text-gray-600">Comece a sua jornada com o Organize Biz!</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <p className="text-base font-medium text-gray-700">
+            Passo {4} de {4}
+          </p>
+          <Progress
+            value={100}
+            className="h-1 max-w-md mx-auto"
+            style={
+              {
+                "--progress-background": "#CBD5E1",
+                "--progress-foreground": "#1A64EF",
+              } as React.CSSProperties
+            }
+          />
+        </div>
       </div>
     ),
   },
@@ -110,43 +183,42 @@ export default function OnboardingPage() {
   const progressValue = ((currentStep + 1) / onboardingSteps.length) * 100
 
   return (
-    <div className="flex min-h-screen items-start justify-center bg-white p-4 md:items-center">
+    <div className="flex min-h-screen flex-col justify-between bg-white p-4 md:p-6">
       <Card
         className={cn(
-          "w-full max-w-md md:max-w-lg lg:max-w-xl",
+          "w-full max-w-lg md:max-w-xl lg:max-w-2xl bg-white mx-auto flex-1 flex flex-col justify-between",
           (currentStep === 0 || currentStep === 1 || currentStep === 2 || currentStep === 3) && "border-0 shadow-none",
         )}
       >
-        <CardHeader className="text-center py-4 md:py-4">
-          <CardTitle className="text-2xl md:text-2xl font-bold text-primary">
+        <CardHeader className="text-center py-2 md:py-4">
+          <CardTitle className="text-2xl md:text-3xl font-bold text-gray-900">
             {onboardingSteps[currentStep].title}
           </CardTitle>
-          <CardDescription className="mt-2 text-base md:text-base text-muted-foreground">
+          <CardDescription className="mt-2 text-base md:text-lg text-gray-600">
             {onboardingSteps[currentStep].description}
           </CardDescription>
-          <div className="mt-4">
-            <Progress value={progressValue} className="h-3" />
-            <p className="mt-2 text-base text-muted-foreground">
-              Passo {currentStep + 1} de {onboardingSteps.length}
-            </p>
-          </div>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center py-4 px-6 md:p-6">
+        <CardContent className="flex flex-col items-center justify-center flex-1 py-4 px-4 md:px-6">
           {onboardingSteps[currentStep].content}
         </CardContent>
-        <CardFooter className="flex justify-between p-6 md:p-6">
+        <CardFooter className="flex justify-between p-4 md:p-6 mt-auto">
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={handlePrevious}
             disabled={currentStep === 0}
-            className={cn(currentStep === 0 && "opacity-50 cursor-not-allowed", "h-11 px-6")}
+            className={cn(
+              currentStep === 0 && "opacity-50 cursor-not-allowed",
+              "h-10 px-6 text-base font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-50",
+            )}
           >
-            <ArrowLeftIcon className="mr-2 h-4 w-4" />
             Anterior
           </Button>
-          <Button onClick={handleNext} className="h-11 px-6">
+          <Button
+            onClick={handleNext}
+            className="h-10 px-6 text-base font-medium text-white rounded-lg"
+            style={{ backgroundColor: "#1A64EF" }}
+          >
             {currentStep === onboardingSteps.length - 1 ? "Iniciar" : "Próximo"}
-            <ArrowRightIcon className="ml-2 h-4 w-4" />
           </Button>
         </CardFooter>
       </Card>

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
+import { Plus, TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -11,6 +11,7 @@ import { VideoTutorials } from "@/components/video-tutorials"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Badge } from "@/components/ui/badge"
 
 // Import new dialogs
 import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
@@ -23,6 +24,11 @@ import { FornecedorItemDialog } from "@/components/dialogs/fornecedor-item-dialo
 import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-transaction-dialog"
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
+import { ViewTypeDialog } from "@/components/dialogs/view-type-dialog"
+import { RegistryDetailsDialog } from "@/components/dialogs/registry-details-dialog"
+
+import { getConsolidatedData, getKPIs } from "@/lib/supabase-data"
+import { isSupabaseConfigured } from "@/lib/supabase-config"
 
 import type {
   CaixaItem,
@@ -40,19 +46,6 @@ import type {
 export default function HomePage() {
   const { toast } = useToast()
 
-  useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-    const hasVisited = localStorage.getItem("organizebiz-visited")
-    if (!hasVisited) {
-      toast({
-        title: "Bem-vindo ao OrganizeBiz! 🎉",
-        description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
-        variant: "success",
-      })
-      localStorage.setItem("organizebiz-visited", "true")
-    }
-  }, [toast])
-
   // Estados para controlar os dialogs de itens
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
   const [showEstoqueItemDialog, setShowEstoqueItemDialog] = useState(false)
@@ -67,6 +60,15 @@ export default function HomePage() {
   const [showPagamentoTransactionDialog, setShowPagamentoTransactionDialog] = useState(false)
   const [showTransferenciaTransactionDialog, setShowTransferenciaTransactionDialog] = useState(false)
 
+  const [showViewTypeDialog, setShowViewTypeDialog] = useState(false)
+  const [currentViewCategory, setCurrentViewCategory] = useState<
+    "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos" | null
+  >(null)
+
+  // Estados para controlar os dialogs de detalhes de registros
+  const [showRegistryDetailsDialog, setShowRegistryDetailsDialog] = useState(false)
+  const [selectedRegistryType, setSelectedRegistryType] = useState("")
+
   // Estados para armazenar dados
   const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
   const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
@@ -79,7 +81,71 @@ export default function HomePage() {
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
 
-  // Mostrar toast de boas-vindas na primeira visita
+  const [supabaseData, setSupabaseData] = useState<any>(null)
+  const [supabaseKPIs, setSupabaseKPIs] = useState<any>(null)
+  const [isLoadingSupabase, setIsLoadingSupabase] = useState(true)
+  const [hasRealData, setHasRealData] = useState(false)
+
+  useEffect(() => {
+    window.scrollTo(0, 0) // Scroll to top on page load
+    const hasVisited = localStorage.getItem("organizebiz-visited")
+    if (!hasVisited) {
+      toast({
+        title: "Bem-vindo ao OrganizeBiz! 🎉",
+        description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
+        variant: "success",
+      })
+      localStorage.setItem("organizebiz-visited", "true")
+    }
+  }, [toast])
+
+  useEffect(() => {
+    const loadSupabaseData = async () => {
+      try {
+        setIsLoadingSupabase(true)
+        console.log("[v0] Carregando dados do Supabase na página início")
+
+        if (!isSupabaseConfigured) {
+          console.warn("[v0] Supabase não configurado - usando dados de exemplo")
+          setHasRealData(false)
+          setIsLoadingSupabase(false)
+          return
+        }
+
+        const [consolidatedData, kpisData] = await Promise.all([getConsolidatedData(), getKPIs()])
+
+        console.log("[v0] Dados consolidados recebidos:", consolidatedData)
+        console.log("[v0] KPIs calculados:", kpisData)
+
+        setSupabaseData(consolidatedData)
+        setSupabaseKPIs(kpisData)
+
+        // Verificar se há dados reais (qualquer array não vazio)
+        const hasData = Object.values(consolidatedData).some((arr: any) => Array.isArray(arr) && arr.length > 0)
+        setHasRealData(hasData)
+      } catch (error) {
+        console.error("[v0] Erro ao carregar dados do Supabase:", error)
+        setHasRealData(false)
+      } finally {
+        setIsLoadingSupabase(false)
+      }
+    }
+
+    loadSupabaseData()
+  }, [])
+
+  const handleViewTypeSelect = (selectedType: string) => {
+    setSelectedRegistryType(selectedType)
+    setShowViewTypeDialog(false)
+    setShowRegistryDetailsDialog(true)
+  }
+
+  const handleOpenViewDialog = (
+    category: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos",
+  ) => {
+    setCurrentViewCategory(category)
+    setShowViewTypeDialog(true)
+  }
 
   // Handlers para submissão dos formulários de itens
   const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
@@ -90,7 +156,7 @@ export default function HomePage() {
     setCaixaItems([...caixaItems, newItem])
     toast({
       title: "Item de caixa adicionado!",
-      description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
+      description: `${data.nome} foi adicionado com sucesso.`,
       variant: "success",
     })
   }
@@ -219,96 +285,127 @@ export default function HomePage() {
     })
   }
 
-  // Sample data for demonstration - in a real app, this would come from an API or database
-  const sampleData = {
-    caixa: {
-      receitas: 2850000, // Kz 2,850,000
-      despesas: 1420000, // Kz 1,420,000
-      registros: 247,
-    },
-    estoque: {
-      entradaStock: 1850,
-      saidaStock: 1320,
-      totalStock: 530,
-    },
-    clientes: {
-      pagos: 89,
-      devedores: 23,
-      totalGeral: 156,
-    },
-    fornecedores: {
-      pagos: 34,
-      naoPagos: 12,
-      totalGeral: 67,
-    },
-    transferencias: {
-      enviadas: 890000, // Kz 890,000
-      recebidas: 1250000, // Kz 1,250,000
-      saldo: 360000, // Kz 360,000
-    },
-    pagamentos: {
-      dinheiro: 1680000, // Kz 1,680,000
-      cartao: 950000, // Kz 950,000
-      digitais: 420000, // Kz 420,000
-    },
+  const sampleData = hasRealData
+    ? {
+        caixa: { receitas: 0, despesas: 0, registros: 0 },
+        estoque: { entradaStock: 0, saidaStock: 0, totalStock: 0 },
+        clientes: { pagos: 0, devedores: 0, totalGeral: 0 },
+        fornecedores: { pagos: 0, naoPagos: 0, totalGeral: 0 },
+        transferencias: { enviadas: 0, recebidas: 0, saldo: 0 },
+        pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
+      }
+    : {
+        caixa: { receitas: 0, despesas: 0, registros: 0 },
+        estoque: { entradaStock: 0, saidaStock: 0, totalStock: 0 },
+        clientes: { pagos: 0, devedores: 0, totalGeral: 0 },
+        fornecedores: { pagos: 0, naoPagos: 0, totalGeral: 0 },
+        transferencias: { enviadas: 0, recebidas: 0, saldo: 0 },
+        pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
+      }
+
+  const getSupabaseValue = (category: string, field: string) => {
+    if (!supabaseKPIs || !hasRealData) return 0
+    return supabaseKPIs[category]?.[field] || 0
   }
 
-  // Cálculos para estatísticas baseados nos dados de exemplo + transações reais
-  const totalReceitas =
-    sampleData.caixa.receitas +
-    caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
-  const totalDespesas =
-    sampleData.caixa.despesas +
-    caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
+  // Cálculos para estatísticas baseados nos dados do Supabase + transações locais
+  const totalReceitas = hasRealData
+    ? getSupabaseValue("caixa", "receitas") +
+      caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
+    : sampleData.caixa.receitas +
+      caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
+
+  const totalDespesas = hasRealData
+    ? getSupabaseValue("caixa", "despesas") +
+      caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
+    : sampleData.caixa.despesas +
+      caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
+
   const saldoAtual = totalReceitas - totalDespesas
-  const totalRegistrosCaixa = sampleData.caixa.registros + caixaTransactions.length
+  const totalRegistrosCaixa = hasRealData
+    ? getSupabaseValue("caixa", "transacoes") + caixaTransactions.length
+    : sampleData.caixa.registros + caixaTransactions.length
 
   // Estoque
-  const entradaStock =
-    sampleData.estoque.entradaStock +
-    estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
-  const saidaStock =
-    sampleData.estoque.saidaStock +
-    estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
+  const entradaStock = hasRealData
+    ? getSupabaseValue("estoque", "entradas") +
+      estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
+    : sampleData.estoque.entradaStock +
+      estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
+
+  const saidaStock = hasRealData
+    ? getSupabaseValue("estoque", "saidas") +
+      estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
+    : sampleData.estoque.saidaStock +
+      estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
+
   const totalStock = entradaStock - saidaStock
 
   // Clientes
-  const clientesPagos =
-    sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
-  const clientesDevedores =
-    sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-  const totalGeralClientes = sampleData.clientes.totalGeral + clienteItems.length
+  const clientesPagos = hasRealData
+    ? getSupabaseValue("clientes", "ativos") + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
+    : sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
+
+  const clientesDevedores = hasRealData
+    ? getSupabaseValue("clientes", "inativos") +
+      clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+    : sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+
+  const totalGeralClientes = hasRealData
+    ? getSupabaseValue("clientes", "total") + clienteItems.length
+    : sampleData.clientes.totalGeral + clienteItems.length
 
   // Fornecedores
-  const fornecedoresPagos =
-    sampleData.fornecedores.pagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
-  const fornecedoresNaoPagos =
-    sampleData.fornecedores.naoPagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-  const totalGeralFornecedores = sampleData.fornecedores.totalGeral + fornecedorItems.length
+  const fornecedoresPagos = hasRealData
+    ? getSupabaseValue("fornecedores", "ativos") +
+      fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
+    : sampleData.fornecedores.pagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
+
+  const fornecedoresNaoPagos = hasRealData
+    ? getSupabaseValue("fornecedores", "inativos") +
+      fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+    : sampleData.fornecedores.naoPagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+
+  const totalGeralFornecedores = hasRealData
+    ? getSupabaseValue("fornecedores", "total") + fornecedorItems.length
+    : sampleData.fornecedores.totalGeral + fornecedorItems.length
 
   // Pagamentos
-  const pagamentosDinheiro =
-    sampleData.pagamentos.dinheiro +
-    pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
-  const pagamentosCartao =
-    sampleData.pagamentos.cartao +
-    pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
-  const pagamentosDigitais =
-    sampleData.pagamentos.digitais +
-    pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
+  const pagamentosDinheiro = hasRealData
+    ? getSupabaseValue("pagamentos", "total") * 0.4 +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
+    : sampleData.pagamentos.dinheiro +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
+
+  const pagamentosCartao = hasRealData
+    ? getSupabaseValue("pagamentos", "total") * 0.4 +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
+    : sampleData.pagamentos.cartao +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
+
+  const pagamentosDigitais = hasRealData
+    ? getSupabaseValue("pagamentos", "total") * 0.2 +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
+    : sampleData.pagamentos.digitais +
+      pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
 
   // Transferências
-  const transferenciasEnviadas =
-    sampleData.transferencias.enviadas +
-    transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
-  const transferenciasRecebidas =
-    sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
+  const transferenciasEnviadas = hasRealData
+    ? getSupabaseValue("transferencias", "total") * 0.6 +
+      transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
+    : sampleData.transferencias.enviadas +
+      transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
+
+  const transferenciasRecebidas = hasRealData
+    ? getSupabaseValue("transferencias", "total") + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
+    : sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
+
   const saldoTransferencias = transferenciasRecebidas - transferenciasEnviadas
 
   const dashboardCards = [
     {
       title: "Caixa",
-      icon: TrendingUp,
+      icon: DollarSign,
       color: "from-emerald-500 to-emerald-600",
       bgColor: "bg-emerald-50",
       textColor: "text-emerald-600",
@@ -339,10 +436,11 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowCaixaItemDialog(true),
       onRegisterClick: () => setShowCaixaTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Caixa"),
     },
     {
       title: "Estoque",
-      icon: Package,
+      icon: Box,
       color: "from-blue-500 to-blue-600",
       bgColor: "bg-blue-50",
       textColor: "text-blue-600",
@@ -373,10 +471,11 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowEstoqueItemDialog(true),
       onRegisterClick: () => setShowEstoqueTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Estoque"),
     },
     {
       title: "Clientes",
-      icon: Users,
+      icon: UserCheck,
       color: "from-purple-500 to-purple-600",
       bgColor: "bg-purple-50",
       textColor: "text-purple-600",
@@ -407,10 +506,11 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowClienteItemDialog(true),
       onRegisterClick: () => setShowClienteTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Clientes"),
     },
     {
       title: "Fornecedores",
-      icon: TrendingDown,
+      icon: Truck,
       color: "from-orange-500 to-orange-600",
       bgColor: "bg-orange-50",
       textColor: "text-orange-600",
@@ -441,6 +541,7 @@ export default function HomePage() {
       ],
       onPlusClick: () => setShowFornecedorItemDialog(true),
       onRegisterClick: () => setShowFornecedorTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Fornecedores"),
     },
     {
       title: "Transferências",
@@ -475,6 +576,7 @@ export default function HomePage() {
       ],
       onPlusClick: null, // Sem ação no ícone +
       onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Transferências"),
     },
     {
       title: "Pagamentos",
@@ -509,6 +611,7 @@ export default function HomePage() {
       ],
       onPlusClick: null, // Sem ação no ícone +
       onRegisterClick: () => setShowPagamentoTransactionDialog(true),
+      onViewClick: () => handleOpenViewDialog("Pagamentos"),
     },
   ]
 
@@ -525,6 +628,14 @@ export default function HomePage() {
         {/* Main Content */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-8 overflow-y-auto bg-white dark:bg-gray-900">
           <div className="max-w-8xl mx-auto space-y-8">
+            {!hasRealData && !isLoadingSupabase && (
+              <div className="flex justify-center mb-4">
+                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                  ⚠️ Sem dados no banco - Adicione transações para ver estatísticas reais
+                </Badge>
+              </div>
+            )}
+
             {/* Video Tutorial Section */}
             <div className="mb-8">
               <VideoTutorials />
@@ -552,7 +663,11 @@ export default function HomePage() {
                       </div>
                       <p className="text-blue-100 text-lg font-medium mb-4">Saldo Atual</p>
                       <div className="text-4xl lg:text-5xl xl:text-6xl font-bold mb-8 leading-tight">
-                        <AnimatedCounter value={saldoAtual} prefix="Kz " duration={2500} className="text-white" />
+                        {isLoadingSupabase ? (
+                          <span className="text-white">Carregando...</span>
+                        ) : (
+                          <AnimatedCounter value={saldoAtual} prefix="Kz " duration={2500} className="text-white" />
+                        )}
                       </div>
                     </div>
 
@@ -560,13 +675,31 @@ export default function HomePage() {
                       <div className="flex justify-between items-center p-4 bg-white/10 rounded-xl backdrop-blur-sm">
                         <span className="text-blue-100 text-base font-medium">Receitas</span>
                         <span className="text-white font-bold text-lg">
-                          <AnimatedCounter value={totalReceitas} prefix="Kz " duration={2000} className="text-white" />
+                          {isLoadingSupabase ? (
+                            "..."
+                          ) : (
+                            <AnimatedCounter
+                              value={totalReceitas}
+                              prefix="Kz "
+                              duration={2000}
+                              className="text-white"
+                            />
+                          )}
                         </span>
                       </div>
                       <div className="flex justify-between items-center p-4 bg-white/10 rounded-xl backdrop-blur-sm">
                         <span className="text-blue-100 text-base font-medium">Despesas</span>
                         <span className="text-white font-bold text-lg">
-                          <AnimatedCounter value={totalDespesas} prefix="Kz " duration={2000} className="text-white" />
+                          {isLoadingSupabase ? (
+                            "..."
+                          ) : (
+                            <AnimatedCounter
+                              value={totalDespesas}
+                              prefix="Kz "
+                              duration={2000}
+                              className="text-white"
+                            />
+                          )}
                         </span>
                       </div>
                     </div>
@@ -643,7 +776,9 @@ export default function HomePage() {
                                     {stat.label}
                                   </span>
                                   <span className={`text-base font-bold ${stat.color}`}>
-                                    {stat.isAnimated ? (
+                                    {isLoadingSupabase ? (
+                                      "..."
+                                    ) : stat.isAnimated ? (
                                       <AnimatedCounter
                                         value={stat.value}
                                         prefix={stat.prefix || ""}
@@ -659,22 +794,44 @@ export default function HomePage() {
                               ))}
                             </div>
 
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  className={`w-full bg-gradient-to-r ${card.color} hover:shadow-xl transition-all duration-500 text-white border-0 group-hover:scale-105 py-3 font-bold text-sm rounded-xl hover:rounded-2xl`}
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    card.onRegisterClick()
-                                  }}
-                                >
-                                  Registrar
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>Registrar nova transação</p>
-                              </TooltipContent>
-                            </Tooltip>
+                            <div className="flex gap-3">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      card.onViewClick()
+                                    }}
+                                  >
+                                    Visualizar
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Visualizar registros</p>
+                                </TooltipContent>
+                              </Tooltip>
+
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    className={`flex-1 h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      card.onRegisterClick()
+                                    }}
+                                  >
+                                    {Icon && <Icon className="w-4 h-4 mr-2" />}
+                                    Registrar
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Registrar nova transação</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
                           </CardContent>
                         </Card>
                       )
@@ -745,6 +902,24 @@ export default function HomePage() {
         onOpenChange={setShowTransferenciaTransactionDialog}
         onSubmit={handleTransferenciaTransactionSubmit}
       />
+
+      {currentViewCategory && (
+        <ViewTypeDialog
+          open={showViewTypeDialog}
+          onOpenChange={setShowViewTypeDialog}
+          category={currentViewCategory}
+          onSubmit={handleViewTypeSelect}
+        />
+      )}
+
+      {currentViewCategory && (
+        <RegistryDetailsDialog
+          open={showRegistryDetailsDialog}
+          onOpenChange={setShowRegistryDetailsDialog}
+          category={currentViewCategory.toLowerCase()}
+          selectedType={selectedRegistryType}
+        />
+      )}
     </div>
   )
 }

@@ -9,7 +9,17 @@ import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown, Trash2 } from "lucide-react"
+import {
+  TrendingUp,
+  TrendingDown,
+  Users,
+  Package,
+  CreditCard,
+  ArrowUpDown,
+  Trash2,
+  Filter,
+  BarChart3,
+} from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { Button } from "@/components/ui/button"
@@ -24,6 +34,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  getCaixaData,
+  getEstoqueData,
+  getClientesData,
+  getFornecedoresData,
+  getTransferenciasData,
+  getPagamentosData,
+  getKPIs,
+  getFilteredData,
+} from "@/lib/supabase-data"
 
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
 
@@ -193,15 +213,103 @@ export default function AnalisePage() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [data, setData] = useState(initialMockData) // Use state for mutable data
   const [itemToDelete, setItemToDelete] = useState<{ category: Category; tab: string; id: number } | null>(null)
+  const [realTimeData, setRealTimeData] = useState<any>(null)
+  const [kpis, setKPIs] = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+  const [filters, setFilters] = useState({
+    startDate: "",
+    endDate: "",
+    module: "",
+    transactionType: "",
+  })
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
   }, [])
 
+  useEffect(() => {
+    loadCategoryData()
+  }, [selectedCategory])
+
+  useEffect(() => {
+    loadKPIs()
+  }, [])
+
+  useEffect(() => {
+    if (filters.startDate || filters.endDate || filters.module || filters.transactionType) {
+      applyFilters()
+    }
+  }, [filters])
+
   // Reset active tab when category changes
   useEffect(() => {
     setActiveTab(config.tabs[0])
   }, [selectedCategory])
+
+  const loadCategoryData = async () => {
+    setLoading(true)
+    try {
+      let categoryData = null
+
+      switch (selectedCategory) {
+        case "caixa":
+          categoryData = await getCaixaData()
+          break
+        case "estoque":
+          categoryData = await getEstoqueData()
+          break
+        case "clientes":
+          categoryData = await getClientesData()
+          break
+        case "fornecedores":
+          categoryData = await getFornecedoresData()
+          break
+        case "transferencias":
+          categoryData = await getTransferenciasData()
+          break
+        case "pagamentos":
+          categoryData = await getPagamentosData()
+          break
+      }
+
+      if (categoryData) {
+        setRealTimeData(categoryData)
+        setData((prevData) => ({
+          ...prevData,
+          [selectedCategory]: categoryData,
+        }))
+      }
+    } catch (error) {
+      console.error("Error loading category data:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadKPIs = async () => {
+    try {
+      const kpisData = await getKPIs()
+      if (kpisData) {
+        setKPIs(kpisData)
+      }
+    } catch (error) {
+      console.error("Error loading KPIs:", error)
+    }
+  }
+
+  const applyFilters = async () => {
+    setLoading(true)
+    try {
+      const filteredData = await getFilteredData(filters)
+      if (filteredData) {
+        setRealTimeData(filteredData)
+      }
+    } catch (error) {
+      console.error("Error applying filters:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const config = categoryConfig[selectedCategory]
   const Icon = config.icon
@@ -272,8 +380,129 @@ export default function AnalisePage() {
         <main className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto">
             <div className="max-w-7xl mx-auto space-y-4">
+              {kpis && (
+                <Card
+                  className="shadow-lg border transition-all duration-300 bg-white"
+                  style={{ borderColor: "#D1D5DB" }}
+                >
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
+                        <BarChart3 className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <CardTitle className="text-xl text-blue-600">Indicadores de Performance (KPIs)</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center p-4 bg-emerald-50 rounded-lg">
+                        <p className="text-sm text-gray-600">Receita Total</p>
+                        <p className="text-2xl font-bold text-emerald-600">
+                          <AnimatedCounter value={kpis.total_revenue || 0} prefix="Kz " />
+                        </p>
+                      </div>
+                      <div className="text-center p-4 bg-red-50 rounded-lg">
+                        <p className="text-sm text-gray-600">Despesas Totais</p>
+                        <p className="text-2xl font-bold text-red-600">
+                          <AnimatedCounter value={kpis.total_expenses || 0} prefix="Kz " />
+                        </p>
+                      </div>
+                      <div className="text-center p-4 bg-blue-50 rounded-lg">
+                        <p className="text-sm text-gray-600">Lucro Líquido</p>
+                        <p className="text-2xl font-bold text-blue-600">
+                          <AnimatedCounter value={kpis.net_profit || 0} prefix="Kz " />
+                        </p>
+                      </div>
+                      <div className="text-center p-4 bg-purple-50 rounded-lg">
+                        <p className="text-sm text-gray-600">Margem de Lucro</p>
+                        <p className="text-2xl font-bold text-purple-600">
+                          <AnimatedCounter value={kpis.profit_margin || 0} suffix="%" formatAsUnits />
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Adicionando fundo branco ao container Filtros Avançados */}
+              <Card
+                className="shadow-lg border transition-all duration-300 bg-white"
+                style={{ borderColor: "#D1D5DB" }}
+              >
+                <CardHeader className="pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center">
+                      <Filter className="w-5 h-5 text-gray-600" />
+                    </div>
+                    <CardTitle className="text-xl text-gray-600">Filtros Avançados</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-600">Data Início</label>
+                      <Input
+                        type="date"
+                        value={filters.startDate}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
+                        className="bg-white border-gray-300"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-600">Data Fim</label>
+                      <Input
+                        type="date"
+                        value={filters.endDate}
+                        onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
+                        className="bg-white border-gray-300"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-600">Módulo</label>
+                      <Select
+                        value={filters.module}
+                        onValueChange={(value) => setFilters((prev) => ({ ...prev, module: value }))}
+                      >
+                        <SelectTrigger className="bg-white border-gray-300">
+                          <SelectValue placeholder="Todos os módulos" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="caixa">Caixa</SelectItem>
+                          <SelectItem value="estoque">Estoque</SelectItem>
+                          <SelectItem value="clientes">Clientes</SelectItem>
+                          <SelectItem value="fornecedores">Fornecedores</SelectItem>
+                          <SelectItem value="transferencias">Transferências</SelectItem>
+                          <SelectItem value="pagamentos">Pagamentos</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-600">Tipo de Transação</label>
+                      <Select
+                        value={filters.transactionType}
+                        onValueChange={(value) => setFilters((prev) => ({ ...prev, transactionType: value }))}
+                      >
+                        <SelectTrigger className="bg-white border-gray-300">
+                          <SelectValue placeholder="Todos os tipos" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="receita">Receita</SelectItem>
+                          <SelectItem value="despesa">Despesa</SelectItem>
+                          <SelectItem value="entrada">Entrada</SelectItem>
+                          <SelectItem value="saida">Saída</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Category Selector */}
-              <Card className="shadow-lg border transition-all duration-300" style={{ borderColor: "#D1D5DB" }}>
+              {/* Adicionando fundo branco ao container Análise de Caixa */}
+              <Card
+                className="shadow-lg border transition-all duration-300 bg-white"
+                style={{ borderColor: "#D1D5DB" }}
+              >
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3">
@@ -281,6 +510,12 @@ export default function AnalisePage() {
                         <Icon className={`w-5 h-5 ${config.color}`} />
                       </div>
                       <CardTitle className={`text-xl ${config.color}`}>{config.title}</CardTitle>
+                      {loading && (
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
+                          Carregando dados...
+                        </div>
+                      )}
                     </div>
 
                     {/* Date Picker - Replaced with Input type="date" */}
@@ -324,8 +559,9 @@ export default function AnalisePage() {
               </Card>
 
               {/* Analysis Content */}
+              {/* Adicionando fundo branco ao container Análise de Receitas */}
               <Card
-                className="shadow-lg border flex-1 transition-shadow duration-300"
+                className="shadow-lg border flex-1 transition-shadow duration-300 bg-white"
                 style={{ borderColor: "#D1D5DB" }}
               >
                 <CardContent className="p-6">
@@ -353,7 +589,7 @@ export default function AnalisePage() {
                                 <AnalysisChart
                                   {...getChartProps(tab)}
                                   title="Análise de Receitas"
-                                  className="border"
+                                  className="border bg-white"
                                   style={{ borderColor: "#D1D5DB" }}
                                 />
                                 <div className="space-y-2">
@@ -425,7 +661,7 @@ export default function AnalisePage() {
                                 <AnalysisChart
                                   {...getChartProps(tab)}
                                   title="Análise de Despesas"
-                                  className="border"
+                                  className="border bg-white"
                                   style={{ borderColor: "#D1D5DB" }}
                                 />
                                 <div className="space-y-2">
@@ -495,7 +731,7 @@ export default function AnalisePage() {
                                 <AnalysisChart
                                   {...getChartProps(tab)}
                                   title="Comparação Receitas vs Despesas"
-                                  className="border"
+                                  className="border bg-white"
                                   style={{ borderColor: "#D1D5DB" }}
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -543,7 +779,7 @@ export default function AnalisePage() {
                                 <AnalysisChart
                                   {...getChartProps(tab)}
                                   title="Análise de EntradaStock"
-                                  className="border"
+                                  className="border bg-white"
                                   style={{ borderColor: "#D1D5DB" }}
                                 />
                                 <div className="space-y-2">
@@ -1720,11 +1956,11 @@ export default function AnalisePage() {
             </div>
           </div>
         </main>
-      </div>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="analise" />
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="analise" />
+        </div>
       </div>
     </div>
   )

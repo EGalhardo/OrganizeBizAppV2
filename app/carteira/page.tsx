@@ -9,133 +9,234 @@ import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/sidebar"
 import { DollarSign, History, AlertTriangle, Info, Save, X } from "lucide-react"
-import type { Balance } from "@/lib/types"
+import type { Balance, BalanceHistoryEntry } from "@/lib/types"
 import { format } from "date-fns"
-import { useAuth, useBusiness } from "@/lib/contexts/app-context"
-import { usePageData } from "@/lib/hooks/use-page-data"
-import { toast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase"
+import { useToast } from "@/hooks/use-toast"
 
 export default function CarteiraPage() {
-  const { user, userProfile } = useAuth()
-  const { businessData, updateBusinessData } = useBusiness()
-
-  const [isAccountOwner, setIsAccountOwner] = useState(true)
-  const [isEditingInitialBalance, setIsEditingInitialBalance] = useState(false)
-  const [initialBalanceInput, setInitialBalanceInput] = useState("")
-
-  const {
-    data: walletData,
-    addItem: addWalletEntry,
-    updateItem: updateWallet,
-    loading,
-  } = usePageData({
-    table: "wallet",
-    select: "*",
-    orderBy: { column: "created_at", ascending: false },
-  })
-
-  const { data: balanceHistory, addItem: addBalanceHistory } = usePageData({
-    table: "balance_history",
-    select: "*",
-    orderBy: { column: "created_at", ascending: false },
-  })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [currentUser, setCurrentUser] = useState<any>(null)
+  const [isAccountOwner, setIsAccountOwner] = useState(false)
 
   const [balance, setBalance] = useState<Balance>({
-    id: walletData?.[0]?.id || "balance-1",
-    userId: user?.id || "",
-    currentBalance: walletData?.[0]?.current_balance || businessData.totalRevenue || 0,
-    initialBalance: walletData?.[0]?.initial_balance || 0,
+    id: "",
+    userId: "",
+    currentBalance: 0,
+    initialBalance: 0,
   })
+  const [initialBalanceInput, setInitialBalanceInput] = useState("0")
+  const [isEditingInitialBalance, setIsEditingInitialBalance] = useState(false)
+  const [balanceHistory, setBalanceHistory] = useState<BalanceHistoryEntry[]>([])
+
+  const { toast } = useToast()
+  const supabase = createClient()
+
+  const loadUserAndBalance = async () => {
+    try {
+      console.log("[v0] Iniciando carregamento de dados da carteira")
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      console.log("[v0] Usuário autenticado:", user?.id)
+
+      if (userError || !user) {
+        console.log("[v0] Erro de autenticação:", userError)
+        toast({
+          title: "Erro",
+          description: "Usuário não autenticado",
+          variant: "destructive",
+        })
+        return
+      }
+
+      setCurrentUser(user)
+      setIsAccountOwner(true) // Por enquanto, todos são donos da conta
+
+      const { data: balanceData, error: balanceError } = await supabase
+        .from("balance")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle()
+
+      console.log("[v0] Dados do saldo:", balanceData, "Erro:", balanceError)
+
+      if (balanceError) {
+        console.error("[v0] Erro ao carregar saldo:", balanceError)
+      }
+
+      if (balanceData) {
+        setBalance({
+          id: balanceData.id,
+          userId: balanceData.user_id,
+          currentBalance: balanceData.saldo_atual,
+          initialBalance: balanceData.saldo_atual,
+        })
+        setInitialBalanceInput(balanceData.saldo_atual.toString())
+      } else {
+        console.log("[v0] Criando novo saldo para usuário:", user.id)
+
+        const { data: newBalance, error: createError } = await supabase
+          .from("balance")
+          .insert({
+            user_id: user.id,
+            saldo_atual: 0,
+          })
+          .select()
+          .single()
+
+        console.log("[v0] Novo saldo criado:", newBalance, "Erro:", createError)
+
+        if (createError) {
+          console.error("[v0] Erro ao criar saldo:", createError)
+          toast({
+            title: "Erro",
+            description: `Erro ao criar saldo inicial: ${createError.message}`,
+            variant: "destructive",
+          })
+        } else if (newBalance) {
+          setBalance({
+            id: newBalance.id,
+            userId: newBalance.user_id,
+            currentBalance: newBalance.saldo_atual,
+            initialBalance: newBalance.saldo_atual,
+          })
+        }
+      }
+
+      const { data: historyData, error: historyError } = await supabase
+        .from("balance_history")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+
+      console.log("[v0] Histórico carregado:", historyData, "Erro:", historyError)
+
+      if (historyError) {
+        console.error("[v0] Erro ao carregar histórico:", historyError)
+      } else if (historyData) {
+        const formattedHistory: BalanceHistoryEntry[] = historyData.map((entry) => ({
+          id: entry.id,
+          userId: entry.user_id,
+          userName: "Usuário", // Simplificado por enquanto
+          timestamp: new Date(entry.created_at),
+          oldBalance: entry.saldo_anterior,
+          newBalance: entry.saldo_novo,
+        }))
+        setBalanceHistory(formattedHistory)
+      }
+    } catch (error) {
+      console.error("[v0] Erro inesperado:", error)
+      toast({
+        title: "Erro",
+        description: "Erro inesperado ao carregar dados",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSaveInitialBalance = async () => {
+    if (!currentUser || !isAccountOwner) {
+      toast({
+        title: "Erro",
+        description: "Apenas o titular da conta pode alterar o saldo",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const newInitialBalance = Number.parseFloat(initialBalanceInput)
+    if (isNaN(newInitialBalance) || newInitialBalance < 0) {
+      toast({
+        title: "Erro",
+        description: "Por favor, insira um valor numérico válido para o saldo inicial",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      setSaving(true)
+      console.log("[v0] Salvando novo saldo:", newInitialBalance)
+
+      const oldBalanceValue = balance.currentBalance
+
+      const { error: updateError } = await supabase
+        .from("balance")
+        .update({
+          saldo_atual: newInitialBalance,
+        })
+        .eq("id", balance.id)
+
+      if (updateError) {
+        console.error("[v0] Erro ao atualizar saldo:", updateError)
+        toast({
+          title: "Erro",
+          description: `Erro ao salvar novo saldo: ${updateError.message}`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      const { error: historyError } = await supabase.from("balance_history").insert({
+        user_id: currentUser.id,
+        saldo_anterior: oldBalanceValue,
+        saldo_novo: newInitialBalance,
+        diferenca: newInitialBalance - oldBalanceValue,
+        motivo: "Definição de saldo inicial",
+        alterado_por: currentUser.id,
+      })
+
+      if (historyError) {
+        console.error("[v0] Erro ao salvar histórico:", historyError)
+      }
+
+      toast({
+        title: "Sucesso",
+        description: "Saldo atualizado com sucesso!",
+      })
+
+      setIsEditingInitialBalance(false)
+
+      // Recarregar dados
+      await loadUserAndBalance()
+    } catch (error) {
+      console.error("[v0] Erro ao salvar saldo:", error)
+      toast({
+        title: "Erro",
+        description: "Erro inesperado ao salvar saldo",
+        variant: "destructive",
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
-
-    if (userProfile) {
-      setIsAccountOwner(userProfile.subscription_plan === "owner" || user?.id === userProfile.id)
-    }
-  }, [userProfile, user])
-
-  useEffect(() => {
-    if (walletData?.[0]) {
-      setBalance({
-        id: walletData[0].id,
-        userId: user?.id || "",
-        currentBalance: walletData[0].current_balance || 0,
-        initialBalance: walletData[0].initial_balance || 0,
-      })
-      setInitialBalanceInput(walletData[0].initial_balance?.toString() || "0")
-    }
-  }, [walletData, user])
-
-  const handleSaveInitialBalance = async () => {
-    const newInitialBalance = Number.parseFloat(initialBalanceInput)
-    if (!isNaN(newInitialBalance) && newInitialBalance >= 0 && user) {
-      try {
-        const oldBalanceValue = balance.initialBalance
-        const newBalanceValue = newInitialBalance
-
-        // Atualizar ou criar entrada na carteira
-        if (walletData?.[0]) {
-          await updateWallet(walletData[0].id, {
-            initial_balance: newInitialBalance,
-            current_balance: newInitialBalance,
-            updated_at: new Date().toISOString(),
-          })
-        } else {
-          await addWalletEntry({
-            initial_balance: newInitialBalance,
-            current_balance: newInitialBalance,
-            balance_type: "main",
-          })
-        }
-
-        // Adicionar ao histórico
-        await addBalanceHistory({
-          user_name: userProfile?.full_name || "Usuário",
-          old_balance: oldBalanceValue,
-          new_balance: newBalanceValue,
-          change_type: "initial_balance_update",
-          description: "Atualização do saldo inicial",
-        })
-
-        // Atualizar estado local
-        setBalance((prev) => ({
-          ...prev,
-          initialBalance: newInitialBalance,
-          currentBalance: newInitialBalance,
-        }))
-
-        // Atualizar dados de negócio
-        updateBusinessData({
-          totalRevenue: newInitialBalance,
-        })
-
-        setIsEditingInitialBalance(false)
-
-        toast({
-          title: "Sucesso!",
-          description: "Saldo inicial atualizado com sucesso.",
-        })
-      } catch (error) {
-        console.error("Erro ao salvar saldo:", error)
-        toast({
-          title: "Erro",
-          description: "Erro ao atualizar saldo inicial. Tente novamente.",
-          variant: "destructive",
-        })
-      }
-    } else {
-      toast({
-        title: "Erro",
-        description: "Por favor, insira um valor numérico válido para o saldo inicial.",
-        variant: "destructive",
-      })
-    }
-  }
+    loadUserAndBalance()
+  }, [])
 
   const handleCancelEdit = () => {
     setInitialBalanceInput(balance.initialBalance.toString())
     setIsEditingInitialBalance(false)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Carregando dados da carteira...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -167,9 +268,6 @@ export default function CarteiraPage() {
                   <h3 className="text-2xl sm:text-3xl font-bold text-blue-700">
                     Kz {balance.currentBalance.toLocaleString("pt-AO")}
                   </h3>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Proprietário: {userProfile?.full_name || "Carregando..."}
-                  </p>
                 </div>
                 {isAccountOwner && !isEditingInitialBalance && (
                   <Button
@@ -195,13 +293,13 @@ export default function CarteiraPage() {
                     className="w-full"
                   />
                   <div className="flex gap-2 justify-end">
-                    <Button variant="outline" onClick={handleCancelEdit}>
+                    <Button variant="outline" onClick={handleCancelEdit} disabled={saving}>
                       <X className="w-4 h-4 mr-2" />
                       Cancelar
                     </Button>
-                    <Button onClick={handleSaveInitialBalance} disabled={loading}>
+                    <Button onClick={handleSaveInitialBalance} disabled={saving}>
                       <Save className="w-4 h-4 mr-2" />
-                      {loading ? "Salvando..." : "Salvar"}
+                      {saving ? "Salvando..." : "Salvar"}
                     </Button>
                   </div>
                 </div>
@@ -251,24 +349,21 @@ export default function CarteiraPage() {
                     >
                       <div className="flex-1">
                         <p className="font-medium text-gray-800">
-                          Alterado por: <span className="text-blue-600">{entry.user_name}</span>
+                          Alterado por: <span className="text-blue-600">{entry.userName}</span>
                         </p>
-                        <p className="text-sm text-gray-600">
-                          Data: {format(new Date(entry.created_at), "dd/MM/yyyy HH:mm")}
-                        </p>
-                        {entry.description && <p className="text-xs text-gray-500 mt-1">{entry.description}</p>}
+                        <p className="text-sm text-gray-600">Data: {format(entry.timestamp, "dd/MM/yyyy HH:mm")}</p>
                       </div>
                       <div className="mt-2 sm:mt-0 sm:text-right">
                         <p className="text-sm text-gray-600">
                           De:{" "}
                           <span className="font-semibold text-red-600">
-                            Kz {entry.old_balance?.toLocaleString("pt-AO") || "0"}
+                            Kz {entry.oldBalance.toLocaleString("pt-AO")}
                           </span>
                         </p>
                         <p className="text-sm text-gray-600">
                           Para:{" "}
                           <span className="font-semibold text-green-600">
-                            Kz {entry.new_balance?.toLocaleString("pt-AO") || "0"}
+                            Kz {entry.newBalance.toLocaleString("pt-AO")}
                           </span>
                         </p>
                       </div>
@@ -276,6 +371,20 @@ export default function CarteiraPage() {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Container informativo sobre cancelamento */}
+          <Card className="mb-6 shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
+            <CardContent className="pt-6">
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex items-start gap-3">
+                  <Info className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm sm:text-base text-amber-800">
+                    Após o cancelamento, você terá acesso até o final do período pago.
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </main>

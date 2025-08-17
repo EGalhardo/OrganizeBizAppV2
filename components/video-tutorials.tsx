@@ -120,7 +120,7 @@ export function VideoTutorials() {
                 {/* Thumbnail */}
                 <div className="relative">
                   <img
-                    src={"/images/youtube-background-logo otimizado.jpg"}
+                    src={"/images/youtube-logo.jpg"}
                     alt={tutorial.title}
                     className="w-full h-40 object-cover rounded-t-lg"
                   />

@@ -6,8 +6,11 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, X, Users, User, Phone, FileText } from "lucide-react"
+import { Users, User, Phone, FileText, Mail } from "lucide-react"
 import type { ClienteItem } from "@/lib/types"
+import { ClienteUploader } from "@/components/cliente-uploader"
+import { createClient } from "@/lib/supabase"
+import { toast } from "sonner"
 
 interface ClienteItemDialogProps {
   open: boolean
@@ -19,43 +22,126 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
   const [formData, setFormData] = useState({
     nome: "",
     contacto: "",
+    email: "",
     nif: "",
     foto: "",
   })
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!formData.nome || !formData.contacto || !formData.nif) {
+    if (!formData.nome || !formData.contacto || !formData.email) {
+      toast.error("Por favor, preencha todos os campos obrigatórios")
       return
     }
 
-    onSubmit({
-      nome: formData.nome,
-      contacto: formData.contacto,
-      nif: formData.nif,
-      foto: formData.foto || undefined,
-    })
+    setIsLoading(true)
 
-    // Reset form
-    setFormData({
-      nome: "",
-      contacto: "",
-      nif: "",
-      foto: "",
-    })
+    try {
+      const supabase = createClient()
 
-    onOpenChange(false)
+      // Obter usuário atual
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast.error("Erro ao obter usuário atual")
+        return
+      }
+
+      let foto_url = ""
+
+      // Upload da imagem se foi selecionada
+      if (formData.foto) {
+        const file = formData.foto as any // Assumindo que foto contém o arquivo
+
+        if (file instanceof File) {
+          const fileExt = file.name.split(".").pop()
+          const fileName = `${Date.now()}.${fileExt}`
+
+          const { data: uploadData, error: uploadError } = await supabase.storage
+            .from("profile-image-url")
+            .upload(fileName, file)
+
+          if (uploadError) {
+            toast.error("Erro ao fazer upload da imagem")
+            return
+          }
+
+          // Gerar URL pública
+          const {
+            data: { publicUrl },
+          } = supabase.storage.from("profile-image-url").getPublicUrl(uploadData.path)
+
+          foto_url = publicUrl
+        } else if (typeof formData.foto === "string" && formData.foto.startsWith("http")) {
+          // Se já é uma URL, usar diretamente
+          foto_url = formData.foto
+        }
+      }
+
+      // Registrar na tabela cliente
+      const { error: insertError } = await supabase.from("cliente").insert({
+        user_id: user.id,
+        nome: formData.nome,
+        contacto: formData.contacto,
+        email: formData.email,
+        nif: formData.nif || null,
+        foto_url: foto_url || null,
+        created_at: new Date().toISOString(),
+      })
+
+      if (insertError) {
+        toast.error("Erro ao registrar cliente")
+        console.error("Erro ao inserir cliente:", insertError)
+        return
+      }
+
+      toast.success("Cliente adicionado com sucesso!")
+
+      // Chamar callback original se necessário
+      onSubmit({
+        nome: formData.nome,
+        contacto: formData.contacto,
+        email: formData.email,
+        nif: formData.nif,
+        foto: foto_url || undefined,
+      })
+
+      // Reset do formulário
+      setFormData({
+        nome: "",
+        contacto: "",
+        email: "",
+        nif: "",
+        foto: "",
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro inesperado:", error)
+      toast.error("Erro inesperado ao adicionar cliente")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleCancel = () => {
     setFormData({
       nome: "",
       contacto: "",
+      email: "",
       nif: "",
       foto: "",
     })
     onOpenChange(false)
+  }
+
+  const handleUploadComplete = (url: string) => {
+    setFormData({ ...formData, foto: url })
   }
 
   return (
@@ -95,6 +181,7 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                   onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                   placeholder="Digite o nome do cliente"
                   required
+                  disabled={isLoading}
                   className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
                 />
               </div>
@@ -111,8 +198,27 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                   onChange={(e) => setFormData({ ...formData, contacto: e.target.value })}
                   placeholder="Digite o contacto"
                   required
+                  disabled={isLoading}
                   maxLength={9}
                   pattern="[0-9]{9}"
+                  className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
+                />
+              </div>
+
+              {/* Email */}
+              <div className="space-y-3">
+                <Label htmlFor="email" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="Digite o email do cliente"
+                  required
+                  disabled={isLoading}
                   className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
                 />
               </div>
@@ -121,75 +227,22 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
               <div className="space-y-3">
                 <Label htmlFor="nif" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  NIF
+                  NIF (opcional)
                 </Label>
                 <Input
                   id="nif"
                   value={formData.nif}
                   onChange={(e) => setFormData({ ...formData, nif: e.target.value })}
                   placeholder="Digite o NIF"
-                  required
+                  disabled={isLoading}
                   maxLength={14}
                   pattern="[0-9]{12}[A-Z]{2}"
                   className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
                 />
               </div>
 
-              {/* Foto */}
-              <div className="space-y-3">
-                <Label htmlFor="foto" className="text-sm font-semibold text-gray-800">
-                  Foto do Cliente
-                </Label>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Input
-                      id="foto"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) {
-                          const reader = new FileReader()
-                          reader.onload = (e) => {
-                            setFormData({ ...formData, foto: e.target?.result as string })
-                          }
-                          reader.readAsDataURL(file)
-                        }
-                      }}
-                      className="hidden"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => document.getElementById("foto")?.click()}
-                      className="flex-1 h-12 border-2 border-gray-200 hover:border-purple-300 hover:bg-purple-50 rounded-xl font-medium transition-all duration-200"
-                    >
-                      <Upload className="w-5 h-5 mr-2" />
-                      Escolher Foto
-                    </Button>
-                    {formData.foto && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setFormData({ ...formData, foto: "" })}
-                        className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
-                      >
-                        <X className="w-5 h-5" />
-                      </Button>
-                    )}
-                  </div>
-                  {formData.foto && (
-                    <div className="flex justify-center">
-                      <img
-                        src={formData.foto || "/placeholder.svg"}
-                        alt="Preview"
-                        className="w-24 h-24 object-cover rounded-2xl border-2 border-gray-200 shadow-lg"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
+              {/* Foto do Cliente - Novo Componente de Upload */}
+              <ClienteUploader onUploadComplete={handleUploadComplete} currentUrl={formData.foto} />
             </form>
           </div>
 
@@ -200,6 +253,7 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
+                disabled={isLoading}
                 className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
@@ -207,9 +261,10 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-purple-500 to-pink-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-purple-500 to-pink-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                👤 Adicionar Cliente
+                {isLoading ? "Adicionando..." : "👤 Adicionar Cliente"}
               </Button>
             </div>
           </div>
