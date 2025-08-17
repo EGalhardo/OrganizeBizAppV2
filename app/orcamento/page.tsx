@@ -320,57 +320,57 @@ export default function OrcamentoPage() {
         {!isMobile && <Sidebar />}
         <main className="flex-1 p-4 md:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total de Orçamentos</CardTitle>
-                  <FileText className="h-4 w-4" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalOrcamentos}</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 pt-6">
+              <div className="bg-blue-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Total de Orçamentos</h3>
+                  <FileText className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-3xl font-bold mb-2">{stats.totalOrcamentos}</div>
                   <p className="text-xs opacity-80">
                     Valor médio: Kz{stats.valorMedioOrcamento.toLocaleString("pt-AO", { maximumFractionDigits: 0 })}
                   </p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-r from-secondary to-secondary/80 text-secondary-foreground">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Valor Total</CardTitle>
-                  <DollarSign className="h-4 w-4" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">Kz{stats.valorTotal.toLocaleString("pt-AO")}</div>
+              <div className="bg-green-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Valor Total</h3>
+                  <DollarSign className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-3xl font-bold mb-2">Kz{stats.valorTotal.toLocaleString("pt-AO")}</div>
                   <p className="text-xs opacity-80">Taxa conversão: {stats.taxaConversao.toFixed(1)}%</p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-r from-green-500 to-green-600 text-white">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Aprovados</CardTitle>
-                  <CheckCircle className="h-4 w-4" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.orcamentosAprovados}</div>
+              <div className="bg-purple-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Aprovados</h3>
+                  <CheckCircle className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-3xl font-bold mb-2">{stats.orcamentosAprovados}</div>
                   <p className="text-xs opacity-80">
                     {stats.totalOrcamentos > 0
                       ? ((stats.orcamentosAprovados / stats.totalOrcamentos) * 100).toFixed(1)
                       : 0}
                     % do total
                   </p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-r from-orange-500 to-orange-600 text-white">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Pendentes</CardTitle>
-                  <Clock className="h-4 w-4" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.orcamentosPendentes}</div>
+              <div className="bg-orange-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Pendentes</h3>
+                  <Clock className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-3xl font-bold mb-2">{stats.orcamentosPendentes}</div>
                   <p className="text-xs opacity-80">Aguardando aprovação</p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
@@ -402,7 +402,10 @@ export default function OrcamentoPage() {
                 </Select>
               </div>
 
-              <Button onClick={() => router.push("/novo-orcamento")} className="w-full sm:w-auto">
+              <Button
+                onClick={() => router.push("/novo-orcamento")}
+                className="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white"
+              >
                 <PlusCircle className="mr-2 h-5 w-5" />
                 Novo Orçamento
               </Button>
@@ -418,7 +421,10 @@ export default function OrcamentoPage() {
                     : "Comece criando seu primeiro orçamento."}
                 </p>
                 {!searchTerm && filterStatus === "todos" && (
-                  <Button onClick={() => router.push("/novo-orcamento")}>
+                  <Button
+                    onClick={() => router.push("/novo-orcamento")}
+                    className="bg-blue-500 hover:bg-blue-600 text-white"
+                  >
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Criar Primeiro Orçamento
                   </Button>

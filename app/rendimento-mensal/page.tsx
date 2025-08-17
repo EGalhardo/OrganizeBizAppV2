@@ -275,15 +275,20 @@ export default function RendimentoMensalPage() {
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
           <div className="space-y-6">
             {/* Month Selector */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5" />
+                    <Calendar className="h-5 w-5 text-blue-600" />
                     Selecionar Período
                   </span>
-                  <Button onClick={exportMonthlyData} variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-2" />
+                  <Button
+                    onClick={exportMonthlyData}
+                    variant="outline"
+                    size="sm"
+                    className="border-green-200 hover:bg-green-50 bg-transparent"
+                  >
+                    <Download className="h-4 w-4 mr-2 text-green-600" />
                     Exportar
                   </Button>
                 </CardTitle>
@@ -305,60 +310,64 @@ export default function RendimentoMensalPage() {
             </Card>
 
             {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Total do Mês</CardTitle>
-                  <DollarSign className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 pt-8 pb-4">
+              {/* Total do Mês Card */}
+              <div className="bg-blue-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Total do Mês</h3>
+                  <DollarSign className="h-5 w-5 opacity-90" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-2xl font-bold mb-1">
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
                     }).format(totalMonthlyEarnings)}
                   </div>
-                  <p className="text-xs text-blue-100">Ganhos no período selecionado</p>
-                </CardContent>
-              </Card>
+                  <p className="text-xs opacity-80">Ganhos no período selecionado</p>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Indicados Ativos</CardTitle>
-                  <Users className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{activeReferralsCount}</div>
-                  <p className="text-xs text-green-100">Geraram ganhos este mês</p>
-                </CardContent>
-              </Card>
+              {/* Indicados Ativos Card */}
+              <div className="bg-green-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Indicados Ativos</h3>
+                  <Users className="h-5 w-5 opacity-90" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-2xl font-bold mb-1">{activeReferralsCount}</div>
+                  <p className="text-xs opacity-80">Geraram ganhos este mês</p>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Média por Indicado</CardTitle>
-                  <Target className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
+              {/* Média por Indicado Card */}
+              <div className="bg-purple-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Média por Indicado</h3>
+                  <Target className="h-5 w-5 opacity-90" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-2xl font-bold mb-1">
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
                     }).format(activeReferralsCount > 0 ? totalMonthlyEarnings / activeReferralsCount : 0)}
                   </div>
-                  <p className="text-xs text-purple-100">Valor médio por indicado</p>
-                </CardContent>
-              </Card>
+                  <p className="text-xs opacity-80">Valor médio por indicado</p>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Tipos de Ganho</CardTitle>
-                  <TrendingUp className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{earningsBreakdown.length}</div>
-                  <p className="text-xs text-orange-100">Diferentes tipos de comissão</p>
-                </CardContent>
-              </Card>
+              {/* Tipos de Ganho Card */}
+              <div className="bg-orange-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Tipos de Ganho</h3>
+                  <TrendingUp className="h-5 w-5 opacity-90" />
+                </div>
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="text-2xl font-bold mb-1">{earningsBreakdown.length}</div>
+                  <p className="text-xs opacity-80">Diferentes tipos de comissão</p>
+                </div>
+              </div>
             </div>
 
             {/* Earnings Breakdown Charts */}
@@ -366,7 +375,7 @@ export default function RendimentoMensalPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Distribuição por Tipo</CardTitle>
+                    <CardTitle className="text-purple-700">Distribuição por Tipo</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -399,7 +408,7 @@ export default function RendimentoMensalPage() {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Valores por Tipo</CardTitle>
+                    <CardTitle className="text-orange-700">Valores por Tipo</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -425,9 +434,11 @@ export default function RendimentoMensalPage() {
             )}
 
             {/* Monthly Referrals Table */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
-                <CardTitle>Indicados Ativos no Período ({monthlyReferrals.length})</CardTitle>
+                <CardTitle className="text-green-700">
+                  Indicados Ativos no Período ({monthlyReferrals.length})
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {monthlyReferrals.length === 0 ? (
@@ -458,7 +469,7 @@ export default function RendimentoMensalPage() {
                                 <AvatarImage
                                   src={
                                     referral.avatar ||
-                                    `/placeholder.svg?height=40&width=40&text=${referral.name.charAt(0)}`
+                                    `/placeholder.svg?height=40&width=40&text=${referral.name.charAt(0) || "/placeholder.svg"}`
                                   }
                                   alt={referral.name}
                                 />
@@ -518,7 +529,7 @@ export default function RendimentoMensalPage() {
             </Card>
 
             {/* Info Note */}
-            <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
+            <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
               <span className="font-semibold">Nota:</span> Esta página mostra os ganhos mensais detalhados do programa
               de afiliados. Selecione diferentes meses para analisar a evolução dos seus rendimentos. Os valores incluem
               todas as comissões geradas pelos seus indicados no período selecionado.

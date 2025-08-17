@@ -1,10 +1,7 @@
 "use client"
 
-import type React from "react"
-
 import Image from "next/image"
 import { useState, useEffect } from "react"
-import { Progress } from "@/components/ui/progress"
 import { useRouter } from "next/navigation"
 import { ResizeObserverErrorBoundary } from "@/components/resize-observer-error-boundary"
 
@@ -47,16 +44,12 @@ export default function SplashScreenPage() {
           />
           <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground text-center">Carregando...</h1>
           <div className="w-full">
-            <Progress
-              value={progress}
-              className="w-full h-3 sm:h-4 md:h-5"
-              style={
-                {
-                  "--progress-background": "#F0F5FA",
-                  "--progress-foreground": "#1A64EF",
-                } as React.CSSProperties
-              }
-            />
+            <div className="w-full h-3 sm:h-4 md:h-5 bg-[#E5E7EB] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
             <p className="text-center text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
           </div>
         </div>

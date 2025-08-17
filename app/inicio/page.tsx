@@ -719,16 +719,16 @@ export default function HomePage() {
                           className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[320px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
                         >
                           {/* Decorative Background Elements */}
-                          <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12"></div>
-                          <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8"></div>
+                          <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12 group-hover:from-white/30 group-hover:to-white/20 transition-all duration-500"></div>
+                          <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8 group-hover:from-white/20 group-hover:to-white/10 transition-all duration-500"></div>
 
-                          <CardHeader className="pb-3 relative z-10">
+                          <CardHeader className="pb-3 relative z-10 group-hover:bg-white/20 transition-all duration-500">
                             <div className="flex items-center justify-between mb-3">
                               <div className="flex items-center gap-3">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <div
-                                      className={`w-12 h-12 bg-gradient-to-br ${card.color} rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 cursor-help`}
+                                      className={`w-12 h-12 bg-gradient-to-br ${card.color} rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 cursor-help group-hover:shadow-2xl`}
                                     >
                                       <Icon className="w-6 h-6 text-white" />
                                     </div>
@@ -748,7 +748,7 @@ export default function HomePage() {
                                   <TooltipTrigger asChild>
                                     <Button
                                       size="sm"
-                                      className={`rounded-full w-10 h-10 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl`}
+                                      className={`rounded-full w-10 h-10 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl group-hover:shadow-2xl`}
                                       onClick={(e) => {
                                         e.stopPropagation()
                                         card.onPlusClick?.()
@@ -765,17 +765,17 @@ export default function HomePage() {
                             </div>
                           </CardHeader>
 
-                          <CardContent className="pt-0 pb-4 relative z-10 flex-1 flex flex-col">
+                          <CardContent className="pt-0 pb-4 relative z-10 flex-1 flex flex-col group-hover:bg-white/20 transition-all duration-500">
                             <div className="grid grid-cols-1 gap-3 mb-4 flex-1">
                               {card.stats.map((stat, statIndex) => (
                                 <div
                                   key={statIndex}
-                                  className="flex justify-between items-center p-3 bg-white/70 dark:bg-gray-700/70 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 hover:bg-white/90 dark:hover:bg-gray-700/90"
+                                  className="flex justify-between items-center p-3 bg-white/50 dark:bg-gray-700/50 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 group-hover:bg-white/95 group-hover:shadow-lg dark:group-hover:bg-gray-700/95"
                                 >
-                                  <span className="text-sm text-gray-700 dark:text-gray-300 font-semibold">
+                                  <span className="text-sm text-gray-700 dark:text-gray-300 font-semibold group-hover:text-gray-800 dark:group-hover:text-gray-200 transition-colors duration-300">
                                     {stat.label}
                                   </span>
-                                  <span className={`text-base font-bold ${stat.color}`}>
+                                  <span className={`text-base font-bold ${stat.color} transition-all duration-300`}>
                                     {isLoadingSupabase ? (
                                       "..."
                                     ) : stat.isAnimated ? (
@@ -800,7 +800,7 @@ export default function HomePage() {
                                   <Button
                                     type="button"
                                     variant="outline"
-                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-white/50 group-hover:bg-white/95 group-hover:border-gray-300 group-hover:shadow-md"
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       card.onViewClick()
@@ -817,7 +817,7 @@ export default function HomePage() {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
-                                    className={`flex-1 h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
+                                    className={`flex-1 h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] group-hover:shadow-2xl group-hover:scale-[1.05]`}
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       card.onRegisterClick()

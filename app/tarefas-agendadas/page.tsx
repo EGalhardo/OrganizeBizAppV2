@@ -349,7 +349,7 @@ export default function TarefasAgendadasPage() {
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-6xl mx-auto">
           <div className="space-y-6">
             {/* Search and Filter Controls */}
-            <Card className="shadow-lg border border-gray-200">
+            <Card className="shadow-lg border border-gray-200 bg-white">
               <CardContent className="p-4">
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1">
@@ -359,12 +359,12 @@ export default function TarefasAgendadasPage() {
                         placeholder="Buscar tarefas ou funcionários..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10"
+                        className="pl-10 border-[#E5E7EB]"
                       />
                     </div>
                   </div>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
+                    <SelectTrigger className="w-full sm:w-48 border-[#E5E7EB]">
                       <SelectValue placeholder="Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -376,7 +376,7 @@ export default function TarefasAgendadasPage() {
                     </SelectContent>
                   </Select>
                   <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
+                    <SelectTrigger className="w-full sm:w-48 border-[#E5E7EB]">
                       <SelectValue placeholder="Prioridade" />
                     </SelectTrigger>
                     <SelectContent>
@@ -567,7 +567,7 @@ export default function TarefasAgendadasPage() {
 
               {/* Empty State */}
               {!loading && tasksForSelectedDate.length === 0 && (
-                <Card className="border-dashed border-2 border-gray-200 hover:shadow-lg transition-shadow duration-200">
+                <Card className="border-dashed border-2 border-gray-200 hover:shadow-lg transition-shadow duration-200 bg-white">
                   <CardContent className="p-8 text-center">
                     <CalendarIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhuma tarefa agendada</h3>

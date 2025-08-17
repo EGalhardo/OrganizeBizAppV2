@@ -34,8 +34,8 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
   const hasActiveFilters = getActiveFiltersCount() > 0
 
   return (
-    <Card className="shadow-lg border" style={{ borderColor: "#D1D5DB" }}>
-      <CardHeader className="pb-4">
+    <Card className="shadow-lg border bg-white" style={{ borderColor: "#E5E7EB" }}>
+      <CardHeader className="pb-4 bg-white">
         <div className="flex items-center justify-between bg-white">
           <CardTitle className="text-lg text-gray-800 flex items-center gap-2">
             <Filter className="w-5 h-5 text-blue-600" />
@@ -58,7 +58,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
       </CardHeader>
 
       {isExpanded && (
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 bg-white">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Filtro de Data Inicial */}
             <div className="space-y-2">
@@ -71,6 +71,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 type="date"
                 value={filters.startDate || ""}
                 onChange={(e) => updateFilter("startDate", e.target.value)}
+                style={{ borderColor: "#E5E7EB" }}
               />
             </div>
 
@@ -85,6 +86,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 type="date"
                 value={filters.endDate || ""}
                 onChange={(e) => updateFilter("endDate", e.target.value)}
+                style={{ borderColor: "#E5E7EB" }}
               />
             </div>
 
@@ -95,7 +97,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 Categoria
               </Label>
               <Select value={filters.category || "all"} onValueChange={(value) => updateFilter("category", value)}>
-                <SelectTrigger>
+                <SelectTrigger style={{ borderColor: "#E5E7EB" }}>
                   <SelectValue placeholder="Todas as categorias" />
                 </SelectTrigger>
                 <SelectContent>
@@ -120,6 +122,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 placeholder="ID do usuário"
                 value={filters.userId || ""}
                 onChange={(e) => updateFilter("userId", e.target.value)}
+                style={{ borderColor: "#E5E7EB" }}
               />
             </div>
 
@@ -130,7 +133,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 Módulo
               </Label>
               <Select value={filters.module || "all"} onValueChange={(value) => updateFilter("module", value)}>
-                <SelectTrigger>
+                <SelectTrigger style={{ borderColor: "#E5E7EB" }}>
                   <SelectValue placeholder="Todos os módulos" />
                 </SelectTrigger>
                 <SelectContent>
@@ -153,7 +156,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
                 value={filters.transactionType || "all"}
                 onValueChange={(value) => updateFilter("transactionType", value)}
               >
-                <SelectTrigger>
+                <SelectTrigger style={{ borderColor: "#E5E7EB" }}>
                   <SelectValue placeholder="Todos os tipos" />
                 </SelectTrigger>
                 <SelectContent>
@@ -168,7 +171,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
           </div>
 
           {/* Botões de Ação */}
-          <div className="flex gap-2 pt-4 border-t">
+          <div className="flex gap-2 pt-4 border-t bg-white">
             <Button onClick={onApplyFilters} className="bg-blue-600 hover:bg-blue-700">
               <Filter className="w-4 h-4 mr-2" />
               Aplicar Filtros

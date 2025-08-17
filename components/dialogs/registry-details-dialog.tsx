@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,8 +24,17 @@ import {
   Banknote,
   CreditCard,
   Smartphone,
+  Loader2,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import {
+  getCaixaData,
+  getEstoqueData,
+  getClientesData,
+  getFornecedoresData,
+  getTransferenciasData,
+  getPagamentosData,
+} from "@/lib/supabase-data"
 
 interface RegistryItem {
   id: string
@@ -47,157 +56,201 @@ interface RegistryDetailsDialogProps {
 export function RegistryDetailsDialog({ open, onOpenChange, category, selectedType }: RegistryDetailsDialogProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedItems, setSelectedItems] = useState<string[]>([])
+  const [data, setData] = useState<RegistryItem[]>([])
+  const [loading, setLoading] = useState(false)
   const { toast } = useToast()
 
-  // Mock data - em produção, isso viria do banco de dados
-  const getMockData = (): RegistryItem[] => {
-    const baseData: Record<string, Record<string, RegistryItem[]>> = {
-      caixa: {
-        Receita: [
-          {
-            id: "1",
-            nome: "Venda de Produto A",
-            valor: 15000,
-            quantidade: 5,
-            data: "2024-01-15",
-            status: "Pago",
-            tipo: "Receita",
-          },
-          {
-            id: "2",
-            nome: "Serviço de Consultoria",
-            valor: 25000,
-            quantidade: 1,
-            data: "2024-01-14",
-            status: "Pago",
-            tipo: "Receita",
-          },
-          {
-            id: "3",
-            nome: "Venda de Produto B",
-            valor: 8000,
-            quantidade: 2,
-            data: "2024-01-13",
-            status: "Não Pago",
-            tipo: "Receita",
-          },
-        ],
-        Despesa: [
-          {
-            id: "4",
-            nome: "Compra de Material",
-            valor: 5000,
-            quantidade: 10,
-            data: "2024-01-15",
-            status: "Pago",
-            tipo: "Despesa",
-          },
-          {
-            id: "5",
-            nome: "Pagamento de Aluguel",
-            valor: 12000,
-            quantidade: 1,
-            data: "2024-01-01",
-            status: "Pago",
-            tipo: "Despesa",
-          },
-        ],
-        Item: [
-          {
-            id: "6",
-            nome: "Produto A",
-            valor: 3000,
-            quantidade: 50,
-            data: "2024-01-15",
-            status: "Disponível",
-            tipo: "Item",
-          },
-          {
-            id: "7",
-            nome: "Produto B",
-            valor: 4000,
-            quantidade: 25,
-            data: "2024-01-14",
-            status: "Disponível",
-            tipo: "Item",
-          },
-        ],
-      },
-      estoque: {
-        EntradaStock: [
-          { id: "8", nome: "Entrada Produto A", quantidade: 100, data: "2024-01-15", status: "Processado" },
-          { id: "9", nome: "Entrada Produto B", quantidade: 50, data: "2024-01-14", status: "Processado" },
-        ],
-        SaidaStock: [
-          { id: "10", nome: "Saída Produto A", quantidade: 20, data: "2024-01-15", status: "Processado" },
-          { id: "11", nome: "Saída Produto B", quantidade: 10, data: "2024-01-14", status: "Processado" },
-        ],
-        Produtos: [
-          { id: "12", nome: "Produto A", quantidade: 80, data: "2024-01-15", status: "Em Stock" },
-          { id: "13", nome: "Produto B", quantidade: 40, data: "2024-01-15", status: "Em Stock" },
-        ],
-      },
-      clientes: {
-        Pagos: [
-          { id: "14", nome: "Cliente A", valor: 15000, data: "2024-01-15", status: "Pago" },
-          { id: "15", nome: "Cliente B", valor: 8000, data: "2024-01-14", status: "Pago" },
-        ],
-        Devedores: [
-          { id: "16", nome: "Cliente C", valor: 12000, data: "2024-01-10", status: "Devedor" },
-          { id: "17", nome: "Cliente D", valor: 5000, data: "2024-01-08", status: "Devedor" },
-        ],
-        Clientes: [
-          { id: "18", nome: "Cliente A", data: "2024-01-15", status: "Ativo" },
-          { id: "19", nome: "Cliente B", data: "2024-01-14", status: "Ativo" },
-          { id: "20", nome: "Cliente C", data: "2024-01-10", status: "Inativo" },
-        ],
-      },
-      fornecedores: {
-        Pagos: [
-          { id: "21", nome: "Fornecedor A", valor: 20000, data: "2024-01-15", status: "Pago" },
-          { id: "22", nome: "Fornecedor B", valor: 15000, data: "2024-01-14", status: "Pago" },
-        ],
-        "Não Pagos": [
-          { id: "23", nome: "Fornecedor C", valor: 10000, data: "2024-01-10", status: "Não Pago" },
-          { id: "24", nome: "Fornecedor D", valor: 8000, data: "2024-01-08", status: "Não Pago" },
-        ],
-        Fornecedores: [
-          { id: "25", nome: "Fornecedor A", data: "2024-01-15", status: "Ativo" },
-          { id: "26", nome: "Fornecedor B", data: "2024-01-14", status: "Ativo" },
-          { id: "27", nome: "Fornecedor C", data: "2024-01-10", status: "Inativo" },
-        ],
-      },
-      transferencias: {
-        Enviadas: [
-          { id: "28", nome: "Transferência para Filial A", valor: 50000, data: "2024-01-15", status: "Enviada" },
-          { id: "29", nome: "Transferência para Filial B", valor: 30000, data: "2024-01-14", status: "Enviada" },
-        ],
-        Recebidas: [
-          { id: "30", nome: "Transferência da Matriz", valor: 75000, data: "2024-01-15", status: "Recebida" },
-          { id: "31", nome: "Transferência de Filial C", valor: 25000, data: "2024-01-14", status: "Recebida" },
-        ],
-        Transferências: [{ id: "32", nome: "Todas as Transferências", data: "2024-01-15", status: "Ativo" }],
-      },
-      pagamentos: {
-        Dinheiro: [
-          { id: "33", nome: "Pagamento em Dinheiro A", valor: 5000, data: "2024-01-15", status: "Pago" },
-          { id: "34", nome: "Pagamento em Dinheiro B", valor: 3000, data: "2024-01-14", status: "Pago" },
-        ],
-        Cartão: [
-          { id: "35", nome: "Pagamento com Cartão A", valor: 12000, data: "2024-01-15", status: "Pago" },
-          { id: "36", nome: "Pagamento com Cartão B", valor: 8000, data: "2024-01-14", status: "Pago" },
-        ],
-        Digitais: [
-          { id: "37", nome: "Pagamento Digital A", valor: 15000, data: "2024-01-15", status: "Pago" },
-          { id: "38", nome: "Pagamento Digital B", valor: 10000, data: "2024-01-14", status: "Pago" },
-        ],
-      },
+  useEffect(() => {
+    if (open && category && selectedType) {
+      fetchRealData()
     }
+  }, [open, category, selectedType])
 
-    return baseData[category]?.[selectedType] || []
+  const fetchRealData = async () => {
+    setLoading(true)
+    try {
+      let fetchedData: RegistryItem[] = []
+
+      switch (category.toLowerCase()) {
+        case "caixa":
+          const caixaData = await getCaixaData()
+          if (caixaData) {
+            if (selectedType === "Receita") {
+              fetchedData = caixaData.receitas.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.descricao || "Receita",
+                valor: item.valor_total || item.valor || 0,
+                quantidade: item.quantidade || 1,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: item.status_pagamento || "Pago",
+                tipo: "Receita",
+              }))
+            } else if (selectedType === "Despesa") {
+              fetchedData = caixaData.despesas.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.descricao || "Despesa",
+                valor: item.valor_total || item.valor || 0,
+                quantidade: item.quantidade || 1,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: item.status_pagamento || "Pago",
+                tipo: "Despesa",
+              }))
+            }
+          }
+          break
+
+        case "estoque":
+          const estoqueData = await getEstoqueData()
+          if (estoqueData) {
+            if (selectedType === "EntradaStock") {
+              fetchedData = estoqueData.entrada.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.produto || "Entrada de Estoque",
+                quantidade: item.quantidade || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Processado",
+                tipo: "EntradaStock",
+              }))
+            } else if (selectedType === "SaidaStock") {
+              fetchedData = estoqueData.saida.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.produto || "Saída de Estoque",
+                quantidade: item.quantidade || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Processado",
+                tipo: "SaidaStock",
+              }))
+            }
+          }
+          break
+
+        case "clientes":
+          const clientesData = await getClientesData()
+          if (clientesData) {
+            if (selectedType === "Pagos") {
+              fetchedData = clientesData.pagos.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.cliente || "Cliente",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Pago",
+                tipo: "Cliente",
+              }))
+            } else if (selectedType === "Devedores") {
+              fetchedData = clientesData.devedores.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.cliente || "Cliente",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Devedor",
+                tipo: "Cliente",
+              }))
+            }
+          }
+          break
+
+        case "fornecedores":
+          const fornecedoresData = await getFornecedoresData()
+          if (fornecedoresData) {
+            if (selectedType === "Pagos") {
+              fetchedData = fornecedoresData.pagos.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.fornecedor || "Fornecedor",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Pago",
+                tipo: "Fornecedor",
+              }))
+            } else if (selectedType === "Não Pagos") {
+              fetchedData = fornecedoresData.naopagos.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.fornecedor || "Fornecedor",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Não Pago",
+                tipo: "Fornecedor",
+              }))
+            }
+          }
+          break
+
+        case "transferencias":
+          const transferenciasData = await getTransferenciasData()
+          if (transferenciasData) {
+            if (selectedType === "Enviadas") {
+              fetchedData = transferenciasData.enviadas.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.descricao || item.destino || "Transferência Enviada",
+                valor: item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Enviada",
+                tipo: "Transferência",
+              }))
+            } else if (selectedType === "Recebidas") {
+              fetchedData = transferenciasData.recebidas.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.descricao || item.origem || "Transferência Recebida",
+                valor: item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Recebida",
+                tipo: "Transferência",
+              }))
+            }
+          }
+          break
+
+        case "pagamentos":
+          const pagamentosData = await getPagamentosData()
+          if (pagamentosData) {
+            if (selectedType === "Dinheiro") {
+              fetchedData = pagamentosData.dinheiro.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.descricao || "Pagamento em Dinheiro",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Pago",
+                tipo: "Dinheiro",
+              }))
+            } else if (selectedType === "Cartão") {
+              fetchedData = pagamentosData.cartao.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.descricao || "Pagamento com Cartão",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Pago",
+                tipo: "Cartão",
+              }))
+            } else if (selectedType === "Digitais") {
+              fetchedData = pagamentosData.digital.map((item: any) => ({
+                id: item.id.toString(),
+                nome: item.nome || item.descricao || "Pagamento Digital",
+                valor: item.valor_total || item.valor || 0,
+                data: new Date(item.created_at).toLocaleDateString("pt-BR"),
+                status: "Pago",
+                tipo: "Digital",
+              }))
+            }
+          }
+          break
+
+        default:
+          console.log(`[v0] Category not handled: ${category}`)
+          break
+      }
+
+      setData(fetchedData)
+      console.log(`[v0] Fetched ${fetchedData.length} items for ${category}/${selectedType}`)
+    } catch (error) {
+      console.error(`[v0] Error fetching data for ${category}/${selectedType}:`, error)
+      toast({
+        title: "Erro ao carregar dados",
+        description: "Não foi possível carregar os dados do banco. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
-
-  const data = getMockData()
 
   const filteredData = data.filter((item) => item.nome.toLowerCase().includes(searchTerm.toLowerCase()))
 
@@ -341,7 +394,13 @@ export function RegistryDetailsDialog({ open, onOpenChange, category, selectedTy
 
           {/* Content List */}
           <div className="flex-1 overflow-y-auto bg-white">
-            {filteredData.length === 0 ? (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+                <Loader2 className="w-16 h-16 mb-4 text-gray-300 animate-spin" />
+                <h3 className="text-lg font-semibold mb-2">Carregando dados...</h3>
+                <p className="text-sm">Buscando registros do banco de dados</p>
+              </div>
+            ) : filteredData.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-gray-500">
                 <Package className="w-16 h-16 mb-4 text-gray-300" />
                 <h3 className="text-lg font-semibold mb-2">Nenhum registro encontrado</h3>

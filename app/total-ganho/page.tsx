@@ -277,74 +277,78 @@ export default function TotalGanhoPage() {
 
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
           <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Total Acumulado</CardTitle>
-                  <DollarSign className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mt-8">
+              {/* Card 1 - Total Acumulado */}
+              <div className="bg-blue-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Total Acumulado</h3>
+                  <DollarSign className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-end">
+                  <div className="text-2xl font-bold mb-1">
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
                     }).format(totalAccumulatedEarnings)}
                   </div>
-                  <p className="text-xs text-blue-100">Desde o início do programa</p>
-                </CardContent>
-              </Card>
+                  <p className="text-xs opacity-75">Desde o início do programa</p>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Ganhos Pagos</CardTitle>
-                  <TrendingUp className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
+              {/* Card 2 - Ganhos Pagos */}
+              <div className="bg-green-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Ganhos Pagos</h3>
+                  <TrendingUp className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-end">
+                  <div className="text-2xl font-bold mb-1">
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
                     }).format(paidEarnings)}
                   </div>
-                  <p className="text-xs text-green-100">
+                  <p className="text-xs opacity-75">
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
                     }).format(pendingEarnings)}{" "}
                     pendentes
                   </p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Total de Indicados</CardTitle>
-                  <Users className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{totalReferrals}</div>
-                  <p className="text-xs text-purple-100">{activeReferrals} ativos</p>
-                </CardContent>
-              </Card>
+              {/* Card 3 - Total de Indicados */}
+              <div className="bg-purple-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Total de Indicados</h3>
+                  <Users className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-end">
+                  <div className="text-2xl font-bold mb-1">{totalReferrals}</div>
+                  <p className="text-xs opacity-75">{activeReferrals} ativos</p>
+                </div>
+              </div>
 
-              <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium">Primeiro Ganho</CardTitle>
-                  <CalendarDays className="h-5 w-5" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
+              {/* Card 4 - Primeiro Ganho */}
+              <div className="bg-orange-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Primeiro Ganho</h3>
+                  <CalendarDays className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="flex-1 flex flex-col justify-end">
+                  <div className="text-2xl font-bold mb-1">
                     {firstEarningDate ? firstEarningDate.toLocaleDateString("pt-AO") : "N/A"}
                   </div>
-                  <p className="text-xs text-orange-100">Data do primeiro rendimento</p>
-                </CardContent>
-              </Card>
+                  <p className="text-xs opacity-75">Data do primeiro rendimento</p>
+                </div>
+              </div>
             </div>
 
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+                  <TrendingUp className="h-5 w-5 text-green-600" />
                   Evolução dos Ganhos (Últimos 6 Meses)
                 </CardTitle>
               </CardHeader>
@@ -376,15 +380,20 @@ export default function TotalGanhoPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Filter className="h-5 w-5" />
+                    <Filter className="h-5 w-5 text-purple-600" />
                     Histórico Detalhado
                   </span>
-                  <Button onClick={exportData} variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-2" />
+                  <Button
+                    onClick={exportData}
+                    variant="outline"
+                    size="sm"
+                    className="bg-blue-500 hover:bg-blue-600 text-white border-blue-500"
+                  >
+                    <Download className="h-4 w-4 mr-2 text-white" />
                     Exportar
                   </Button>
                 </CardTitle>
@@ -392,7 +401,7 @@ export default function TotalGanhoPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Select value={yearFilter} onValueChange={setYearFilter}>
-                    <SelectTrigger>
+                    <SelectTrigger className="border-[#E5E7EB]">
                       <SelectValue placeholder="Filtrar por ano" />
                     </SelectTrigger>
                     <SelectContent>
@@ -402,7 +411,7 @@ export default function TotalGanhoPage() {
                     </SelectContent>
                   </Select>
                   <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger>
+                    <SelectTrigger className="border-[#E5E7EB]">
                       <SelectValue placeholder="Filtrar por tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -481,7 +490,7 @@ export default function TotalGanhoPage() {
               </CardContent>
             </Card>
 
-            <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
+            <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
               <span className="font-semibold">Nota:</span> Esta página mostra todo o histórico de ganhos como afiliado
               desde o início. Os valores incluem bônus de indicação, comissões mensais recorrentes e bônus de conversão
               processados automaticamente sempre que seus indicados efetuam pagamentos de assinatura. Use os filtros

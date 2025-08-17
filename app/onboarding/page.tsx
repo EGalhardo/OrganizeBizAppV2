@@ -1,12 +1,9 @@
 "use client"
 
-import type React from "react"
-
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 
@@ -34,16 +31,12 @@ const onboardingSteps = [
           <p className="text-base font-medium text-gray-700">
             Passo {1} de {4}
           </p>
-          <Progress
-            value={25}
-            className="h-1 max-w-md mx-auto"
-            style={
-              {
-                "--progress-background": "#CBD5E1",
-                "--progress-foreground": "#1A64EF",
-              } as React.CSSProperties
-            }
-          />
+          <div className="h-1 max-w-md mx-auto bg-[#E5E7EB] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+              style={{ width: "25%" }}
+            />
+          </div>
         </div>
       </div>
     ),
@@ -71,16 +64,12 @@ const onboardingSteps = [
           <p className="text-base font-medium text-gray-700">
             Passo {2} de {4}
           </p>
-          <Progress
-            value={50}
-            className="h-1 max-w-md mx-auto"
-            style={
-              {
-                "--progress-background": "#CBD5E1",
-                "--progress-foreground": "#1A64EF",
-              } as React.CSSProperties
-            }
-          />
+          <div className="h-1 max-w-md mx-auto bg-[#E5E7EB] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+              style={{ width: "50%" }}
+            />
+          </div>
         </div>
       </div>
     ),
@@ -108,16 +97,12 @@ const onboardingSteps = [
           <p className="text-base font-medium text-gray-700">
             Passo {3} de {4}
           </p>
-          <Progress
-            value={75}
-            className="h-1 max-w-md mx-auto"
-            style={
-              {
-                "--progress-background": "#CBD5E1",
-                "--progress-foreground": "#1A64EF",
-              } as React.CSSProperties
-            }
-          />
+          <div className="h-1 max-w-md mx-auto bg-[#E5E7EB] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+              style={{ width: "75%" }}
+            />
+          </div>
         </div>
       </div>
     ),
@@ -145,16 +130,12 @@ const onboardingSteps = [
           <p className="text-base font-medium text-gray-700">
             Passo {4} de {4}
           </p>
-          <Progress
-            value={100}
-            className="h-1 max-w-md mx-auto"
-            style={
-              {
-                "--progress-background": "#CBD5E1",
-                "--progress-foreground": "#1A64EF",
-              } as React.CSSProperties
-            }
-          />
+          <div className="h-1 max-w-md mx-auto bg-[#E5E7EB] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+              style={{ width: "100%" }}
+            />
+          </div>
         </div>
       </div>
     ),

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { Copy, DollarSign, Users, PlayCircle, TrendingUp, Eye, Share2, Calendar, Award, Target } from "lucide-react"
 import { TopHeader } from "@/components/top-header"
 import { BottomNav } from "@/components/bottom-nav"
@@ -224,101 +223,104 @@ export default function AfiliadosPage() {
             {/* Header Section */}
             <div className="text-center space-y-4">
               <div className="flex items-center justify-center gap-2 mb-4">
-                <Award className="h-8 w-8 text-primary" />
+                <Award className="h-8 w-8 text-blue-600" />
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground">Dashboard de Afiliados</h1>
               </div>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 Acompanhe suas indicações, ganhos e performance em tempo real
               </p>
               {affiliate && (
-                <Badge variant="secondary" className="text-sm">
+                <Badge variant="secondary" className="text-sm bg-green-100 text-green-800 border-green-200">
                   Código: {affiliate.referral_code} • Taxa: {affiliate.commission_rate}%
                 </Badge>
               )}
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12 mb-8">
               <Link href="/indicados" className="block">
-                <Card className="hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total de Indicados</CardTitle>
-                    <Users className="h-4 w-4" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stats?.totalReferrals || 0}</div>
-                    <p className="text-xs text-blue-100 mt-1">
+                <div className="bg-[#3B82F6] text-white rounded-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 p-6 h-full min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Total de Indicados</h3>
+                    <Users className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-3xl font-bold">{stats?.totalReferrals || 0}</div>
+                    <p className="text-xs opacity-75">
                       {stats?.activeReferrals || 0} ativos • {stats?.convertedReferrals || 0} convertidos
                     </p>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </Link>
 
               <Link href="/total-ganho" className="block">
-                <Card className="hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-gradient-to-br from-green-500 to-green-600 text-white border-0">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Ganho</CardTitle>
-                    <DollarSign className="h-4 w-4" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
+                <div className="bg-[#10B981] text-white rounded-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 p-6 h-full min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Total Ganho</h3>
+                    <DollarSign className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-3xl font-bold">
                       {new Intl.NumberFormat("pt-AO", {
                         style: "currency",
                         currency: "AOA",
                       }).format(stats?.totalEarnings || 0)}
                     </div>
-                    <p className="text-xs text-green-100 mt-1">
+                    <p className="text-xs opacity-75">
                       {new Intl.NumberFormat("pt-AO", {
                         style: "currency",
                         currency: "AOA",
                       }).format(stats?.paidEarnings || 0)}{" "}
                       pagos
                     </p>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </Link>
 
               <Link href="/rendimento-mensal" className="block">
-                <Card className="hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Este Mês</CardTitle>
-                    <Calendar className="h-4 w-4" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
+                <div className="bg-[#8B5CF6] text-white rounded-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 p-6 h-full min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Rendimento Mensal</h3>
+                    <Calendar className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-3xl font-bold">
                       {new Intl.NumberFormat("pt-AO", {
                         style: "currency",
                         currency: "AOA",
                       }).format(stats?.monthlyEarnings || 0)}
                     </div>
-                    <div className="flex items-center text-xs text-purple-100 mt-1">
+                    <div className="flex items-center text-xs opacity-75">
                       <TrendingUp className="h-3 w-3 mr-1" />
                       {stats?.earningsGrowth ? `${stats.earningsGrowth.toFixed(1)}%` : "0%"} vs mês anterior
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </Link>
 
-              <Card className="hover:shadow-lg hover:scale-[1.02] transition-all duration-300 bg-gradient-to-br from-orange-500 to-orange-600 text-white border-0">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Taxa de Conversão</CardTitle>
-                  <Target className="h-4 w-4" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats?.conversionRate.toFixed(1) || 0}%</div>
-                  <div className="mt-2">
-                    <Progress value={stats?.conversionRate || 0} className="h-2" />
+              <div className="bg-[#F59E0B] text-white rounded-lg shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-300 p-6 h-full min-h-[140px] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium opacity-90">Taxa de Conversão</h3>
+                  <Target className="h-5 w-5 opacity-80" />
+                </div>
+                <div className="space-y-3">
+                  <div className="text-3xl font-bold">{stats?.conversionRate.toFixed(1) || 0}%</div>
+                  <div className="w-full bg-orange-300/30 rounded-full h-2">
+                    <div
+                      className="bg-white h-2 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.min(stats?.conversionRate || 0, 100)}%` }}
+                    ></div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
 
             {/* Performance Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card>
+              <Card className="bg-white">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-primary" />
+                    <TrendingUp className="h-5 w-5 text-green-600" />
                     Ganhos por Mês
                   </CardTitle>
                   <CardDescription>Evolução dos seus ganhos ao longo do tempo</CardDescription>
@@ -341,19 +343,19 @@ export default function AfiliadosPage() {
                       <Line
                         type="monotone"
                         dataKey="earnings"
-                        stroke="hsl(var(--primary))"
+                        stroke="#10B981"
                         strokeWidth={3}
-                        dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }}
+                        dot={{ fill: "#10B981", strokeWidth: 2, r: 4 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="bg-white">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-primary" />
+                    <Users className="h-5 w-5 text-purple-600" />
                     Indicações vs Conversões
                   </CardTitle>
                   <CardDescription>Comparativo mensal de indicações e conversões</CardDescription>
@@ -365,7 +367,7 @@ export default function AfiliadosPage() {
                       <XAxis dataKey="month" />
                       <YAxis />
                       <Tooltip />
-                      <Bar dataKey="referrals" fill="hsl(var(--primary))" name="Indicações" />
+                      <Bar dataKey="referrals" fill="#10B981" name="Indicações" />
                       <Bar dataKey="conversions" fill="hsl(var(--secondary))" name="Conversões" />
                     </BarChart>
                   </ResponsiveContainer>
@@ -374,10 +376,10 @@ export default function AfiliadosPage() {
             </div>
 
             {/* Affiliate Link Section */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Share2 className="h-5 w-5 text-primary" />
+                  <Share2 className="h-5 w-5 text-orange-600" />
                   Seu Link de Afiliado
                 </CardTitle>
                 <CardDescription>Compartilhe este link para começar a ganhar comissões</CardDescription>
@@ -385,17 +387,30 @@ export default function AfiliadosPage() {
               <CardContent className="space-y-4">
                 <div className="flex space-x-2">
                   <Input readOnly value={affiliateLink} className="flex-1 font-mono text-sm" />
-                  <Button onClick={copyToClipboard} variant="outline" size="icon">
-                    <Copy className="h-4 w-4" />
+                  <Button
+                    onClick={copyToClipboard}
+                    variant="outline"
+                    size="icon"
+                    className="border-blue-200 hover:bg-blue-50 bg-transparent"
+                  >
+                    <Copy className="h-4 w-4 text-blue-600" />
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" className="flex items-center gap-2 bg-transparent">
-                    <Eye className="h-4 w-4" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-2 bg-transparent border-green-200 hover:bg-green-50"
+                  >
+                    <Eye className="h-4 w-4 text-green-600" />
                     Visualizar
                   </Button>
-                  <Button variant="outline" size="sm" className="flex items-center gap-2 bg-transparent">
-                    <Share2 className="h-4 w-4" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-2 bg-transparent border-purple-200 hover:bg-purple-50"
+                  >
+                    <Share2 className="h-4 w-4 text-purple-600" />
                     Compartilhar
                   </Button>
                 </div>
@@ -403,10 +418,10 @@ export default function AfiliadosPage() {
             </Card>
 
             {/* How It Works Section */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <PlayCircle className="h-5 w-5 text-primary" />
+                  <PlayCircle className="h-5 w-5 text-red-600" />
                   Como Funciona o Programa
                 </CardTitle>
                 <CardDescription>Entenda o processo em três passos simples</CardDescription>
@@ -414,7 +429,7 @@ export default function AfiliadosPage() {
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="text-center space-y-3">
-                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-lg">
+                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-blue-100 text-blue-700 font-bold text-lg">
                       1
                     </div>
                     <h3 className="font-semibold">Compartilhe seu link</h3>
@@ -423,7 +438,7 @@ export default function AfiliadosPage() {
                     </p>
                   </div>
                   <div className="text-center space-y-3">
-                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-lg">
+                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-green-100 text-green-700 font-bold text-lg">
                       2
                     </div>
                     <h3 className="font-semibold">Ganhe por nova assinatura</h3>
@@ -432,7 +447,7 @@ export default function AfiliadosPage() {
                     </p>
                   </div>
                   <div className="text-center space-y-3">
-                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-lg">
+                    <div className="w-12 h-12 mx-auto flex items-center justify-center rounded-full bg-purple-100 text-purple-700 font-bold text-lg">
                       3
                     </div>
                     <h3 className="font-semibold">Ganhe mensalmente</h3>

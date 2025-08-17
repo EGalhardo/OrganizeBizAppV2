@@ -229,46 +229,46 @@ export default function IndicadosPage() {
           <div className="space-y-6">
             {/* Statistics Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="p-4">
                   <div className="flex items-center space-x-2">
-                    <Users className="h-4 w-4 text-primary" />
+                    <Users className="h-4 w-4 text-blue-600" />
                     <div>
                       <p className="text-sm font-medium">Total</p>
-                      <p className="text-2xl font-bold">{stats.total}</p>
+                      <p className="text-2xl font-bold text-blue-700">{stats.total}</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="p-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-3 h-3 rounded-full bg-green-500"></div>
                     <div>
                       <p className="text-sm font-medium">Ativos</p>
-                      <p className="text-2xl font-bold">{stats.active}</p>
+                      <p className="text-2xl font-bold text-green-700">{stats.active}</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="p-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-3 h-3 rounded-full bg-blue-500"></div>
                     <div>
                       <p className="text-sm font-medium">Convertidos</p>
-                      <p className="text-2xl font-bold">{stats.converted}</p>
+                      <p className="text-2xl font-bold text-blue-700">{stats.converted}</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="bg-white">
                 <CardContent className="p-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
                     <div>
                       <p className="text-sm font-medium">Pendentes</p>
-                      <p className="text-2xl font-bold">{stats.pending}</p>
+                      <p className="text-2xl font-bold text-yellow-700">{stats.pending}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -276,10 +276,10 @@ export default function IndicadosPage() {
             </div>
 
             {/* Filters */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Filter className="h-5 w-5" />
+                  <Filter className="h-5 w-5 text-purple-600" />
                   Filtros e Pesquisa
                 </CardTitle>
               </CardHeader>
@@ -322,12 +322,17 @@ export default function IndicadosPage() {
             </Card>
 
             {/* Referrals Table */}
-            <Card>
+            <Card className="bg-white">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <span>Lista de Indicados ({filteredReferrals.length})</span>
-                  <Button variant="outline" size="sm" onClick={loadReferrals}>
-                    <TrendingUp className="h-4 w-4 mr-2" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={loadReferrals}
+                    className="bg-green-500 hover:bg-green-600 border-green-500 text-white"
+                  >
+                    <TrendingUp className="h-4 w-4 mr-2 text-white" />
                     Atualizar
                   </Button>
                 </CardTitle>
@@ -431,7 +436,7 @@ export default function IndicadosPage() {
             </Card>
 
             {/* Info Note */}
-            <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
+            <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
               <span className="font-semibold">Nota:</span> Esta página mostra todos os usuários que se registraram
               através do seu link de afiliado. Os status indicam o progresso de cada indicação: Pendente (aguardando
               ativação), Ativo (assinatura ativa), Convertido (primeira assinatura paga) e Cancelado (assinatura

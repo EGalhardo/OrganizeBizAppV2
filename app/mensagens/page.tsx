@@ -304,7 +304,7 @@ export default function MensagensPage() {
               placeholder="Pesquisar mensagens..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 border-[#E5E7EB]"
             />
           </div>
 
@@ -326,7 +326,7 @@ export default function MensagensPage() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="unread">
-              <Card className="col-span-full border border-[#D1D5DB]">
+              <Card className="col-span-full border border-[#D1D5DB] bg-white">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Inbox className="h-5 w-5 text-blue-500" />
@@ -396,7 +396,7 @@ export default function MensagensPage() {
               </Card>
             </TabsContent>
             <TabsContent value="read">
-              <Card className="col-span-full border border-[#D1D5DB]">
+              <Card className="col-span-full border border-[#D1D5DB] bg-white">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <MailOpen className="h-5 w-5 text-green-500" />

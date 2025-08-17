@@ -312,10 +312,10 @@ export default function MetasPage() {
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Module Selector */}
               <Card
-                className="shadow-lg border hover:shadow-xl transition-all duration-300 dark:bg-gray-800"
+                className="shadow-lg border hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-800"
                 style={{ borderColor: "#D1D5DB" }}
               >
-                <CardHeader className="pb-4">
+                <CardHeader className="pb-4 bg-white">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                       <TooltipProvider>
@@ -582,7 +582,7 @@ export default function MetasPage() {
                       })}
                     </div>
                   ) : (
-                    <div className="bg-white rounded-lg p-4">
+                    <div className="bg-white rounded-lg p-4 border" style={{ borderColor: "#E5E7EB" }}>
                       <EmptyState
                         icon={Icon}
                         title="Nenhuma meta definida"

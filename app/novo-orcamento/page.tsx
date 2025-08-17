@@ -246,7 +246,7 @@ export default function NovoOrcamentoPage() {
               </Button>
             </div>
 
-            <Card className="shadow-sm mb-6">
+            <Card className="shadow-sm mb-6 bg-white">
               <CardHeader>
                 <CardTitle>Informações do Cliente</CardTitle>
               </CardHeader>
@@ -259,6 +259,7 @@ export default function NovoOrcamentoPage() {
                     onChange={(e) => setClienteNome(e.target.value)}
                     placeholder="Nome completo do cliente"
                     required
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -269,6 +270,7 @@ export default function NovoOrcamentoPage() {
                     value={clienteEmail}
                     onChange={(e) => setClienteEmail(e.target.value)}
                     placeholder="email@exemplo.com"
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -278,6 +280,7 @@ export default function NovoOrcamentoPage() {
                     value={clienteTelefone}
                     onChange={(e) => setClienteTelefone(e.target.value)}
                     placeholder="+244 900 000 000"
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -287,6 +290,7 @@ export default function NovoOrcamentoPage() {
                     type="date"
                     value={dataValidade}
                     onChange={(e) => setDataValidade(e.target.value)}
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -296,15 +300,16 @@ export default function NovoOrcamentoPage() {
                     value={clienteEndereco}
                     onChange={(e) => setClienteEndereco(e.target.value)}
                     placeholder="Endereço completo"
+                    className="border-[#E5E7EB]"
                   />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm mb-6">
+            <Card className="shadow-sm mb-6 bg-white">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Itens do Orçamento</CardTitle>
-                <Button onClick={addItem} size="sm">
+                <Button onClick={addItem} size="sm" className="bg-blue-500 hover:bg-blue-600 text-white">
                   <Plus className="mr-2 h-4 w-4" />
                   Adicionar Item
                 </Button>
@@ -319,6 +324,7 @@ export default function NovoOrcamentoPage() {
                         value={item.descricao}
                         onChange={(e) => handleItemChange(index, "descricao", e.target.value)}
                         placeholder="Descrição do item"
+                        className="border-[#E5E7EB]"
                       />
                     </div>
                     <div className="md:col-span-2">
@@ -329,6 +335,7 @@ export default function NovoOrcamentoPage() {
                         min="1"
                         value={item.quantidade}
                         onChange={(e) => handleItemChange(index, "quantidade", Number.parseInt(e.target.value) || 1)}
+                        className="border-[#E5E7EB]"
                       />
                     </div>
                     <div className="md:col-span-3">
@@ -342,6 +349,7 @@ export default function NovoOrcamentoPage() {
                         onChange={(e) =>
                           handleItemChange(index, "preco_unitario", Number.parseFloat(e.target.value) || 0)
                         }
+                        className="border-[#E5E7EB]"
                       />
                     </div>
                     <div className="md:col-span-1 flex items-end">
@@ -364,7 +372,7 @@ export default function NovoOrcamentoPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm mb-6">
+            <Card className="shadow-sm mb-6 bg-white">
               <CardHeader>
                 <CardTitle>Totais e Ajustes</CardTitle>
               </CardHeader>
@@ -378,6 +386,7 @@ export default function NovoOrcamentoPage() {
                     step="0.01"
                     value={desconto}
                     onChange={(e) => setDesconto(Number.parseFloat(e.target.value) || 0)}
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -389,6 +398,7 @@ export default function NovoOrcamentoPage() {
                     step="0.01"
                     value={imposto}
                     onChange={(e) => setImposto(Number.parseFloat(e.target.value) || 0)}
+                    className="border-[#E5E7EB]"
                   />
                 </div>
                 <div className="space-y-2">
@@ -398,7 +408,7 @@ export default function NovoOrcamentoPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm mb-6">
+            <Card className="shadow-sm mb-6 bg-white">
               <CardHeader>
                 <CardTitle>Observações</CardTitle>
               </CardHeader>
@@ -408,11 +418,12 @@ export default function NovoOrcamentoPage() {
                   onChange={(e) => setObservacoes(e.target.value)}
                   placeholder="Observações adicionais sobre o orçamento..."
                   rows={4}
+                  className="border-[#E5E7EB]"
                 />
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm mb-6 bg-muted/50">
+            <Card className="shadow-sm mb-6 bg-white bg-muted/50">
               <CardHeader>
                 <CardTitle>Resumo do Orçamento</CardTitle>
               </CardHeader>
@@ -438,7 +449,11 @@ export default function NovoOrcamentoPage() {
             </Card>
 
             <div className="flex gap-4">
-              <Button onClick={handleSaveOrcamento} disabled={loading || !clienteNome.trim()} className="flex-1">
+              <Button
+                onClick={handleSaveOrcamento}
+                disabled={loading || !clienteNome.trim()}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              >
                 {loading ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
