@@ -10,8 +10,9 @@ import { Mail } from "lucide-react"
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
+import { PublicRoute } from "@/components/auth-guard"
 
-export default function RedefinirSenhaPage() {
+function RedefinirSenhaContent() {
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -114,5 +115,13 @@ export default function RedefinirSenhaPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function RedefinirSenhaPage() {
+  return (
+    <PublicRoute>
+      <RedefinirSenhaContent />
+    </PublicRoute>
   )
 }

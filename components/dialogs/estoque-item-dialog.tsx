@@ -11,6 +11,8 @@ import type { EstoqueItem } from "@/lib/types"
 import { EstoqueItemUploader } from "@/components/estoque-item-uploader"
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabase"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface EstoqueItemDialogProps {
   open: boolean
@@ -28,6 +30,7 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
   const [isLoading, setIsLoading] = useState(false)
 
   const { toast } = useToast()
+  const { triggerAutomation } = useAutomation()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,15 +110,19 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
       }
 
       // Registrar na tabela estoque-itens
-      const { error: insertError } = await supabase.from("estoque-itens").insert({
-        user_id: user.id,
-        nome: formData.nome,
-        preco_unitario: Number.parseFloat(formData.precoUnitario),
-        quantidade: Number.parseInt(formData.quantidade),
-        foto_url: fotoUrl || null,
-        categoria: "estoque-itens",
-        created_at: new Date().toISOString(),
-      })
+      const { data: insertData, error: insertError } = await supabase
+        .from("estoque-itens")
+        .insert({
+          user_id: user.id,
+          nome: formData.nome,
+          preco_unitario: Number.parseFloat(formData.precoUnitario),
+          quantidade: Number.parseInt(formData.quantidade),
+          foto_url: fotoUrl || null,
+          categoria: "estoque-itens",
+          created_at: new Date().toISOString(),
+        })
+        .select()
+        .single()
 
       if (insertError) {
         toast({
@@ -124,6 +131,15 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
           variant: "destructive",
         })
         return
+      }
+
+      try {
+        console.log("[v0] Disparando automação para estoque item criado:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("estoque", "create", insertData))
+        console.log("[v0] Automação de estoque executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de estoque:", automationError)
+        // Não bloquear a operação principal se a automação falhar
       }
 
       // Sucesso
@@ -281,7 +297,7 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

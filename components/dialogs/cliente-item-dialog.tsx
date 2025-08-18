@@ -11,6 +11,8 @@ import type { ClienteItem } from "@/lib/types"
 import { ClienteUploader } from "@/components/cliente-uploader"
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface ClienteItemDialogProps {
   open: boolean
@@ -28,6 +30,8 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
   })
   const [isLoading, setIsLoading] = useState(false)
 
+  const { triggerAutomation } = useAutomation()
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -41,7 +45,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
     try {
       const supabase = createClient()
 
-      // Obter usuário atual
       const {
         data: { user },
         error: userError,
@@ -54,9 +57,8 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
 
       let foto_url = ""
 
-      // Upload da imagem se foi selecionada
       if (formData.foto) {
-        const file = formData.foto as any // Assumindo que foto contém o arquivo
+        const file = formData.foto as any
 
         if (file instanceof File) {
           const fileExt = file.name.split(".").pop()
@@ -71,28 +73,29 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
             return
           }
 
-          // Gerar URL pública
           const {
             data: { publicUrl },
           } = supabase.storage.from("profile-image-url").getPublicUrl(uploadData.path)
 
           foto_url = publicUrl
         } else if (typeof formData.foto === "string" && formData.foto.startsWith("http")) {
-          // Se já é uma URL, usar diretamente
           foto_url = formData.foto
         }
       }
 
-      // Registrar na tabela cliente
-      const { error: insertError } = await supabase.from("cliente").insert({
-        user_id: user.id,
-        nome: formData.nome,
-        contacto: formData.contacto,
-        email: formData.email,
-        nif: formData.nif || null,
-        foto_url: foto_url || null,
-        created_at: new Date().toISOString(),
-      })
+      const { data: insertData, error: insertError } = await supabase
+        .from("cliente")
+        .insert({
+          user_id: user.id,
+          nome: formData.nome,
+          contacto: formData.contacto,
+          email: formData.email,
+          nif: formData.nif || null,
+          foto_url: foto_url || null,
+          created_at: new Date().toISOString(),
+        })
+        .select()
+        .single()
 
       if (insertError) {
         toast.error("Erro ao registrar cliente")
@@ -100,9 +103,16 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
         return
       }
 
+      try {
+        console.log("[v0] Disparando automação para cliente criado:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("clientes", "create", insertData))
+        console.log("[v0] Automação de cliente executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de cliente:", automationError)
+      }
+
       toast.success("Cliente adicionado com sucesso!")
 
-      // Chamar callback original se necessário
       onSubmit({
         nome: formData.nome,
         contacto: formData.contacto,
@@ -111,7 +121,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
         foto: foto_url || undefined,
       })
 
-      // Reset do formulário
       setFormData({
         nome: "",
         contacto: "",
@@ -148,7 +157,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-purple-500 to-pink-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -166,10 +174,8 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Nome */}
               <div className="space-y-3">
                 <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <User className="w-4 h-4" />
@@ -186,7 +192,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 />
               </div>
 
-              {/* Contacto */}
               <div className="space-y-3">
                 <Label htmlFor="contacto" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Phone className="w-4 h-4" />
@@ -205,7 +210,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 />
               </div>
 
-              {/* Email */}
               <div className="space-y-3">
                 <Label htmlFor="email" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Mail className="w-4 h-4" />
@@ -223,7 +227,6 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 />
               </div>
 
-              {/* NIF */}
               <div className="space-y-3">
                 <Label htmlFor="nif" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <FileText className="w-4 h-4" />
@@ -241,12 +244,10 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 />
               </div>
 
-              {/* Foto do Cliente - Novo Componente de Upload */}
               <ClienteUploader onUploadComplete={handleUploadComplete} currentUrl={formData.foto} />
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
@@ -254,7 +255,7 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

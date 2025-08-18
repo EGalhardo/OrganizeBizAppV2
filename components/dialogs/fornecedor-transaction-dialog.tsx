@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, X, Building2, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface FornecedorTransactionDialogProps {
   open: boolean
@@ -31,6 +33,8 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
   })
   const [fornecedores, setFornecedores] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(false)
+
+  const { triggerAutomation } = useAutomation()
 
   useEffect(() => {
     if (open) {
@@ -123,20 +127,24 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
         anexo_url = publicUrl
       }
 
-      const { error: insertError } = await supabase.from("fornecedor_transactions").insert({
-        usuario_id: user.id,
-        fornecedor_id: formData.fornecedor_id,
-        data: new Date().toISOString().split("T")[0],
-        tipo: formData.tipo,
-        nome: formData.nome,
-        descricao: formData.descricao || null,
-        quantidade: Number.parseInt(formData.quantidade),
-        valor_unitario: Number.parseFloat(formData.valor_unitario),
-        valor_total: Number.parseFloat(formData.valor_total),
-        metodo_pagamento: formData.metodo_pagamento,
-        status_pagamento: formData.status_pagamento,
-        anexo: anexo_url || null,
-      })
+      const { data: insertData, error: insertError } = await supabase
+        .from("fornecedor_transactions")
+        .insert({
+          usuario_id: user.id,
+          fornecedor_id: formData.fornecedor_id,
+          data: new Date().toISOString().split("T")[0],
+          tipo: formData.tipo,
+          nome: formData.nome,
+          descricao: formData.descricao || null,
+          quantidade: Number.parseInt(formData.quantidade),
+          valor_unitario: Number.parseFloat(formData.valor_unitario),
+          valor_total: Number.parseFloat(formData.valor_total),
+          metodo_pagamento: formData.metodo_pagamento,
+          status_pagamento: formData.status_pagamento,
+          anexo: anexo_url || null,
+        })
+        .select()
+        .single()
 
       if (insertError) {
         toast.error("Erro ao registrar transação")
@@ -144,9 +152,17 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
         return
       }
 
+      try {
+        console.log("[v0] Disparando automação para transação fornecedor criada:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("fornecedores", "create", insertData))
+        console.log("[v0] Automação de transação fornecedor executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de transação fornecedor:", automationError)
+        // Não bloquear a operação principal se a automação falhar
+      }
+
       toast.success("Transação registrada com sucesso!")
 
-      // Reset form
       setFormData({
         fornecedor_id: "",
         tipo: "",
@@ -189,7 +205,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-orange-500 to-red-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -207,7 +222,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -240,7 +254,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </Select>
                 </div>
 
-                {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
@@ -270,7 +283,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </Select>
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
@@ -300,7 +312,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   />
                 </div>
 
-                {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Hash className="w-4 h-4" />
@@ -340,7 +351,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </div>
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
                     Valor Total
@@ -361,7 +371,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </div>
                 </div>
 
-                {/* Método de Pagamento */}
                 <div className="space-y-3">
                   <Label
                     htmlFor="metodoPagamento"
@@ -400,7 +409,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </Select>
                 </div>
 
-                {/* Status do Pagamento */}
                 <div className="space-y-3">
                   <Label
                     htmlFor="statusPagamento"
@@ -433,7 +441,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   </Select>
                 </div>
 
-                {/* Entidade Devedora */}
                 <div className="md:col-span-2 space-y-3">
                   <Label
                     htmlFor="entidadeDevedora"
@@ -451,7 +458,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                   <p className="text-xs text-gray-500">Este campo é fixo como "Empresa" para fornecedores</p>
                 </div>
 
-                {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
@@ -499,7 +505,6 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
@@ -507,7 +512,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

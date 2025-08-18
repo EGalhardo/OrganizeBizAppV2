@@ -18,7 +18,14 @@ export const supabase = (() => {
   return supabaseClient
 })()
 
-export const createClient = () => supabase
+export const createClient = () => {
+  return createSupabaseClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  })
+}
 
 // Cliente para uso no servidor (Server Actions)
 export const createServerClient = () => {

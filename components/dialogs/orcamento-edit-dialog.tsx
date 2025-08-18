@@ -16,8 +16,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { PlusCircle, Trash2, Save, History } from "lucide-react"
-import { useToast } from "@/components/ui/use-toast"
-import { supabase } from "@/lib/supabase"
+import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
 import { authService } from "@/lib/database"
 import type { Orcamento } from "@/lib/types"
 
@@ -40,6 +40,7 @@ interface OrcamentoEditDialogProps {
 export function OrcamentoEditDialog({ isOpen, onClose, orcamento, onSave }: OrcamentoEditDialogProps) {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const supabase = createClient()
 
   const [clienteNome, setClienteNome] = useState("")
   const [clienteEmail, setClienteEmail] = useState("")

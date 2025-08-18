@@ -18,21 +18,9 @@ export function createClient() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
           auth: {
-            persistSession: false, // Disable session persistence to avoid auth refresh errors
-            autoRefreshToken: false, // Disable automatic token refresh
-            detectSessionInUrl: false, // Disable URL session detection
-          },
-          global: {
-            fetch: (url, options = {}) => {
-              return fetch(url, options).catch((error) => {
-                console.warn("[v0] Supabase fetch error (handled):", error.message)
-                // Return a mock response to prevent errors from propagating
-                return new Response(JSON.stringify({ error: "Network unavailable" }), {
-                  status: 503,
-                  headers: { "Content-Type": "application/json" },
-                })
-              })
-            },
+            persistSession: true, // Enable session persistence for proper auth
+            autoRefreshToken: true, // Enable automatic token refresh
+            detectSessionInUrl: true, // Enable URL session detection for auth callbacks
           },
         },
       )
@@ -41,6 +29,21 @@ export function createClient() {
       supabaseInstance = null
     }
   }
+
+  if (!supabaseInstance) {
+    return {
+      auth: {
+        signInWithPassword: () =>
+          Promise.resolve({ data: { user: null }, error: { message: "Supabase not configured" } }),
+        signUp: () => Promise.resolve({ data: { user: null }, error: { message: "Supabase not configured" } }),
+        signOut: () => Promise.resolve({ error: null }),
+        getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+        getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      },
+    } as any
+  }
+
   return supabaseInstance
 }
 

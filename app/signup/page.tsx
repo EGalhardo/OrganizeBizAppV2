@@ -11,6 +11,7 @@ import { ProfileImageUploader } from "@/components/profile-image-uploader"
 import { CompanyLogoUploader } from "@/components/company-logo-uploader"
 import { signupAction } from "@/app/actions/signup-actions"
 import { useToast } from "@/hooks/use-toast"
+import { PublicRoute } from "@/components/auth-guard"
 import {
   User,
   Smartphone,
@@ -26,7 +27,7 @@ import {
   XCircle,
 } from "lucide-react"
 
-export default function SignUpPage() {
+function SignUpPageContent() {
   const [profileImageUrl, setProfileImageUrl] = useState<string>("")
   const [companyLogoUrl, setCompanyLogoUrl] = useState<string>("")
   const [isPending, startTransition] = useTransition()
@@ -42,19 +43,14 @@ export default function SignUpPage() {
   const [affiliateCode, setAffiliateCode] = useState<string>("")
 
   useEffect(() => {
-    // Capture affiliate code from URL parameters
     const refCode = searchParams.get("ref") || searchParams.get("affiliate") || searchParams.get("codigo")
 
     if (refCode) {
       console.log("[v0] Affiliate code detected:", refCode)
-      // Store in sessionStorage to persist during signup process
       sessionStorage.setItem("affiliate_code", refCode)
       setAffiliateCode(refCode)
-
-      // Validate affiliate code exists in database
       validateAffiliateCode(refCode)
     } else {
-      // Check if there's a stored affiliate code from previous navigation
       const storedCode = sessionStorage.getItem("affiliate_code")
       if (storedCode) {
         setAffiliateCode(storedCode)
@@ -65,13 +61,9 @@ export default function SignUpPage() {
 
   const validateAffiliateCode = async (code: string) => {
     try {
-      // This would validate against the affiliates table
       console.log("[v0] Validating affiliate code:", code)
-      // For now, we'll assume validation passes
-      // In production, this would make an API call to validate
     } catch (error) {
       console.error("[v0] Error validating affiliate code:", error)
-      // Clear invalid code
       sessionStorage.removeItem("affiliate_code")
       setAffiliateCode("")
     }
@@ -101,7 +93,7 @@ export default function SignUpPage() {
   }
 
   const validateNIF = (nifValue: string) => {
-    if (!nifValue) return true // Optional field
+    if (!nifValue) return true
     const cleanNIF = nifValue.replace(/\s+/g, "")
     if (!/^\d{9}$/.test(cleanNIF)) return false
 
@@ -549,5 +541,13 @@ export default function SignUpPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function SignUpPage() {
+  return (
+    <PublicRoute>
+      <SignUpPageContent />
+    </PublicRoute>
   )
 }

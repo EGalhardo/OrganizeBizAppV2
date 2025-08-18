@@ -1,4 +1,5 @@
 import { supabase } from "./supabase"
+import { automationEngine } from "./automation-engine"
 
 export interface EstoqueTransaction {
   id: string
@@ -149,21 +150,100 @@ export class EstoqueService {
     }
   }
 
+  // Criar transação
+  static async createTransaction(
+    userId: string,
+    transactionData: Omit<EstoqueTransaction, "id" | "user_id" | "created_at" | "updated_at">,
+  ): Promise<EstoqueTransaction> {
+    const { data, error } = await supabase
+      .from("estoque_transactions")
+      .insert([
+        {
+          ...transactionData,
+          user_id: userId,
+        },
+      ])
+      .select()
+      .single()
+
+    if (error) {
+      throw new Error(`Erro ao criar transação: ${error.message}`)
+    }
+
+    try {
+      await automationEngine.executeAutomation("estoque", "create", data.id, {
+        produto: transactionData.nome,
+        quantidade: transactionData.quantidade,
+        tipo_movimentacao: transactionData.tipo === "EntradaStock" ? "entrada" : "saida",
+        valor_unitario: transactionData.valor_unitario,
+        valor_total: transactionData.valor_total,
+        observacoes: transactionData.observacoes,
+        data_transacao: new Date().toISOString(),
+      })
+    } catch (automationError) {
+      console.error("[v0] Automation failed for estoque transaction creation:", automationError)
+    }
+
+    return data
+  }
+
   // Deletar transação
   static async deleteTransaction(transactionId: string): Promise<void> {
+    const { data: transactionToDelete } = await supabase
+      .from("estoque_transactions")
+      .select("*")
+      .eq("id", transactionId)
+      .single()
+
     const { error } = await supabase.from("estoque_transactions").delete().eq("id", transactionId)
 
     if (error) {
       throw new Error(`Erro ao deletar transação: ${error.message}`)
     }
+
+    if (transactionToDelete) {
+      try {
+        await automationEngine.executeAutomation("estoque", "delete", transactionId, {
+          produto: transactionToDelete.nome,
+          quantidade: transactionToDelete.quantidade,
+          tipo_movimentacao: transactionToDelete.tipo === "EntradaStock" ? "entrada" : "saida",
+          valor_unitario: transactionToDelete.valor_unitario,
+          valor_total: transactionToDelete.valor_total,
+          observacoes: `Transação removida: ${transactionToDelete.nome}`,
+        })
+      } catch (automationError) {
+        console.error("[v0] Automation failed for estoque transaction deletion:", automationError)
+      }
+    }
   }
 
   // Atualizar transação
   static async updateTransaction(transactionId: string, updates: Partial<EstoqueTransaction>): Promise<void> {
-    const { error } = await supabase.from("estoque_transactions").update(updates).eq("id", transactionId)
+    const { data, error } = await supabase
+      .from("estoque_transactions")
+      .update(updates)
+      .eq("id", transactionId)
+      .select()
+      .single()
 
     if (error) {
       throw new Error(`Erro ao atualizar transação: ${error.message}`)
+    }
+
+    if (data) {
+      try {
+        await automationEngine.executeAutomation("estoque", "update", transactionId, {
+          produto: data.nome,
+          quantidade: data.quantidade,
+          tipo_movimentacao: data.tipo === "EntradaStock" ? "entrada" : "saida",
+          valor_unitario: data.valor_unitario,
+          valor_total: data.valor_total,
+          observacoes: data.observacoes,
+          data_transacao: new Date().toISOString(),
+        })
+      } catch (automationError) {
+        console.error("[v0] Automation failed for estoque transaction update:", automationError)
+      }
     }
   }
 }

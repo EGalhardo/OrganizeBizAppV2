@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast"
 import { TrendingUp, Package, Sparkles, Hash } from "lucide-react"
 import { CaixaItemUploader } from "@/components/caixa-item-uploader"
 import { supabase } from "@/lib/supabase"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface CaixaItemDialogProps {
   open: boolean
@@ -29,6 +31,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string; quantidade?: string }>({})
   const { toast } = useToast()
+  const { triggerAutomation } = useAutomation()
 
   const handleUploadComplete = (url: string) => {
     setFormData({ ...formData, foto: url })
@@ -139,6 +142,25 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
 
       if (error) {
         throw new Error(`Erro ao salvar item: ${error.message}`)
+      }
+
+      try {
+        console.log("[v0] Disparando automação para novo item do caixa:", data)
+        const triggerData = AutomationTriggerHelper.formatTriggerData("caixa", "create", {
+          id: data.id,
+          nome: data.nome,
+          preco_unitario: data.preco_unitario,
+          quantidade: data.quantidade,
+          foto_url: data.foto_url,
+          user_id: data.user_id,
+          created_at: data.created_at,
+        })
+
+        await triggerAutomation(triggerData)
+        console.log("[v0] Automação disparada com sucesso para item do caixa")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação (não afeta operação principal):", automationError)
+        // Não quebrar a operação principal se a automação falhar
       }
 
       toast({
@@ -280,7 +302,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

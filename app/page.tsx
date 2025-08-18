@@ -4,8 +4,9 @@ import Image from "next/image"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ResizeObserverErrorBoundary } from "@/components/resize-observer-error-boundary"
+import { PublicRoute } from "@/components/auth-guard"
 
-export default function SplashScreenPage() {
+function SplashScreenContent() {
   const [progress, setProgress] = useState(0)
   const router = useRouter()
 
@@ -55,5 +56,13 @@ export default function SplashScreenPage() {
         </div>
       </div>
     </>
+  )
+}
+
+export default function SplashScreenPage() {
+  return (
+    <PublicRoute>
+      <SplashScreenContent />
+    </PublicRoute>
   )
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
+import { PublicRoute } from "@/components/auth-guard"
 
 const onboardingSteps = [
   {
@@ -142,7 +143,7 @@ const onboardingSteps = [
   },
 ]
 
-export default function OnboardingPage() {
+function OnboardingContent() {
   const [currentStep, setCurrentStep] = useState(0)
   const router = useRouter()
 
@@ -182,7 +183,7 @@ export default function OnboardingPage() {
         <CardContent className="flex flex-col items-center justify-center flex-1 py-4 px-4 md:px-6">
           {onboardingSteps[currentStep].content}
         </CardContent>
-        <CardFooter className="flex justify-between p-4 md:p-6 mt-auto">
+        <CardFooter className="flex justify-center gap-4 p-4 md:p-6 mt-auto">
           <Button
             variant="ghost"
             onClick={handlePrevious}
@@ -204,5 +205,13 @@ export default function OnboardingPage() {
         </CardFooter>
       </Card>
     </div>
+  )
+}
+
+export default function OnboardingPage() {
+  return (
+    <PublicRoute>
+      <OnboardingContent />
+    </PublicRoute>
   )
 }

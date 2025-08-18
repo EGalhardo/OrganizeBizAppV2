@@ -39,6 +39,7 @@ import {
 import { supabase } from "@/lib/supabase"
 import { toast } from "@/hooks/use-toast"
 import type { Message } from "@/lib/types"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 export default function MensagensPage() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -234,247 +235,249 @@ export default function MensagensPage() {
   const isMobile = useIsMobile()
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-white">
-      <TopHeader title="Mensagens" showBackButton={false} />
-      <div className="flex flex-1">
-        <Sidebar activeTab="" />
-        <main
-          className={cn("flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6 lg:gap-8 lg:p-8 w-full", isMobile && "pb-16")}
-        >
-          <div className="flex items-center justify-between">
-            <h1 className="text-lg font-semibold md:text-2xl">Central de Mensagens</h1>
-            <Dialog open={isComposeDialogOpen} onOpenChange={setIsComposeDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Nova Mensagem
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Compor Nova Mensagem</DialogTitle>
-                  <DialogDescription>Envie uma mensagem para outro usuário do sistema.</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="recipient">Destinatário</Label>
-                    <Input
-                      id="recipient"
-                      placeholder="Nome do destinatário"
-                      value={composeForm.recipient}
-                      onChange={(e) => setComposeForm((prev) => ({ ...prev, recipient: e.target.value }))}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="subject">Assunto</Label>
-                    <Input
-                      id="subject"
-                      placeholder="Assunto da mensagem"
-                      value={composeForm.subject}
-                      onChange={(e) => setComposeForm((prev) => ({ ...prev, subject: e.target.value }))}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="content">Mensagem</Label>
-                    <Textarea
-                      id="content"
-                      placeholder="Digite sua mensagem aqui..."
-                      className="min-h-[120px]"
-                      value={composeForm.content}
-                      onChange={(e) => setComposeForm((prev) => ({ ...prev, content: e.target.value }))}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsComposeDialogOpen(false)}>
-                    Cancelar
+    <ProtectedRoute>
+      <div className="flex flex-col min-h-screen w-full bg-white">
+        <TopHeader title="Mensagens" showBackButton={false} />
+        <div className="flex flex-1">
+          <Sidebar activeTab="" />
+          <main
+            className={cn("flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6 lg:gap-8 lg:p-8 w-full", isMobile && "pb-16")}
+          >
+            <div className="flex items-center justify-between">
+              <h1 className="text-lg font-semibold md:text-2xl">Central de Mensagens</h1>
+              <Dialog open={isComposeDialogOpen} onOpenChange={setIsComposeDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Nova Mensagem
                   </Button>
-                  <Button onClick={handleSendMessage} disabled={isLoading}>
-                    <Send className="h-4 w-4 mr-2" />
-                    {isLoading ? "Enviando..." : "Enviar"}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="Pesquisar mensagens..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 border-[#E5E7EB]"
-            />
-          </div>
-
-          <Tabs defaultValue="unread" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 bg-[#2563eb]">
-              <TabsTrigger
-                value="unread"
-                className="flex items-center gap-2 text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
-              >
-                <Inbox className="h-4 w-4" />
-                Não Lidas ({unreadMessages.length})
-              </TabsTrigger>
-              <TabsTrigger
-                value="read"
-                className="flex items-center gap-2 text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
-              >
-                <MailOpen className="h-4 w-4" />
-                Lidas ({readMessages.length})
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="unread">
-              <Card className="col-span-full border border-[#D1D5DB] bg-white">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Inbox className="h-5 w-5 text-blue-500" />
-                    Caixa de Entrada (Não Lidas)
-                  </CardTitle>
-                  <CardDescription>Visualize suas mensagens recebidas que ainda não foram lidas.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  {isLoading ? (
-                    <div className="text-center text-gray-500 text-sm py-8">Carregando mensagens...</div>
-                  ) : unreadMessages.length > 0 ? (
-                    unreadMessages.map((message) => (
-                      <div
-                        key={message.id}
-                        className="flex items-center gap-4 p-3 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
-                      >
-                        <div className="flex-shrink-0" onClick={() => handleMessageClick(message)}>
-                          <MessageSquare className="h-6 w-6 text-gray-500" />
-                        </div>
-                        <div className="flex-1 min-w-0" onClick={() => handleMessageClick(message)}>
-                          <p className="font-medium truncate">{message.sender}</p>
-                          <p className="text-sm text-gray-500 truncate hidden md:block">{message.subject}</p>
-                        </div>
-                        <span
-                          className="text-xs text-gray-400 flex-shrink-0 hidden md:block"
-                          onClick={() => handleMessageClick(message)}
-                        >
-                          {message.date}
-                        </span>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="ml-2 flex-shrink-0"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                              }}
-                              aria-label={`Excluir mensagem de ${message.sender}`}
-                            >
-                              <Trash2 className="h-5 w-5 text-red-500" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Tem certeza de que deseja eliminar esta mensagem? Esta ação não pode ser desfeita.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeleteMessage(message.id)}>
-                                Eliminar
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center text-gray-500 text-sm">
-                      {searchTerm ? "Nenhuma mensagem não lida encontrada." : "Nenhuma nova mensagem."}
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Compor Nova Mensagem</DialogTitle>
+                    <DialogDescription>Envie uma mensagem para outro usuário do sistema.</DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="recipient">Destinatário</Label>
+                      <Input
+                        id="recipient"
+                        placeholder="Nome do destinatário"
+                        value={composeForm.recipient}
+                        onChange={(e) => setComposeForm((prev) => ({ ...prev, recipient: e.target.value }))}
+                      />
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            <TabsContent value="read">
-              <Card className="col-span-full border border-[#D1D5DB] bg-white">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MailOpen className="h-5 w-5 text-green-500" />
-                    Mensagens Lidas
-                  </CardTitle>
-                  <CardDescription>Visualize suas mensagens que já foram lidas.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  {isLoading ? (
-                    <div className="text-center text-gray-500 text-sm py-8">Carregando mensagens...</div>
-                  ) : readMessages.length > 0 ? (
-                    readMessages.map((message) => (
-                      <div
-                        key={message.id}
-                        className="flex items-center gap-4 p-3 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
-                      >
-                        <div className="flex-shrink-0" onClick={() => handleMessageClick(message)}>
-                          <MessageSquare className="h-6 w-6 text-gray-400" />
-                        </div>
-                        <div className="flex-1 min-w-0" onClick={() => handleMessageClick(message)}>
-                          <p className="font-medium text-gray-700 truncate">{message.sender}</p>
-                          <p className="text-sm text-gray-500 truncate hidden md:block">{message.subject}</p>
-                        </div>
-                        <span
-                          className="text-xs text-gray-400 flex-shrink-0 hidden md:block"
-                          onClick={() => handleMessageClick(message)}
-                        >
-                          {message.date}
-                        </span>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="ml-2 flex-shrink-0"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                              }}
-                              aria-label={`Excluir mensagem de ${message.sender}`}
-                            >
-                              <Trash2 className="h-5 w-5 text-red-500" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Tem certeza de que deseja eliminar esta mensagem? Esta ação não pode ser desfeita.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeleteMessage(message.id)}>
-                                Eliminar
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center text-gray-500 text-sm">
-                      {searchTerm ? "Nenhuma mensagem lida encontrada." : "Nenhuma mensagem lida ainda."}
+                    <div className="grid gap-2">
+                      <Label htmlFor="subject">Assunto</Label>
+                      <Input
+                        id="subject"
+                        placeholder="Assunto da mensagem"
+                        value={composeForm.subject}
+                        onChange={(e) => setComposeForm((prev) => ({ ...prev, subject: e.target.value }))}
+                      />
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </main>
+                    <div className="grid gap-2">
+                      <Label htmlFor="content">Mensagem</Label>
+                      <Textarea
+                        id="content"
+                        placeholder="Digite sua mensagem aqui..."
+                        className="min-h-[120px]"
+                        value={composeForm.content}
+                        onChange={(e) => setComposeForm((prev) => ({ ...prev, content: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsComposeDialogOpen(false)}>
+                      Cancelar
+                    </Button>
+                    <Button onClick={handleSendMessage} disabled={isLoading}>
+                      <Send className="h-4 w-4 mr-2" />
+                      {isLoading ? "Enviando..." : "Enviar"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="Pesquisar mensagens..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 border-[#E5E7EB]"
+              />
+            </div>
+
+            <Tabs defaultValue="unread" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 bg-[#2563eb]">
+                <TabsTrigger
+                  value="unread"
+                  className="flex items-center gap-2 text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
+                >
+                  <Inbox className="h-4 w-4" />
+                  Não Lidas ({unreadMessages.length})
+                </TabsTrigger>
+                <TabsTrigger
+                  value="read"
+                  className="flex items-center gap-2 text-white data-[state=active]:bg-white/20 data-[state=active]:text-white"
+                >
+                  <MailOpen className="h-4 w-4" />
+                  Lidas ({readMessages.length})
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="unread">
+                <Card className="col-span-full border border-[#D1D5DB] bg-white">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Inbox className="h-5 w-5 text-blue-500" />
+                      Caixa de Entrada (Não Lidas)
+                    </CardTitle>
+                    <CardDescription>Visualize suas mensagens recebidas que ainda não foram lidas.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-4">
+                    {isLoading ? (
+                      <div className="text-center text-gray-500 text-sm py-8">Carregando mensagens...</div>
+                    ) : unreadMessages.length > 0 ? (
+                      unreadMessages.map((message) => (
+                        <div
+                          key={message.id}
+                          className="flex items-center gap-4 p-3 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
+                        >
+                          <div className="flex-shrink-0" onClick={() => handleMessageClick(message)}>
+                            <MessageSquare className="h-6 w-6 text-gray-500" />
+                          </div>
+                          <div className="flex-1 min-w-0" onClick={() => handleMessageClick(message)}>
+                            <p className="font-medium truncate">{message.sender}</p>
+                            <p className="text-sm text-gray-500 truncate hidden md:block">{message.subject}</p>
+                          </div>
+                          <span
+                            className="text-xs text-gray-400 flex-shrink-0 hidden md:block"
+                            onClick={() => handleMessageClick(message)}
+                          >
+                            {message.date}
+                          </span>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="ml-2 flex-shrink-0"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                }}
+                                aria-label={`Excluir mensagem de ${message.sender}`}
+                              >
+                                <Trash2 className="h-5 w-5 text-red-500" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza de que deseja eliminar esta mensagem? Esta ação não pode ser desfeita.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteMessage(message.id)}>
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-gray-500 text-sm">
+                        {searchTerm ? "Nenhuma mensagem não lida encontrada." : "Nenhuma nova mensagem."}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="read">
+                <Card className="col-span-full border border-[#D1D5DB] bg-white">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <MailOpen className="h-5 w-5 text-green-500" />
+                      Mensagens Lidas
+                    </CardTitle>
+                    <CardDescription>Visualize suas mensagens que já foram lidas.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-4">
+                    {isLoading ? (
+                      <div className="text-center text-gray-500 text-sm py-8">Carregando mensagens...</div>
+                    ) : readMessages.length > 0 ? (
+                      readMessages.map((message) => (
+                        <div
+                          key={message.id}
+                          className="flex items-center gap-4 p-3 rounded-md hover:bg-gray-100 transition-colors cursor-pointer group"
+                        >
+                          <div className="flex-shrink-0" onClick={() => handleMessageClick(message)}>
+                            <MessageSquare className="h-6 w-6 text-gray-400" />
+                          </div>
+                          <div className="flex-1 min-w-0" onClick={() => handleMessageClick(message)}>
+                            <p className="font-medium text-gray-700 truncate">{message.sender}</p>
+                            <p className="text-sm text-gray-500 truncate hidden md:block">{message.subject}</p>
+                          </div>
+                          <span
+                            className="text-xs text-gray-400 flex-shrink-0 hidden md:block"
+                            onClick={() => handleMessageClick(message)}
+                          >
+                            {message.date}
+                          </span>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="ml-2 flex-shrink-0"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                }}
+                                aria-label={`Excluir mensagem de ${message.sender}`}
+                              >
+                                <Trash2 className="h-5 w-5 text-red-500" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Confirmação para Eliminar</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza de que deseja eliminar esta mensagem? Esta ação não pode ser desfeita.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteMessage(message.id)}>
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-gray-500 text-sm">
+                        {searchTerm ? "Nenhuma mensagem lida encontrada." : "Nenhuma mensagem lida ainda."}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </main>
+        </div>
+        <MessageViewDialog
+          open={isViewDialogOpen}
+          onOpenChange={setIsMessageViewDialogOpen}
+          messageData={selectedMessage}
+          onMarkAsRead={handleMarkAsRead}
+        />
+        <BottomNav activeTab="" />
       </div>
-      <MessageViewDialog
-        open={isViewDialogOpen}
-        onOpenChange={setIsMessageViewDialogOpen}
-        messageData={selectedMessage}
-        onMarkAsRead={handleMarkAsRead}
-      />
-      <BottomNav activeTab="" />
-    </div>
+    </ProtectedRoute>
   )
 }

@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { supabase } from "@/lib/supabase"
 import type { Affiliate } from "@/lib/types"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 interface MonthlyEarning {
   month: string
@@ -247,15 +248,264 @@ export default function TotalGanhoPage() {
 
   if (loading) {
     return (
+      <ProtectedRoute>
+        <div className="min-h-screen bg-background">
+          <TopHeader title="Total Ganho" showBackButton={true} />
+          <div className="flex">
+            <div className="hidden lg:block">
+              <Sidebar activeTab="afiliados" />
+            </div>
+            <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            </main>
+          </div>
+          <div className="lg:hidden">
+            <BottomNav activeTab="afiliados" />
+          </div>
+        </div>
+      </ProtectedRoute>
+    )
+  }
+
+  return (
+    <ProtectedRoute>
       <div className="min-h-screen bg-background">
         <TopHeader title="Total Ganho" showBackButton={true} />
+
         <div className="flex">
           <div className="hidden lg:block">
             <Sidebar activeTab="afiliados" />
           </div>
+
           <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <div className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mt-8">
+                {/* Card 1 - Total Acumulado */}
+                <div className="bg-blue-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Total Acumulado</h3>
+                    <DollarSign className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-end">
+                    <div className="text-2xl font-bold mb-1">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(totalAccumulatedEarnings)}
+                    </div>
+                    <p className="text-xs opacity-75">Desde o início do programa</p>
+                  </div>
+                </div>
+
+                {/* Card 2 - Ganhos Pagos */}
+                <div className="bg-green-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Ganhos Pagos</h3>
+                    <TrendingUp className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-end">
+                    <div className="text-2xl font-bold mb-1">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(paidEarnings)}
+                    </div>
+                    <p className="text-xs opacity-75">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(pendingEarnings)}{" "}
+                      pendentes
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card 3 - Total de Indicados */}
+                <div className="bg-purple-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Total de Indicados</h3>
+                    <Users className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-end">
+                    <div className="text-2xl font-bold mb-1">{totalReferrals}</div>
+                    <p className="text-xs opacity-75">{activeReferrals} ativos</p>
+                  </div>
+                </div>
+
+                {/* Card 4 - Primeiro Ganho */}
+                <div className="bg-orange-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Primeiro Ganho</h3>
+                    <CalendarDays className="h-5 w-5 opacity-80" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-end">
+                    <div className="text-2xl font-bold mb-1">
+                      {firstEarningDate ? firstEarningDate.toLocaleDateString("pt-AO") : "N/A"}
+                    </div>
+                    <p className="text-xs opacity-75">Data do primeiro rendimento</p>
+                  </div>
+                </div>
+              </div>
+
+              <Card className="bg-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-green-600" />
+                    Evolução dos Ganhos (Últimos 6 Meses)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" />
+                      <YAxis />
+                      <Tooltip
+                        formatter={(value: number, name: string) => [
+                          new Intl.NumberFormat("pt-AO", {
+                            style: "currency",
+                            currency: "AOA",
+                          }).format(value),
+                          name === "total"
+                            ? "Total"
+                            : name === "bonus"
+                              ? "Bônus"
+                              : name === "commission"
+                                ? "Comissão"
+                                : "Conversão",
+                        ]}
+                      />
+                      <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={3} name="total" />
+                      <Line
+                        type="monotone"
+                        dataKey="bonus"
+                        stroke="hsl(var(--secondary))"
+                        strokeWidth={2}
+                        name="bonus"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Filter className="h-5 w-5 text-purple-600" />
+                      Histórico Detalhado
+                    </span>
+                    <Button
+                      onClick={exportData}
+                      variant="outline"
+                      size="sm"
+                      className="bg-blue-500 hover:bg-blue-600 text-white border-blue-500"
+                    >
+                      <Download className="h-4 w-4 mr-2 text-white" />
+                      Exportar
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Select value={yearFilter} onValueChange={setYearFilter}>
+                      <SelectTrigger className="border-[#E5E7EB]">
+                        <SelectValue placeholder="Filtrar por ano" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todos os anos</SelectItem>
+                        <SelectItem value="2024">2024</SelectItem>
+                        <SelectItem value="2023">2023</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={typeFilter} onValueChange={setTypeFilter}>
+                      <SelectTrigger className="border-[#E5E7EB]">
+                        <SelectValue placeholder="Filtrar por tipo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todos os tipos</SelectItem>
+                        <SelectItem value="referral_bonus">Bônus de Indicação</SelectItem>
+                        <SelectItem value="monthly_commission">Comissão Mensal</SelectItem>
+                        <SelectItem value="conversion_bonus">Bônus de Conversão</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Período</TableHead>
+                          <TableHead className="text-right">Total</TableHead>
+                          <TableHead className="text-right">Bônus Indicação</TableHead>
+                          <TableHead className="text-right">Comissão Mensal</TableHead>
+                          <TableHead className="text-right">Bônus Conversão</TableHead>
+                          <TableHead className="text-center">Transações</TableHead>
+                          <TableHead className="w-[100px]">Ações</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredHistory.length > 0 ? (
+                          filteredHistory.map((entry, index) => (
+                            <TableRow key={index} className="hover:bg-muted/50">
+                              <TableCell className="font-medium">
+                                {entry.month} {entry.year}
+                              </TableCell>
+                              <TableCell className="text-right font-semibold">
+                                {new Intl.NumberFormat("pt-AO", {
+                                  style: "currency",
+                                  currency: "AOA",
+                                }).format(entry.amount)}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {new Intl.NumberFormat("pt-AO", {
+                                  style: "currency",
+                                  currency: "AOA",
+                                }).format(entry.referral_bonus)}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {new Intl.NumberFormat("pt-AO", {
+                                  style: "currency",
+                                  currency: "AOA",
+                                }).format(entry.monthly_commission)}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {new Intl.NumberFormat("pt-AO", {
+                                  style: "currency",
+                                  currency: "AOA",
+                                }).format(entry.conversion_bonus)}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge variant="secondary">{entry.transactions_count}</Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="sm">
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                              Nenhum histórico de ganhos encontrado para os filtros aplicados.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
+                <span className="font-semibold">Nota:</span> Esta página mostra todo o histórico de ganhos como afiliado
+                desde o início. Os valores incluem bônus de indicação, comissões mensais recorrentes e bônus de
+                conversão processados automaticamente sempre que seus indicados efetuam pagamentos de assinatura. Use os
+                filtros para analisar períodos específicos ou tipos de ganhos.
+              </div>
             </div>
           </main>
         </div>
@@ -263,246 +513,6 @@ export default function TotalGanhoPage() {
           <BottomNav activeTab="afiliados" />
         </div>
       </div>
-    )
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <TopHeader title="Total Ganho" showBackButton={true} />
-
-      <div className="flex">
-        <div className="hidden lg:block">
-          <Sidebar activeTab="afiliados" />
-        </div>
-
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
-          <div className="space-y-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mt-8">
-              {/* Card 1 - Total Acumulado */}
-              <div className="bg-blue-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Total Acumulado</h3>
-                  <DollarSign className="h-5 w-5 opacity-80" />
-                </div>
-                <div className="flex-1 flex flex-col justify-end">
-                  <div className="text-2xl font-bold mb-1">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(totalAccumulatedEarnings)}
-                  </div>
-                  <p className="text-xs opacity-75">Desde o início do programa</p>
-                </div>
-              </div>
-
-              {/* Card 2 - Ganhos Pagos */}
-              <div className="bg-green-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Ganhos Pagos</h3>
-                  <TrendingUp className="h-5 w-5 opacity-80" />
-                </div>
-                <div className="flex-1 flex flex-col justify-end">
-                  <div className="text-2xl font-bold mb-1">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(paidEarnings)}
-                  </div>
-                  <p className="text-xs opacity-75">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(pendingEarnings)}{" "}
-                    pendentes
-                  </p>
-                </div>
-              </div>
-
-              {/* Card 3 - Total de Indicados */}
-              <div className="bg-purple-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Total de Indicados</h3>
-                  <Users className="h-5 w-5 opacity-80" />
-                </div>
-                <div className="flex-1 flex flex-col justify-end">
-                  <div className="text-2xl font-bold mb-1">{totalReferrals}</div>
-                  <p className="text-xs opacity-75">{activeReferrals} ativos</p>
-                </div>
-              </div>
-
-              {/* Card 4 - Primeiro Ganho */}
-              <div className="bg-orange-500 text-white rounded-lg p-6 min-h-[140px] flex flex-col justify-between shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Primeiro Ganho</h3>
-                  <CalendarDays className="h-5 w-5 opacity-80" />
-                </div>
-                <div className="flex-1 flex flex-col justify-end">
-                  <div className="text-2xl font-bold mb-1">
-                    {firstEarningDate ? firstEarningDate.toLocaleDateString("pt-AO") : "N/A"}
-                  </div>
-                  <p className="text-xs opacity-75">Data do primeiro rendimento</p>
-                </div>
-              </div>
-            </div>
-
-            <Card className="bg-white">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-green-600" />
-                  Evolução dos Ganhos (Últimos 6 Meses)
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip
-                      formatter={(value: number, name: string) => [
-                        new Intl.NumberFormat("pt-AO", {
-                          style: "currency",
-                          currency: "AOA",
-                        }).format(value),
-                        name === "total"
-                          ? "Total"
-                          : name === "bonus"
-                            ? "Bônus"
-                            : name === "commission"
-                              ? "Comissão"
-                              : "Conversão",
-                      ]}
-                    />
-                    <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={3} name="total" />
-                    <Line type="monotone" dataKey="bonus" stroke="hsl(var(--secondary))" strokeWidth={2} name="bonus" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Filter className="h-5 w-5 text-purple-600" />
-                    Histórico Detalhado
-                  </span>
-                  <Button
-                    onClick={exportData}
-                    variant="outline"
-                    size="sm"
-                    className="bg-blue-500 hover:bg-blue-600 text-white border-blue-500"
-                  >
-                    <Download className="h-4 w-4 mr-2 text-white" />
-                    Exportar
-                  </Button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select value={yearFilter} onValueChange={setYearFilter}>
-                    <SelectTrigger className="border-[#E5E7EB]">
-                      <SelectValue placeholder="Filtrar por ano" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todos os anos</SelectItem>
-                      <SelectItem value="2024">2024</SelectItem>
-                      <SelectItem value="2023">2023</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger className="border-[#E5E7EB]">
-                      <SelectValue placeholder="Filtrar por tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todos os tipos</SelectItem>
-                      <SelectItem value="referral_bonus">Bônus de Indicação</SelectItem>
-                      <SelectItem value="monthly_commission">Comissão Mensal</SelectItem>
-                      <SelectItem value="conversion_bonus">Bônus de Conversão</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Período</TableHead>
-                        <TableHead className="text-right">Total</TableHead>
-                        <TableHead className="text-right">Bônus Indicação</TableHead>
-                        <TableHead className="text-right">Comissão Mensal</TableHead>
-                        <TableHead className="text-right">Bônus Conversão</TableHead>
-                        <TableHead className="text-center">Transações</TableHead>
-                        <TableHead className="w-[100px]">Ações</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredHistory.length > 0 ? (
-                        filteredHistory.map((entry, index) => (
-                          <TableRow key={index} className="hover:bg-muted/50">
-                            <TableCell className="font-medium">
-                              {entry.month} {entry.year}
-                            </TableCell>
-                            <TableCell className="text-right font-semibold">
-                              {new Intl.NumberFormat("pt-AO", {
-                                style: "currency",
-                                currency: "AOA",
-                              }).format(entry.amount)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {new Intl.NumberFormat("pt-AO", {
-                                style: "currency",
-                                currency: "AOA",
-                              }).format(entry.referral_bonus)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {new Intl.NumberFormat("pt-AO", {
-                                style: "currency",
-                                currency: "AOA",
-                              }).format(entry.monthly_commission)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {new Intl.NumberFormat("pt-AO", {
-                                style: "currency",
-                                currency: "AOA",
-                              }).format(entry.conversion_bonus)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Badge variant="secondary">{entry.transactions_count}</Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Button variant="ghost" size="sm">
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      ) : (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            Nenhum histórico de ganhos encontrado para os filtros aplicados.
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
-              <span className="font-semibold">Nota:</span> Esta página mostra todo o histórico de ganhos como afiliado
-              desde o início. Os valores incluem bônus de indicação, comissões mensais recorrentes e bônus de conversão
-              processados automaticamente sempre que seus indicados efetuam pagamentos de assinatura. Use os filtros
-              para analisar períodos específicos ou tipos de ganhos.
-            </div>
-          </div>
-        </main>
-      </div>
-
-      <div className="lg:hidden">
-        <BottomNav activeTab="afiliados" />
-      </div>
-    </div>
+    </ProtectedRoute>
   )
 }

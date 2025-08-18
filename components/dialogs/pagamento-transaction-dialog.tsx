@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, X, CreditCard, Target, Hash, CheckCircle, User, FileText } from "lucide-react"
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface PagamentoTransactionDialogProps {
   open: boolean
@@ -18,6 +20,8 @@ interface PagamentoTransactionDialogProps {
 }
 
 export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: PagamentoTransactionDialogProps) {
+  const { triggerAutomation } = useAutomation()
+
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -78,23 +82,40 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
         anexoUrl = uploadData.path
       }
 
-      const { error: insertError } = await supabase.from("pagamentos").insert({
-        usuario_id: user.id,
-        tipo: formData.tipo,
-        nome: formData.nome,
-        quantidade: Number.parseInt(formData.quantidade),
-        valor_unitario: Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
-        valor_total: Number.parseFloat(formData.valorTotal),
-        metodo_pagamento: formData.metodoPagamento,
-        status_pagamento: formData.statusPagamento,
-        entidade_devedora: formData.entidadeDevedora || null,
-        anexo: anexoUrl,
-      })
+      const { data: insertedData, error: insertError } = await supabase
+        .from("pagamentos")
+        .insert({
+          usuario_id: user.id,
+          tipo: formData.tipo,
+          nome: formData.nome,
+          quantidade: Number.parseInt(formData.quantidade),
+          valor_unitario: Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
+          valor_total: Number.parseFloat(formData.valorTotal),
+          metodo_pagamento: formData.metodoPagamento,
+          status_pagamento: formData.statusPagamento,
+          entidade_devedora: formData.entidadeDevedora || null,
+          anexo: anexoUrl,
+        })
+        .select()
+        .single()
 
       if (insertError) {
         console.error("Insert error:", insertError)
         toast.error("Erro ao registrar pagamento")
         return
+      }
+
+      try {
+        console.log("[v0] Disparando automação para pagamento criado:", insertedData.id)
+
+        const automationData = AutomationTriggerHelper.formatTriggerData("pagamentos", "create", insertedData)
+
+        await triggerAutomation("pagamentos", "create", insertedData.id, automationData)
+
+        console.log("[v0] Automação de pagamento executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de pagamento:", automationError)
+        // Não falha a operação principal se a automação falhar
       }
 
       toast.success("Pagamento registrado com sucesso!")

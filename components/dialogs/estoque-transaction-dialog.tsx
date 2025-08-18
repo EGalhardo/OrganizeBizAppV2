@@ -11,6 +11,8 @@ import { Upload, X, Package, Target, Hash, FileText, CheckCircle } from "lucide-
 import type { EstoqueTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabase"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
@@ -29,6 +31,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
   })
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
+  const { triggerAutomation } = useAutomation()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -91,15 +94,19 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
         anexoUrl = publicUrl
       }
 
-      const { error: insertError } = await supabase.from("estoque_transactions").insert({
-        user_id: user.id,
-        tipo: formData.tipo,
-        nome: formData.nome,
-        quantidade: Number.parseInt(formData.quantidade),
-        valor_total: Number.parseFloat(formData.valorTotal),
-        anexo_url: anexoUrl || null,
-        observacoes: formData.observacoes || null,
-      })
+      const { data: insertData, error: insertError } = await supabase
+        .from("estoque_transactions")
+        .insert({
+          user_id: user.id,
+          tipo: formData.tipo,
+          nome: formData.nome,
+          quantidade: Number.parseInt(formData.quantidade),
+          valor_total: Number.parseFloat(formData.valorTotal),
+          anexo_url: anexoUrl || null,
+          observacoes: formData.observacoes || null,
+        })
+        .select()
+        .single()
 
       if (insertError) {
         console.error("Erro ao inserir transação:", insertError)
@@ -109,6 +116,15 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
           variant: "destructive",
         })
         return
+      }
+
+      try {
+        console.log("[v0] Disparando automação para transação estoque criada:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("estoque", "create", insertData))
+        console.log("[v0] Automação de transação estoque executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de transação estoque:", automationError)
+        // Não bloquear a operação principal se a automação falhar
       }
 
       toast({
@@ -124,7 +140,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
         anexo: anexoUrl || undefined,
       })
 
-      // Reset form
       setFormData({
         tipo: "",
         nome: "",
@@ -163,7 +178,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -181,11 +195,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
@@ -215,7 +227,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </Select>
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
@@ -231,7 +242,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
-                {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Hash className="w-4 h-4" />
@@ -249,7 +259,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
                     Valor Total
@@ -285,7 +294,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
-                {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
@@ -338,7 +346,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
@@ -346,7 +353,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

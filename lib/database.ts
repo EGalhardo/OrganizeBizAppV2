@@ -1,4 +1,7 @@
-import { supabase } from "./supabase"
+import { createClient } from "@/lib/supabase/client"
+
+// Initialize supabase client
+const supabase = createClient()
 
 // Tipos para as tabelas
 export interface Usuario {

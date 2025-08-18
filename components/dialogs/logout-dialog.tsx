@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import type React from "react"
+import { useAuth } from "@/hooks/use-auth"
 
 interface LogoutDialogProps {
   children?: React.ReactNode
@@ -35,6 +36,7 @@ export function LogoutDialog({
 }: LogoutDialogProps) {
   const { toast } = useToast()
   const router = useRouter()
+  const { signOut } = useAuth()
 
   const isDialogOpen = isOpen !== undefined ? isOpen : open
   const handleOpenChange = (newOpen: boolean) => {
@@ -59,8 +61,7 @@ export function LogoutDialog({
         description: "Encerrando sua sessão. Por favor, aguarde.",
       })
 
-      // Simulate logout process (e.g., API call, clearing session)
-      await new Promise((resolve) => setTimeout(resolve, 1500)) // Simulate network delay
+      await signOut()
 
       toast({
         title: "Sessão Encerrada",
@@ -69,10 +70,6 @@ export function LogoutDialog({
       })
 
       handleOpenChange(false)
-
-      setTimeout(() => {
-        router.push("/")
-      }, 100)
     } catch (error) {
       console.error("Erro durante logout:", error)
       toast({
@@ -103,7 +100,7 @@ export function LogoutDialog({
               variant="outline"
               className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
             >
-              Sair
+              Cancelar
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
@@ -112,7 +109,7 @@ export function LogoutDialog({
               onClick={handleLogout}
               className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
             >
-              Ok
+              Confirmar Logout
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>

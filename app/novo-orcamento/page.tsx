@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { authService } from "@/lib/database"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 interface FormItem {
   id: string
@@ -232,246 +233,248 @@ export default function NovoOrcamentoPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-background">
-      <TopHeader title="Novo Orçamento" showBackButton={true} />
-      <div className="flex flex-1">
-        {!isMobile && <Sidebar />}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-20">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h1 className="text-3xl font-bold">Criar Orçamento</h1>
-              <Button onClick={() => router.back()} variant="outline">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Voltar
-              </Button>
-            </div>
-
-            <Card className="shadow-sm mb-6 bg-white">
-              <CardHeader>
-                <CardTitle>Informações do Cliente</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="cliente-nome">Nome do Cliente *</Label>
-                  <Input
-                    id="cliente-nome"
-                    value={clienteNome}
-                    onChange={(e) => setClienteNome(e.target.value)}
-                    placeholder="Nome completo do cliente"
-                    required
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cliente-email">Email</Label>
-                  <Input
-                    id="cliente-email"
-                    type="email"
-                    value={clienteEmail}
-                    onChange={(e) => setClienteEmail(e.target.value)}
-                    placeholder="email@exemplo.com"
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cliente-telefone">Telefone</Label>
-                  <Input
-                    id="cliente-telefone"
-                    value={clienteTelefone}
-                    onChange={(e) => setClienteTelefone(e.target.value)}
-                    placeholder="+244 900 000 000"
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="data-validade">Data de Validade</Label>
-                  <Input
-                    id="data-validade"
-                    type="date"
-                    value={dataValidade}
-                    onChange={(e) => setDataValidade(e.target.value)}
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="cliente-endereco">Endereço</Label>
-                  <Input
-                    id="cliente-endereco"
-                    value={clienteEndereco}
-                    onChange={(e) => setClienteEndereco(e.target.value)}
-                    placeholder="Endereço completo"
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-sm mb-6 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Itens do Orçamento</CardTitle>
-                <Button onClick={addItem} size="sm" className="bg-blue-500 hover:bg-blue-600 text-white">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Adicionar Item
+    <ProtectedRoute>
+      <div className="flex flex-col min-h-screen w-full bg-background">
+        <TopHeader title="Novo Orçamento" showBackButton={true} />
+        <div className="flex flex-1">
+          {!isMobile && <Sidebar />}
+          <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto pb-20">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex items-center justify-between mb-6">
+                <h1 className="text-3xl font-bold">Criar Orçamento</h1>
+                <Button onClick={() => router.back()} variant="outline">
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Voltar
                 </Button>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {itens.map((item, index) => (
-                  <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 border rounded-lg">
-                    <div className="md:col-span-5">
-                      <Label htmlFor={`descricao-${index}`}>Descrição</Label>
-                      <Input
-                        id={`descricao-${index}`}
-                        value={item.descricao}
-                        onChange={(e) => handleItemChange(index, "descricao", e.target.value)}
-                        placeholder="Descrição do item"
-                        className="border-[#E5E7EB]"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Label htmlFor={`quantidade-${index}`}>Quantidade</Label>
-                      <Input
-                        id={`quantidade-${index}`}
-                        type="number"
-                        min="1"
-                        value={item.quantidade}
-                        onChange={(e) => handleItemChange(index, "quantidade", Number.parseInt(e.target.value) || 1)}
-                        className="border-[#E5E7EB]"
-                      />
-                    </div>
-                    <div className="md:col-span-3">
-                      <Label htmlFor={`preco-${index}`}>Preço Unitário (Kz)</Label>
-                      <Input
-                        id={`preco-${index}`}
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={item.preco_unitario}
-                        onChange={(e) =>
-                          handleItemChange(index, "preco_unitario", Number.parseFloat(e.target.value) || 0)
-                        }
-                        className="border-[#E5E7EB]"
-                      />
-                    </div>
-                    <div className="md:col-span-1 flex items-end">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => removeItem(index)}
-                        disabled={itens.length === 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="md:col-span-12">
-                      <p className="text-sm text-muted-foreground">
-                        Subtotal: <span className="font-semibold">{formatCurrency(item.subtotal)}</span>
-                      </p>
-                    </div>
+              </div>
+
+              <Card className="shadow-sm mb-6 bg-white">
+                <CardHeader>
+                  <CardTitle>Informações do Cliente</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="cliente-nome">Nome do Cliente *</Label>
+                    <Input
+                      id="cliente-nome"
+                      value={clienteNome}
+                      onChange={(e) => setClienteNome(e.target.value)}
+                      placeholder="Nome completo do cliente"
+                      required
+                      className="border-[#E5E7EB]"
+                    />
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                  <div className="space-y-2">
+                    <Label htmlFor="cliente-email">Email</Label>
+                    <Input
+                      id="cliente-email"
+                      type="email"
+                      value={clienteEmail}
+                      onChange={(e) => setClienteEmail(e.target.value)}
+                      placeholder="email@exemplo.com"
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cliente-telefone">Telefone</Label>
+                    <Input
+                      id="cliente-telefone"
+                      value={clienteTelefone}
+                      onChange={(e) => setClienteTelefone(e.target.value)}
+                      placeholder="+244 900 000 000"
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="data-validade">Data de Validade</Label>
+                    <Input
+                      id="data-validade"
+                      type="date"
+                      value={dataValidade}
+                      onChange={(e) => setDataValidade(e.target.value)}
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="cliente-endereco">Endereço</Label>
+                    <Input
+                      id="cliente-endereco"
+                      value={clienteEndereco}
+                      onChange={(e) => setClienteEndereco(e.target.value)}
+                      placeholder="Endereço completo"
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
 
-            <Card className="shadow-sm mb-6 bg-white">
-              <CardHeader>
-                <CardTitle>Totais e Ajustes</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="desconto">Desconto (Kz)</Label>
-                  <Input
-                    id="desconto"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={desconto}
-                    onChange={(e) => setDesconto(Number.parseFloat(e.target.value) || 0)}
+              <Card className="shadow-sm mb-6 bg-white">
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle>Itens do Orçamento</CardTitle>
+                  <Button onClick={addItem} size="sm" className="bg-blue-500 hover:bg-blue-600 text-white">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Adicionar Item
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {itens.map((item, index) => (
+                    <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 border rounded-lg">
+                      <div className="md:col-span-5">
+                        <Label htmlFor={`descricao-${index}`}>Descrição</Label>
+                        <Input
+                          id={`descricao-${index}`}
+                          value={item.descricao}
+                          onChange={(e) => handleItemChange(index, "descricao", e.target.value)}
+                          placeholder="Descrição do item"
+                          className="border-[#E5E7EB]"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <Label htmlFor={`quantidade-${index}`}>Quantidade</Label>
+                        <Input
+                          id={`quantidade-${index}`}
+                          type="number"
+                          min="1"
+                          value={item.quantidade}
+                          onChange={(e) => handleItemChange(index, "quantidade", Number.parseInt(e.target.value) || 1)}
+                          className="border-[#E5E7EB]"
+                        />
+                      </div>
+                      <div className="md:col-span-3">
+                        <Label htmlFor={`preco-${index}`}>Preço Unitário (Kz)</Label>
+                        <Input
+                          id={`preco-${index}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.preco_unitario}
+                          onChange={(e) =>
+                            handleItemChange(index, "preco_unitario", Number.parseFloat(e.target.value) || 0)
+                          }
+                          className="border-[#E5E7EB]"
+                        />
+                      </div>
+                      <div className="md:col-span-1 flex items-end">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => removeItem(index)}
+                          disabled={itens.length === 1}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="md:col-span-12">
+                        <p className="text-sm text-muted-foreground">
+                          Subtotal: <span className="font-semibold">{formatCurrency(item.subtotal)}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm mb-6 bg-white">
+                <CardHeader>
+                  <CardTitle>Totais e Ajustes</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="desconto">Desconto (Kz)</Label>
+                    <Input
+                      id="desconto"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={desconto}
+                      onChange={(e) => setDesconto(Number.parseFloat(e.target.value) || 0)}
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="imposto">Imposto (Kz)</Label>
+                    <Input
+                      id="imposto"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={imposto}
+                      onChange={(e) => setImposto(Number.parseFloat(e.target.value) || 0)}
+                      className="border-[#E5E7EB]"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Total Final</Label>
+                    <div className="text-2xl font-bold text-primary">{formatCurrency(total)}</div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-sm mb-6 bg-white">
+                <CardHeader>
+                  <CardTitle>Observações</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Textarea
+                    value={observacoes}
+                    onChange={(e) => setObservacoes(e.target.value)}
+                    placeholder="Observações adicionais sobre o orçamento..."
+                    rows={4}
                     className="border-[#E5E7EB]"
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="imposto">Imposto (Kz)</Label>
-                  <Input
-                    id="imposto"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={imposto}
-                    onChange={(e) => setImposto(Number.parseFloat(e.target.value) || 0)}
-                    className="border-[#E5E7EB]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Total Final</Label>
-                  <div className="text-2xl font-bold text-primary">{formatCurrency(total)}</div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            <Card className="shadow-sm mb-6 bg-white">
-              <CardHeader>
-                <CardTitle>Observações</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Textarea
-                  value={observacoes}
-                  onChange={(e) => setObservacoes(e.target.value)}
-                  placeholder="Observações adicionais sobre o orçamento..."
-                  rows={4}
-                  className="border-[#E5E7EB]"
-                />
-              </CardContent>
-            </Card>
+              <Card className="shadow-sm mb-6 bg-white bg-muted/50">
+                <CardHeader>
+                  <CardTitle>Resumo do Orçamento</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>Subtotal:</span>
+                    <span className="font-semibold">{formatCurrency(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Desconto:</span>
+                    <span className="font-semibold text-red-600">-{formatCurrency(desconto)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Imposto:</span>
+                    <span className="font-semibold">+{formatCurrency(imposto)}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Total:</span>
+                    <span className="text-primary">{formatCurrency(total)}</span>
+                  </div>
+                </CardContent>
+              </Card>
 
-            <Card className="shadow-sm mb-6 bg-white bg-muted/50">
-              <CardHeader>
-                <CardTitle>Resumo do Orçamento</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="flex justify-between">
-                  <span>Subtotal:</span>
-                  <span className="font-semibold">{formatCurrency(subtotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Desconto:</span>
-                  <span className="font-semibold text-red-600">-{formatCurrency(desconto)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Imposto:</span>
-                  <span className="font-semibold">+{formatCurrency(imposto)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between text-lg font-bold">
-                  <span>Total:</span>
-                  <span className="text-primary">{formatCurrency(total)}</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="flex gap-4">
-              <Button
-                onClick={handleSaveOrcamento}
-                disabled={loading || !clienteNome.trim()}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-              >
-                {loading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Salvando...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    Salvar Orçamento
-                  </>
-                )}
-              </Button>
+              <div className="flex gap-4">
+                <Button
+                  onClick={handleSaveOrcamento}
+                  disabled={loading || !clienteNome.trim()}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                >
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      Salvar Orçamento
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
+        {isMobile && <BottomNav />}
+        <Toaster />
       </div>
-      {isMobile && <BottomNav />}
-      <Toaster />
-    </div>
+    </ProtectedRoute>
   )
 }

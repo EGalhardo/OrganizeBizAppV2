@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { createClient } from "@supabase/supabase-js"
+import { createClient } from "@/lib/supabase/client"
 import { Mail, Lock, Eye, EyeOff } from "lucide-react"
+import { PublicRoute } from "@/components/auth-guard"
 
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
-
-export default function LoginPage() {
+function LoginPageContent() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [isPending, startTransition] = useTransition()
   const { toast } = useToast()
   const router = useRouter()
+  const supabase = createClient()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,7 +28,7 @@ export default function LoginPage() {
     if (!email || !password) {
       toast({
         title: "Erro",
-        description: "Seus dados estão incorretos!",
+        description: "Email e senha são obrigatórios!",
         variant: "destructive",
       })
       return
@@ -36,43 +36,60 @@ export default function LoginPage() {
 
     startTransition(async () => {
       try {
-        // 1. Verificação de credenciais na tabela auth.users
+        console.log("[v0] Tentando fazer login com:", email)
+
         const { data, error } = await supabase.auth.signInWithPassword({
           email,
           password,
         })
 
+        console.log("[v0] Resultado do login:", { data: !!data.user, error: error?.message })
+
         if (error) {
-          // 3. Se a verificação falhar
+          console.error("[v0] Erro no login:", error.message)
+
+          let errorMessage = "Erro ao fazer login. Tente novamente."
+
+          if (error.message === "Invalid login credentials") {
+            errorMessage = "Email ou senha incorretos. Verifique suas credenciais ou crie uma conta."
+          } else if (error.message.includes("Email not confirmed")) {
+            errorMessage = "Email não confirmado. Verifique sua caixa de entrada."
+          } else if (error.message.includes("Too many requests")) {
+            errorMessage = "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+          }
+
           toast({
-            title: "Erro",
-            description: "Seus dados estão incorretos!",
+            title: "Erro no Login",
+            description: errorMessage,
             variant: "destructive",
           })
           return
         }
 
         if (data.user) {
-          // 2. Se a verificação for bem-sucedida
+          console.log("[v0] Login bem-sucedido, usuário:", data.user.email)
           toast({
             title: "Sucesso!",
             description: "Login realizado com sucesso!",
           })
 
-          // Redirecionar para a página Início
-          router.push("/inicio")
+          setTimeout(() => {
+            console.log("[v0] Redirecionando para /inicio")
+            router.push("/inicio")
+          }, 100)
         } else {
+          console.log("[v0] Login falhou - sem usuário retornado")
           toast({
             title: "Erro",
-            description: "Seus dados estão incorretos!",
+            description: "Falha na autenticação. Tente novamente.",
             variant: "destructive",
           })
         }
       } catch (error) {
-        console.error("Erro no login:", error)
+        console.error("[v0] Erro inesperado no login:", error)
         toast({
           title: "Erro",
-          description: "Seus dados estão incorretos!",
+          description: "Erro inesperado. Verifique sua conexão e tente novamente.",
           variant: "destructive",
         })
       }
@@ -84,6 +101,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-8">
         <div>
           <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">Faça login na sua conta</h2>
+          <p className="mt-2 text-center text-sm text-gray-600">
+            Não tem conta ainda?{" "}
+            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+              Crie uma conta gratuita
+            </Link>
+          </p>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
@@ -100,7 +123,7 @@ export default function LoginPage() {
                   disabled={isPending}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Insira o Email"
+                  placeholder="exemplo@email.com"
                   className="pl-10 border-[#E5E7EB]"
                 />
               </div>
@@ -155,14 +178,23 @@ export default function LoginPage() {
             </Button>
           </div>
 
-          <div className="text-center text-sm text-gray-600">
-            Não tem conta?{" "}
-            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
-              Criar conta
-            </Link>
+          <div className="text-center">
+            <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-md">
+              <p className="font-medium mb-1">Para testar o app:</p>
+              <p>1. Crie uma conta usando o botão "Criar conta gratuita"</p>
+              <p>2. Ou use credenciais válidas se já tem uma conta</p>
+            </div>
           </div>
         </form>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <PublicRoute>
+      <LoginPageContent />
+    </PublicRoute>
   )
 }

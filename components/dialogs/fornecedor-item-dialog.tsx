@@ -11,6 +11,8 @@ import type { FornecedorItem } from "@/lib/types"
 import { FornecedorUploader } from "@/components/fornecedor-uploader"
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface FornecedorItemDialogProps {
   open: boolean
@@ -28,6 +30,8 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
   })
   const [isLoading, setIsLoading] = useState(false)
 
+  const { triggerAutomation } = useAutomation()
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -41,7 +45,6 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
     try {
       const supabase = createClient()
 
-      // Obter usuário atual
       const {
         data: { user },
         error: userError,
@@ -54,7 +57,6 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
 
       let foto_url = ""
 
-      // Upload da imagem se fornecida
       if (formData.foto) {
         const file = formData.foto as unknown as File
         const fileExt = file.name.split(".").pop()
@@ -69,7 +71,6 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
           return
         }
 
-        // Gerar URL pública
         const {
           data: { publicUrl },
         } = supabase.storage.from("profile-image-url").getPublicUrl(uploadData.path)
@@ -77,16 +78,19 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
         foto_url = publicUrl
       }
 
-      // Registrar na tabela fornecedores
-      const { error: insertError } = await supabase.from("fornecedores").insert({
-        user_id: user.id,
-        nome: formData.nome,
-        contacto: formData.contacto,
-        email: formData.email,
-        nif: formData.nif || null,
-        foto_url: foto_url || null,
-        created_at: new Date().toISOString(),
-      })
+      const { data: insertData, error: insertError } = await supabase
+        .from("fornecedores")
+        .insert({
+          user_id: user.id,
+          nome: formData.nome,
+          contacto: formData.contacto,
+          email: formData.email,
+          nif: formData.nif || null,
+          foto_url: foto_url || null,
+          created_at: new Date().toISOString(),
+        })
+        .select()
+        .single()
 
       if (insertError) {
         toast.error("Erro ao adicionar fornecedor")
@@ -94,9 +98,17 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
         return
       }
 
+      try {
+        console.log("[v0] Disparando automação para fornecedor criado:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("fornecedores", "create", insertData))
+        console.log("[v0] Automação de fornecedor executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de fornecedor:", automationError)
+        // Não bloquear a operação principal se a automação falhar
+      }
+
       toast.success("Fornecedor adicionado com sucesso!")
 
-      // Reset form
       setFormData({
         nome: "",
         contacto: "",
@@ -133,7 +145,6 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-orange-500 to-red-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -151,10 +162,8 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Nome */}
               <div className="space-y-3">
                 <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <User className="w-4 h-4" />
@@ -170,7 +179,6 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
                 />
               </div>
 
-              {/* Contacto */}
               <div className="space-y-3">
                 <Label htmlFor="contacto" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Phone className="w-4 h-4" />
@@ -220,12 +228,10 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
                 />
               </div>
 
-              {/* Foto do Fornecedor */}
               <FornecedorUploader onUploadComplete={handleUploadComplete} currentUrl={formData.foto} />
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
@@ -233,7 +239,7 @@ export function FornecedorItemDialog({ open, onOpenChange, onSubmit }: Fornecedo
                 variant="outline"
                 onClick={handleCancel}
                 disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
@@ -12,6 +12,7 @@ import { AnimatedCounter } from "@/components/animated-counter"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Badge } from "@/components/ui/badge"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 // Import new dialogs
 import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
@@ -29,6 +30,7 @@ import { RegistryDetailsDialog } from "@/components/dialogs/registry-details-dia
 
 import { getConsolidatedData, getKPIs } from "@/lib/supabase-data"
 import { isSupabaseConfigured } from "@/lib/supabase-config"
+import { PerformanceOptimizer } from "@/lib/performance-optimizer"
 
 import type {
   CaixaItem,
@@ -43,7 +45,7 @@ import type {
   TransferenciaTransaction,
 } from "@/lib/types"
 
-export default function HomePage() {
+function HomePageContent() {
   const { toast } = useToast()
 
   // Estados para controlar os dialogs de itens
@@ -87,20 +89,24 @@ export default function HomePage() {
   const [hasRealData, setHasRealData] = useState(false)
 
   useEffect(() => {
-    window.scrollTo(0, 0) // Scroll to top on page load
-    const hasVisited = localStorage.getItem("organizebiz-visited")
-    if (!hasVisited) {
-      toast({
-        title: "Bem-vindo ao OrganizeBiz! 🎉",
-        description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
-        variant: "success",
-      })
-      localStorage.setItem("organizebiz-visited", "true")
-    }
-  }, [toast])
+    let mounted = true
 
-  useEffect(() => {
-    const loadSupabaseData = async () => {
+    const initializePage = async () => {
+      if (!mounted) return
+
+      // Scroll to top and show welcome message
+      window.scrollTo(0, 0)
+      const hasVisited = localStorage.getItem("organizebiz-visited")
+      if (!hasVisited) {
+        toast({
+          title: "Bem-vindo ao OrganizeBiz! 🎉",
+          description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
+          variant: "success",
+        })
+        localStorage.setItem("organizebiz-visited", "true")
+      }
+
+      // Load Supabase data with caching
       try {
         setIsLoadingSupabase(true)
         console.log("[v0] Carregando dados do Supabase na página início")
@@ -112,7 +118,12 @@ export default function HomePage() {
           return
         }
 
-        const [consolidatedData, kpisData] = await Promise.all([getConsolidatedData(), getKPIs()])
+        const [consolidatedData, kpisData] = await Promise.all([
+          PerformanceOptimizer.getCachedData("consolidated-data", getConsolidatedData),
+          PerformanceOptimizer.getCachedData("kpis-data", getKPIs),
+        ])
+
+        if (!mounted) return
 
         console.log("[v0] Dados consolidados recebidos:", consolidatedData)
         console.log("[v0] KPIs calculados:", kpisData)
@@ -125,495 +136,558 @@ export default function HomePage() {
         setHasRealData(hasData)
       } catch (error) {
         console.error("[v0] Erro ao carregar dados do Supabase:", error)
-        setHasRealData(false)
+        if (mounted) setHasRealData(false)
       } finally {
-        setIsLoadingSupabase(false)
+        if (mounted) setIsLoadingSupabase(false)
       }
     }
 
-    loadSupabaseData()
-  }, [])
+    initializePage()
 
-  const handleViewTypeSelect = (selectedType: string) => {
+    return () => {
+      mounted = false
+    }
+  }, [toast])
+
+  const calculatedValues = useMemo(() => {
+    const getSupabaseValue = (category: string, field: string) => {
+      if (!supabaseKPIs || !hasRealData) return 0
+      return supabaseKPIs[category]?.[field] || 0
+    }
+
+    const sampleData = {
+      caixa: { receitas: 0, despesas: 0, registros: 0 },
+      estoque: { entradaStock: 0, saidaStock: 0, totalStock: 0 },
+      clientes: { pagos: 0, devedores: 0, totalGeral: 0 },
+      fornecedores: { pagos: 0, naoPagos: 0, totalGeral: 0 },
+      transferencias: { enviadas: 0, recebidas: 0, saldo: 0 },
+      pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
+    }
+
+    const totalReceitas = hasRealData
+      ? getSupabaseValue("caixa", "receitas") +
+        caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
+      : sampleData.caixa.receitas +
+        caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
+
+    const totalDespesas = hasRealData
+      ? getSupabaseValue("caixa", "despesas") +
+        caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
+      : sampleData.caixa.despesas +
+        caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
+
+    const saldoAtual = totalReceitas - totalDespesas
+    const totalRegistrosCaixa = hasRealData
+      ? getSupabaseValue("caixa", "transacoes") + caixaTransactions.length
+      : sampleData.caixa.registros + caixaTransactions.length
+
+    // Estoque calculations
+    const entradaStock = hasRealData
+      ? getSupabaseValue("estoque", "entradas") +
+        estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
+      : sampleData.estoque.entradaStock +
+        estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
+
+    const saidaStock = hasRealData
+      ? getSupabaseValue("estoque", "saidas") +
+        estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
+      : sampleData.estoque.saidaStock +
+        estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
+
+    const totalStock = entradaStock - saidaStock
+
+    // Clientes calculations
+    const clientesPagos = hasRealData
+      ? getSupabaseValue("clientes", "ativos") + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
+      : sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
+
+    const clientesDevedores = hasRealData
+      ? getSupabaseValue("clientes", "inativos") +
+        clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+      : sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+
+    const totalGeralClientes = hasRealData
+      ? getSupabaseValue("clientes", "total") + clienteItems.length
+      : sampleData.clientes.totalGeral + clienteItems.length
+
+    // Fornecedores calculations
+    const fornecedoresPagos = hasRealData
+      ? getSupabaseValue("fornecedores", "ativos") +
+        fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
+      : sampleData.fornecedores.pagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
+
+    const fornecedoresNaoPagos = hasRealData
+      ? getSupabaseValue("fornecedores", "inativos") +
+        fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+      : sampleData.fornecedores.naoPagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+
+    const totalGeralFornecedores = hasRealData
+      ? getSupabaseValue("fornecedores", "total") + fornecedorItems.length
+      : sampleData.fornecedores.totalGeral + fornecedorItems.length
+
+    // Pagamentos calculations
+    const pagamentosDinheiro = hasRealData
+      ? getSupabaseValue("pagamentos", "total") * 0.4 +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
+      : sampleData.pagamentos.dinheiro +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
+
+    const pagamentosCartao = hasRealData
+      ? getSupabaseValue("pagamentos", "total") * 0.4 +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
+      : sampleData.pagamentos.cartao +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
+
+    const pagamentosDigitais = hasRealData
+      ? getSupabaseValue("pagamentos", "total") * 0.2 +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
+      : sampleData.pagamentos.digitais +
+        pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
+
+    // Transferências calculations
+    const transferenciasEnviadas = hasRealData
+      ? getSupabaseValue("transferencias", "total") * 0.6 +
+        transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
+      : sampleData.transferencias.enviadas +
+        transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
+
+    const transferenciasRecebidas = hasRealData
+      ? getSupabaseValue("transferencias", "total") +
+        transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
+      : sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
+
+    const saldoTransferencias = transferenciasRecebidas - transferenciasEnviadas
+
+    return {
+      totalReceitas,
+      totalDespesas,
+      saldoAtual,
+      totalRegistrosCaixa,
+      entradaStock,
+      saidaStock,
+      totalStock,
+      clientesPagos,
+      clientesDevedores,
+      totalGeralClientes,
+      fornecedoresPagos,
+      fornecedoresNaoPagos,
+      totalGeralFornecedores,
+      pagamentosDinheiro,
+      pagamentosCartao,
+      pagamentosDigitais,
+      transferenciasEnviadas,
+      transferenciasRecebidas,
+      saldoTransferencias,
+    }
+  }, [
+    supabaseKPIs,
+    hasRealData,
+    caixaTransactions,
+    estoqueTransactions,
+    clienteTransactions,
+    clienteItems,
+    fornecedorTransactions,
+    fornecedorItems,
+    pagamentoTransactions,
+    transferenciaTransactions,
+  ])
+
+  const handleViewTypeSelect = useCallback((selectedType: string) => {
     setSelectedRegistryType(selectedType)
     setShowViewTypeDialog(false)
     setShowRegistryDetailsDialog(true)
-  }
+  }, [])
 
-  const handleOpenViewDialog = (
-    category: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos",
-  ) => {
-    setCurrentViewCategory(category)
-    setShowViewTypeDialog(true)
-  }
+  const handleOpenViewDialog = useCallback(
+    (category: "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos") => {
+      setCurrentViewCategory(category)
+      setShowViewTypeDialog(true)
+    },
+    [],
+  )
 
-  // Handlers para submissão dos formulários de itens
-  const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
-    const newItem: CaixaItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setCaixaItems([...caixaItems, newItem])
-    toast({
-      title: "Item de caixa adicionado!",
-      description: `${data.nome} foi adicionado com sucesso.`,
-      variant: "success",
-    })
-  }
+  const handleCaixaItemSubmit = useCallback(
+    (data: Omit<CaixaItem, "id">) => {
+      const newItem: CaixaItem = {
+        ...data,
+        id: Date.now().toString(),
+      }
+      setCaixaItems((prev) => [...prev, newItem])
+      toast({
+        title: "Item de caixa adicionado!",
+        description: `${data.nome} foi adicionado com sucesso.`,
+        variant: "success",
+      })
+    },
+    [toast],
+  )
 
-  const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
-    const newItem: EstoqueItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setEstoqueItems([...estoqueItems, newItem])
-    toast({
-      title: "Produto adicionado ao estoque!",
-      description: `${data.nome} foi adicionado com sucesso.`,
-      variant: "success",
-    })
-  }
+  const handleEstoqueItemSubmit = useCallback(
+    (data: Omit<EstoqueItem, "id">) => {
+      const newItem: EstoqueItem = {
+        ...data,
+        id: Date.now().toString(),
+      }
+      setEstoqueItems((prev) => [...prev, newItem])
+      toast({
+        title: "Produto adicionado ao estoque!",
+        description: `${data.nome} foi adicionado com sucesso.`,
+        variant: "success",
+      })
+    },
+    [toast],
+  )
 
-  const handleClienteItemSubmit = (data: Omit<ClienteItem, "id">) => {
-    const newItem: ClienteItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setClienteItems([...clienteItems, newItem])
-    toast({
-      title: "Cliente cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
-  }
+  const handleClienteItemSubmit = useCallback(
+    (data: Omit<ClienteItem, "id">) => {
+      const newItem: ClienteItem = {
+        ...data,
+        id: Date.now().toString(),
+      }
+      setClienteItems((prev) => [...prev, newItem])
+      toast({
+        title: "Cliente cadastrado!",
+        description: `${data.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
+    },
+    [toast],
+  )
 
-  const handleFornecedorItemSubmit = (data: Omit<FornecedorItem, "id">) => {
-    const newItem: FornecedorItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setFornecedorItems([...fornecedorItems, newItem])
-    toast({
-      title: "Fornecedor cadastrado!",
-      description: `${data.nome} foi cadastrado com sucesso.`,
-      variant: "success",
-    })
-  }
+  const handleFornecedorItemSubmit = useCallback(
+    (data: Omit<FornecedorItem, "id">) => {
+      const newItem: FornecedorItem = {
+        ...data,
+        id: Date.now().toString(),
+      }
+      setFornecedorItems((prev) => [...prev, newItem])
+      toast({
+        title: "Fornecedor cadastrado!",
+        description: `${data.nome} foi cadastrado com sucesso.`,
+        variant: "success",
+      })
+    },
+    [toast],
+  )
 
   // Handlers para submissão dos formulários de transações
-  const handleCaixaTransactionSubmit = (data: Omit<CaixaTransaction, "id" | "data">) => {
-    const newTransaction: CaixaTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setCaixaTransactions([...caixaTransactions, newTransaction])
-    toast({
-      title: "Transação registrada!",
-      description: `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
-  }
-
-  const handleEstoqueTransactionSubmit = (data: Omit<EstoqueTransaction, "id" | "data">) => {
-    const newTransaction: EstoqueTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setEstoqueTransactions([...estoqueTransactions, newTransaction])
-    toast({
-      title: "Movimentação de estoque registrada!",
-      description: `${data.tipo} de ${data.quantidade} unidades foi registrada.`,
-      variant: "success",
-    })
-  }
-
-  const handleClienteTransactionSubmit = (data: Omit<ClienteTransaction, "id" | "data">) => {
-    const newTransaction: ClienteTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setClienteTransactions([...clienteTransactions, newTransaction])
-    toast({
-      title: "Transação de cliente registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
-  }
-
-  const handleFornecedorTransactionSubmit = (data: Omit<FornecedorTransaction, "id" | "data">) => {
-    const newTransaction: FornecedorTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setFornecedorTransactions([...fornecedorTransactions, newTransaction])
-    toast({
-      title: "Transação de fornecedor registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
-  }
-
-  const handlePagamentoTransactionSubmit = (data: Omit<PagamentoTransaction, "id" | "data">) => {
-    const newTransaction: PagamentoTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setPagamentoTransactions([...pagamentoTransactions, newTransaction])
-    toast({
-      title: "Pagamento registrado!",
-      description: `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`,
-      variant: "success",
-    })
-  }
-
-  const handleTransferenciaTransactionSubmit = (data: Omit<TransferenciaTransaction, "id" | "data">) => {
-    const newTransaction: TransferenciaTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
-    toast({
-      title: "Transferência registrada!",
-      description: `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
-      variant: "success",
-    })
-  }
-
-  const sampleData = hasRealData
-    ? {
-        caixa: { receitas: 0, despesas: 0, registros: 0 },
-        estoque: { entradaStock: 0, saidaStock: 0, totalStock: 0 },
-        clientes: { pagos: 0, devedores: 0, totalGeral: 0 },
-        fornecedores: { pagos: 0, naoPagos: 0, totalGeral: 0 },
-        transferencias: { enviadas: 0, recebidas: 0, saldo: 0 },
-        pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
+  const handleCaixaTransactionSubmit = useCallback(
+    (data: Omit<CaixaTransaction, "id" | "data">) => {
+      const newTransaction: CaixaTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
       }
-    : {
-        caixa: { receitas: 0, despesas: 0, registros: 0 },
-        estoque: { entradaStock: 0, saidaStock: 0, totalStock: 0 },
-        clientes: { pagos: 0, devedores: 0, totalGeral: 0 },
-        fornecedores: { pagos: 0, naoPagos: 0, totalGeral: 0 },
-        transferencias: { enviadas: 0, recebidas: 0, saldo: 0 },
-        pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
+      setCaixaTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Transação registrada!",
+        description: `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
+    },
+    [toast],
+  )
+
+  const handleEstoqueTransactionSubmit = useCallback(
+    (data: Omit<EstoqueTransaction, "id" | "data">) => {
+      const newTransaction: EstoqueTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
       }
-
-  const getSupabaseValue = (category: string, field: string) => {
-    if (!supabaseKPIs || !hasRealData) return 0
-    return supabaseKPIs[category]?.[field] || 0
-  }
-
-  // Cálculos para estatísticas baseados nos dados do Supabase + transações locais
-  const totalReceitas = hasRealData
-    ? getSupabaseValue("caixa", "receitas") +
-      caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
-    : sampleData.caixa.receitas +
-      caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
-
-  const totalDespesas = hasRealData
-    ? getSupabaseValue("caixa", "despesas") +
-      caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
-    : sampleData.caixa.despesas +
-      caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
-
-  const saldoAtual = totalReceitas - totalDespesas
-  const totalRegistrosCaixa = hasRealData
-    ? getSupabaseValue("caixa", "transacoes") + caixaTransactions.length
-    : sampleData.caixa.registros + caixaTransactions.length
-
-  // Estoque
-  const entradaStock = hasRealData
-    ? getSupabaseValue("estoque", "entradas") +
-      estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
-    : sampleData.estoque.entradaStock +
-      estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
-
-  const saidaStock = hasRealData
-    ? getSupabaseValue("estoque", "saidas") +
-      estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
-    : sampleData.estoque.saidaStock +
-      estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
-
-  const totalStock = entradaStock - saidaStock
-
-  // Clientes
-  const clientesPagos = hasRealData
-    ? getSupabaseValue("clientes", "ativos") + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
-    : sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
-
-  const clientesDevedores = hasRealData
-    ? getSupabaseValue("clientes", "inativos") +
-      clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-    : sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-
-  const totalGeralClientes = hasRealData
-    ? getSupabaseValue("clientes", "total") + clienteItems.length
-    : sampleData.clientes.totalGeral + clienteItems.length
-
-  // Fornecedores
-  const fornecedoresPagos = hasRealData
-    ? getSupabaseValue("fornecedores", "ativos") +
-      fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
-    : sampleData.fornecedores.pagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
-
-  const fornecedoresNaoPagos = hasRealData
-    ? getSupabaseValue("fornecedores", "inativos") +
-      fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-    : sampleData.fornecedores.naoPagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-
-  const totalGeralFornecedores = hasRealData
-    ? getSupabaseValue("fornecedores", "total") + fornecedorItems.length
-    : sampleData.fornecedores.totalGeral + fornecedorItems.length
-
-  // Pagamentos
-  const pagamentosDinheiro = hasRealData
-    ? getSupabaseValue("pagamentos", "total") * 0.4 +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
-    : sampleData.pagamentos.dinheiro +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
-
-  const pagamentosCartao = hasRealData
-    ? getSupabaseValue("pagamentos", "total") * 0.4 +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
-    : sampleData.pagamentos.cartao +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
-
-  const pagamentosDigitais = hasRealData
-    ? getSupabaseValue("pagamentos", "total") * 0.2 +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
-    : sampleData.pagamentos.digitais +
-      pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
-
-  // Transferências
-  const transferenciasEnviadas = hasRealData
-    ? getSupabaseValue("transferencias", "total") * 0.6 +
-      transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
-    : sampleData.transferencias.enviadas +
-      transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
-
-  const transferenciasRecebidas = hasRealData
-    ? getSupabaseValue("transferencias", "total") + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
-    : sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
-
-  const saldoTransferencias = transferenciasRecebidas - transferenciasEnviadas
-
-  const dashboardCards = [
-    {
-      title: "Caixa",
-      icon: DollarSign,
-      color: "from-emerald-500 to-emerald-600",
-      bgColor: "bg-emerald-50",
-      textColor: "text-emerald-600",
-      hoverColor: "hover:bg-emerald-100",
-      description: "Gerencie receitas e despesas do seu negócio",
-      stats: [
-        {
-          label: "Receitas",
-          value: totalReceitas,
-          color: "text-emerald-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Despesas",
-          value: totalDespesas,
-          color: "text-red-500",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Saldo Total",
-          value: saldoAtual, // Changed from totalRegistrosCaixa to saldoAtual
-          color: "text-gray-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-      ],
-      onPlusClick: () => setShowCaixaItemDialog(true),
-      onRegisterClick: () => setShowCaixaTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Caixa"),
+      setEstoqueTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Movimentação de estoque registrada!",
+        description: `${data.tipo} de ${data.quantidade} unidades foi registrada.`,
+        variant: "success",
+      })
     },
-    {
-      title: "Estoque",
-      icon: Box,
-      color: "from-blue-500 to-blue-600",
-      bgColor: "bg-blue-50",
-      textColor: "text-blue-600",
-      hoverColor: "hover:bg-blue-100",
-      description: "Controle entradas e saídas de produtos",
-      stats: [
-        {
-          label: "EntradaStock",
-          value: entradaStock,
-          color: "text-emerald-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "SaidaStock",
-          value: saidaStock,
-          color: "text-red-500",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "TotalStock",
-          value: totalStock,
-          color: "text-blue-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-      ],
-      onPlusClick: () => setShowEstoqueItemDialog(true),
-      onRegisterClick: () => setShowEstoqueTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Estoque"),
+    [toast],
+  )
+
+  const handleClienteTransactionSubmit = useCallback(
+    (data: Omit<ClienteTransaction, "id" | "data">) => {
+      const newTransaction: ClienteTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
+      }
+      setClienteTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Transação de cliente registrada!",
+        description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
     },
-    {
-      title: "Clientes",
-      icon: UserCheck,
-      color: "from-purple-500 to-purple-600",
-      bgColor: "bg-purple-50",
-      textColor: "text-purple-600",
-      hoverColor: "hover:bg-purple-100",
-      description: "Gerencie relacionamento com clientes",
-      stats: [
-        {
-          label: "Pagos",
-          value: clientesPagos,
-          color: "text-emerald-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "Devedores",
-          value: clientesDevedores,
-          color: "text-red-500",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "Total Geral",
-          value: totalGeralClientes,
-          color: "text-purple-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-      ],
-      onPlusClick: () => setShowClienteItemDialog(true),
-      onRegisterClick: () => setShowClienteTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Clientes"),
+    [toast],
+  )
+
+  const handleFornecedorTransactionSubmit = useCallback(
+    (data: Omit<FornecedorTransaction, "id" | "data">) => {
+      const newTransaction: FornecedorTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
+      }
+      setFornecedorTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Transação de fornecedor registrada!",
+        description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
     },
-    {
-      title: "Fornecedores",
-      icon: Truck,
-      color: "from-orange-500 to-orange-600",
-      bgColor: "bg-orange-50",
-      textColor: "text-orange-600",
-      hoverColor: "hover:bg-orange-100",
-      description: "Controle pagamentos a fornecedores",
-      stats: [
-        {
-          label: "Pagos",
-          value: fornecedoresPagos,
-          color: "text-emerald-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "Não Pagos",
-          value: fornecedoresNaoPagos,
-          color: "text-red-500",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-        {
-          label: "Total Geral",
-          value: totalGeralFornecedores,
-          color: "text-orange-600",
-          isAnimated: true,
-          formatAsUnits: true,
-        },
-      ],
-      onPlusClick: () => setShowFornecedorItemDialog(true),
-      onRegisterClick: () => setShowFornecedorTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Fornecedores"),
+    [toast],
+  )
+
+  const handlePagamentoTransactionSubmit = useCallback(
+    (data: Omit<PagamentoTransaction, "id" | "data">) => {
+      const newTransaction: PagamentoTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
+      }
+      setPagamentoTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Pagamento registrado!",
+        description: `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`,
+        variant: "success",
+      })
     },
-    {
-      title: "Transferências",
-      icon: ArrowUpDown,
-      color: "from-indigo-500 to-indigo-600",
-      bgColor: "bg-indigo-50",
-      textColor: "text-indigo-600",
-      hoverColor: "hover:bg-indigo-100",
-      description: "Monitore transferências bancárias",
-      stats: [
-        {
-          label: "Enviadas",
-          value: transferenciasEnviadas,
-          color: "text-red-500",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Recebidas",
-          value: transferenciasRecebidas,
-          color: "text-emerald-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Saldo",
-          value: saldoTransferencias,
-          color: "text-indigo-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-      ],
-      onPlusClick: null, // Sem ação no ícone +
-      onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Transferências"),
+    [toast],
+  )
+
+  const handleTransferenciaTransactionSubmit = useCallback(
+    (data: Omit<TransferenciaTransaction, "id" | "data">) => {
+      const newTransaction: TransferenciaTransaction = {
+        ...data,
+        id: Date.now().toString(),
+        data: new Date(),
+      }
+      setTransferenciaTransactions((prev) => [...prev, newTransaction])
+      toast({
+        title: "Transferência registrada!",
+        description: `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+        variant: "success",
+      })
     },
-    {
-      title: "Pagamentos",
-      icon: CreditCard,
-      color: "from-teal-500 to-teal-600",
-      bgColor: "bg-teal-50",
-      textColor: "text-teal-600",
-      hoverColor: "hover:bg-teal-100",
-      description: "Acompanhe métodos de pagamento",
-      stats: [
-        {
-          label: "Dinheiro",
-          value: pagamentosDinheiro,
-          color: "text-yellow-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Cartão",
-          value: pagamentosCartao,
-          color: "text-blue-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-        {
-          label: "Digitais",
-          value: pagamentosDigitais,
-          color: "text-emerald-600",
-          prefix: "Kz ",
-          isAnimated: true,
-        },
-      ],
-      onPlusClick: null, // Sem ação no ícone +
-      onRegisterClick: () => setShowPagamentoTransactionDialog(true),
-      onViewClick: () => handleOpenViewDialog("Pagamentos"),
-    },
-  ]
+    [toast],
+  )
+
+  const dashboardCards = useMemo(
+    () => [
+      {
+        title: "Caixa",
+        icon: DollarSign,
+        color: "from-emerald-500 to-emerald-600",
+        bgColor: "bg-emerald-50",
+        textColor: "text-emerald-600",
+        hoverColor: "hover:bg-emerald-100",
+        description: "Gerencie receitas e despesas do seu negócio",
+        stats: [
+          {
+            label: "Receitas",
+            value: calculatedValues.totalReceitas,
+            color: "text-emerald-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Despesas",
+            value: calculatedValues.totalDespesas,
+            color: "text-red-500",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Saldo Total",
+            value: calculatedValues.saldoAtual,
+            color: "text-gray-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+        ],
+        onPlusClick: () => setShowCaixaItemDialog(true),
+        onRegisterClick: () => setShowCaixaTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Caixa"),
+      },
+      {
+        title: "Estoque",
+        icon: Box,
+        color: "from-blue-500 to-blue-600",
+        bgColor: "bg-blue-50",
+        textColor: "text-blue-600",
+        hoverColor: "hover:bg-blue-100",
+        description: "Controle entradas e saídas de produtos",
+        stats: [
+          {
+            label: "EntradaStock",
+            value: calculatedValues.entradaStock,
+            color: "text-emerald-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "SaidaStock",
+            value: calculatedValues.saidaStock,
+            color: "text-red-500",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "TotalStock",
+            value: calculatedValues.totalStock,
+            color: "text-blue-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+        ],
+        onPlusClick: () => setShowEstoqueItemDialog(true),
+        onRegisterClick: () => setShowEstoqueTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Estoque"),
+      },
+      {
+        title: "Clientes",
+        icon: UserCheck,
+        color: "from-purple-500 to-purple-600",
+        bgColor: "bg-purple-50",
+        textColor: "text-purple-600",
+        hoverColor: "hover:bg-purple-100",
+        description: "Gerencie relacionamento com clientes",
+        stats: [
+          {
+            label: "Pagos",
+            value: calculatedValues.clientesPagos,
+            color: "text-emerald-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "Devedores",
+            value: calculatedValues.clientesDevedores,
+            color: "text-red-500",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "Total Geral",
+            value: calculatedValues.totalGeralClientes,
+            color: "text-purple-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+        ],
+        onPlusClick: () => setShowClienteItemDialog(true),
+        onRegisterClick: () => setShowClienteTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Clientes"),
+      },
+      {
+        title: "Fornecedores",
+        icon: Truck,
+        color: "from-orange-500 to-orange-600",
+        bgColor: "bg-orange-50",
+        textColor: "text-orange-600",
+        hoverColor: "hover:bg-orange-100",
+        description: "Controle pagamentos a fornecedores",
+        stats: [
+          {
+            label: "Pagos",
+            value: calculatedValues.fornecedoresPagos,
+            color: "text-emerald-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "Não Pagos",
+            value: calculatedValues.fornecedoresNaoPagos,
+            color: "text-red-500",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+          {
+            label: "Total Geral",
+            value: calculatedValues.totalGeralFornecedores,
+            color: "text-orange-600",
+            isAnimated: true,
+            formatAsUnits: true,
+          },
+        ],
+        onPlusClick: () => setShowFornecedorItemDialog(true),
+        onRegisterClick: () => setShowFornecedorTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Fornecedores"),
+      },
+      {
+        title: "Transferências",
+        icon: ArrowUpDown,
+        color: "from-indigo-500 to-indigo-600",
+        bgColor: "bg-indigo-50",
+        textColor: "text-indigo-600",
+        hoverColor: "hover:bg-indigo-100",
+        description: "Monitore transferências bancárias",
+        stats: [
+          {
+            label: "Enviadas",
+            value: calculatedValues.transferenciasEnviadas,
+            color: "text-red-500",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Recebidas",
+            value: calculatedValues.transferenciasRecebidas,
+            color: "text-emerald-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Saldo",
+            value: calculatedValues.saldoTransferencias,
+            color: "text-indigo-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+        ],
+        onPlusClick: null, // Sem ação no ícone +
+        onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Transferências"),
+      },
+      {
+        title: "Pagamentos",
+        icon: CreditCard,
+        color: "from-teal-500 to-teal-600",
+        bgColor: "bg-teal-50",
+        textColor: "text-teal-600",
+        hoverColor: "hover:bg-teal-100",
+        description: "Acompanhe métodos de pagamento",
+        stats: [
+          {
+            label: "Dinheiro",
+            value: calculatedValues.pagamentosDinheiro,
+            color: "text-yellow-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Cartão",
+            value: calculatedValues.pagamentosCartao,
+            color: "text-blue-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+          {
+            label: "Digitais",
+            value: calculatedValues.pagamentosDigitais,
+            color: "text-emerald-600",
+            prefix: "Kz ",
+            isAnimated: true,
+          },
+        ],
+        onPlusClick: null, // Sem ação no ícone +
+        onRegisterClick: () => setShowPagamentoTransactionDialog(true),
+        onViewClick: () => handleOpenViewDialog("Pagamentos"),
+      },
+    ],
+    [calculatedValues, handleOpenViewDialog],
+  )
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50/30 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900/30 flex flex-col">
@@ -666,7 +740,12 @@ export default function HomePage() {
                         {isLoadingSupabase ? (
                           <span className="text-white">Carregando...</span>
                         ) : (
-                          <AnimatedCounter value={saldoAtual} prefix="Kz " duration={2500} className="text-white" />
+                          <AnimatedCounter
+                            value={calculatedValues.saldoAtual}
+                            prefix="Kz "
+                            duration={2500}
+                            className="text-white"
+                          />
                         )}
                       </div>
                     </div>
@@ -679,7 +758,7 @@ export default function HomePage() {
                             "..."
                           ) : (
                             <AnimatedCounter
-                              value={totalReceitas}
+                              value={calculatedValues.totalReceitas}
                               prefix="Kz "
                               duration={2000}
                               className="text-white"
@@ -694,7 +773,7 @@ export default function HomePage() {
                             "..."
                           ) : (
                             <AnimatedCounter
-                              value={totalDespesas}
+                              value={calculatedValues.totalDespesas}
                               prefix="Kz "
                               duration={2000}
                               className="text-white"
@@ -921,5 +1000,13 @@ export default function HomePage() {
         />
       )}
     </div>
+  )
+}
+
+export default function HomePage() {
+  return (
+    <ProtectedRoute>
+      <HomePageContent />
+    </ProtectedRoute>
   )
 }

@@ -10,8 +10,9 @@ import { Label } from "@/components/ui/label"
 import { Eye, EyeOff, Lock } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
+import { PublicRoute } from "@/components/auth-guard"
 
-export default function ResetPasswordConfirmPage() {
+function ResetPasswordConfirmContent() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -142,5 +143,13 @@ export default function ResetPasswordConfirmPage() {
         </form>
       </div>
     </div>
+  )
+}
+
+export default function ResetPasswordConfirmPage() {
+  return (
+    <PublicRoute>
+      <ResetPasswordConfirmContent />
+    </PublicRoute>
   )
 }

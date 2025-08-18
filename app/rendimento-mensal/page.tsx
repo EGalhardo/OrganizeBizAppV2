@@ -16,6 +16,7 @@ import { DollarSign, Users, Calendar, TrendingUp, Download, Eye, Target } from "
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
 import { supabase } from "@/lib/supabase"
 import type { Affiliate } from "@/lib/types"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 // Extended interface for monthly referral with earnings details
 interface MonthlyReferralData {
@@ -243,305 +244,309 @@ export default function RendimentoMensalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <TopHeader title="Rendimento Mensal" showBackButton={true} />
-        <div className="flex">
-          <div className="hidden lg:block">
-            <Sidebar activeTab="afiliados" />
-          </div>
-          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <ProtectedRoute>
+        <div className="min-h-screen bg-background">
+          <TopHeader title="Rendimento Mensal" showBackButton={true} />
+          <div className="flex">
+            <div className="hidden lg:block">
+              <Sidebar activeTab="afiliados" />
             </div>
-          </main>
+            <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
+              <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            </main>
+          </div>
+          <div className="lg:hidden">
+            <BottomNav activeTab="afiliados" />
+          </div>
         </div>
-        <div className="lg:hidden">
-          <BottomNav activeTab="afiliados" />
-        </div>
-      </div>
+      </ProtectedRoute>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <TopHeader title="Rendimento Mensal" showBackButton={true} />
+    <ProtectedRoute>
+      <div className="min-h-screen bg-background">
+        <TopHeader title="Rendimento Mensal" showBackButton={true} />
 
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="afiliados" />
-        </div>
+        <div className="flex">
+          {/* Desktop Sidebar */}
+          <div className="hidden lg:block">
+            <Sidebar activeTab="afiliados" />
+          </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
-          <div className="space-y-6">
-            {/* Month Selector */}
-            <Card className="bg-white">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5 text-blue-600" />
-                    Selecionar Período
-                  </span>
-                  <Button
-                    onClick={exportMonthlyData}
-                    variant="outline"
-                    size="sm"
-                    className="border-green-200 hover:bg-green-50 bg-transparent"
-                  >
-                    <Download className="h-4 w-4 mr-2 text-green-600" />
-                    Exportar
-                  </Button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className="w-full md:w-64">
-                    <SelectValue placeholder="Selecionar mês" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {getMonthOptions().map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </CardContent>
-            </Card>
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-7xl mx-auto">
+            <div className="space-y-6">
+              {/* Month Selector */}
+              <Card className="bg-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <Calendar className="h-5 w-5 text-blue-600" />
+                      Selecionar Período
+                    </span>
+                    <Button
+                      onClick={exportMonthlyData}
+                      variant="outline"
+                      size="sm"
+                      className="border-green-200 hover:bg-green-50 bg-transparent"
+                    >
+                      <Download className="h-4 w-4 mr-2 text-green-600" />
+                      Exportar
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="w-full md:w-64">
+                      <SelectValue placeholder="Selecionar mês" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getMonthOptions().map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CardContent>
+              </Card>
 
-            {/* Summary Cards */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 pt-8 pb-4">
-              {/* Total do Mês Card */}
-              <div className="bg-blue-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Total do Mês</h3>
-                  <DollarSign className="h-5 w-5 opacity-90" />
-                </div>
-                <div className="flex-1 flex flex-col justify-center">
-                  <div className="text-2xl font-bold mb-1">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(totalMonthlyEarnings)}
+              {/* Summary Cards */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 pt-8 pb-4">
+                {/* Total do Mês Card */}
+                <div className="bg-blue-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Total do Mês</h3>
+                    <DollarSign className="h-5 w-5 opacity-90" />
                   </div>
-                  <p className="text-xs opacity-80">Ganhos no período selecionado</p>
-                </div>
-              </div>
-
-              {/* Indicados Ativos Card */}
-              <div className="bg-green-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Indicados Ativos</h3>
-                  <Users className="h-5 w-5 opacity-90" />
-                </div>
-                <div className="flex-1 flex flex-col justify-center">
-                  <div className="text-2xl font-bold mb-1">{activeReferralsCount}</div>
-                  <p className="text-xs opacity-80">Geraram ganhos este mês</p>
-                </div>
-              </div>
-
-              {/* Média por Indicado Card */}
-              <div className="bg-purple-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Média por Indicado</h3>
-                  <Target className="h-5 w-5 opacity-90" />
-                </div>
-                <div className="flex-1 flex flex-col justify-center">
-                  <div className="text-2xl font-bold mb-1">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(activeReferralsCount > 0 ? totalMonthlyEarnings / activeReferralsCount : 0)}
+                  <div className="flex-1 flex flex-col justify-center">
+                    <div className="text-2xl font-bold mb-1">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(totalMonthlyEarnings)}
+                    </div>
+                    <p className="text-xs opacity-80">Ganhos no período selecionado</p>
                   </div>
-                  <p className="text-xs opacity-80">Valor médio por indicado</p>
                 </div>
-              </div>
 
-              {/* Tipos de Ganho Card */}
-              <div className="bg-orange-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-medium opacity-90">Tipos de Ganho</h3>
-                  <TrendingUp className="h-5 w-5 opacity-90" />
-                </div>
-                <div className="flex-1 flex flex-col justify-center">
-                  <div className="text-2xl font-bold mb-1">{earningsBreakdown.length}</div>
-                  <p className="text-xs opacity-80">Diferentes tipos de comissão</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Earnings Breakdown Charts */}
-            {earningsBreakdown.length > 0 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-purple-700">Distribuição por Tipo</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <PieChart>
-                        <Pie
-                          data={earningsBreakdown}
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={80}
-                          dataKey="amount"
-                          nameKey="type"
-                        >
-                          {earningsBreakdown.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(value: number) => [
-                            new Intl.NumberFormat("pt-AO", {
-                              style: "currency",
-                              currency: "AOA",
-                            }).format(value),
-                            "Valor",
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-orange-700">Valores por Tipo</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={earningsBreakdown}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="type" angle={-45} textAnchor="end" height={80} />
-                        <YAxis />
-                        <Tooltip
-                          formatter={(value: number) => [
-                            new Intl.NumberFormat("pt-AO", {
-                              style: "currency",
-                              currency: "AOA",
-                            }).format(value),
-                            "Valor",
-                          ]}
-                        />
-                        <Bar dataKey="amount" fill="hsl(var(--primary))" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            {/* Monthly Referrals Table */}
-            <Card className="bg-white">
-              <CardHeader>
-                <CardTitle className="text-green-700">
-                  Indicados Ativos no Período ({monthlyReferrals.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {monthlyReferrals.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold mb-2">Nenhum ganho no período</h3>
-                    <p className="text-muted-foreground">Não houve ganhos de indicados no mês selecionado.</p>
+                {/* Indicados Ativos Card */}
+                <div className="bg-green-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Indicados Ativos</h3>
+                    <Users className="h-5 w-5 opacity-90" />
                   </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[60px]">Avatar</TableHead>
-                          <TableHead>Nome/Email</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Data Indicação</TableHead>
-                          <TableHead>Status Assinatura</TableHead>
-                          <TableHead className="text-right">Valor Mensal</TableHead>
-                          <TableHead className="w-[100px]">Ações</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {monthlyReferrals.map((referral) => (
-                          <TableRow key={referral.id} className="hover:bg-muted/50">
-                            <TableCell>
-                              <Avatar className="h-10 w-10">
-                                <AvatarImage
-                                  src={
-                                    referral.avatar ||
-                                    `/placeholder.svg?height=40&width=40&text=${referral.name.charAt(0) || "/placeholder.svg"}`
-                                  }
-                                  alt={referral.name}
-                                />
-                                <AvatarFallback>{referral.name.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                            </TableCell>
-                            <TableCell>
-                              <div>
-                                <p className="font-medium">{referral.name}</p>
-                                <p className="text-sm text-muted-foreground">{referral.email}</p>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge
-                                variant={
-                                  referral.status === "converted"
-                                    ? "default"
-                                    : referral.status === "active"
-                                      ? "secondary"
-                                      : "outline"
-                                }
-                              >
-                                {referral.status === "converted"
-                                  ? "Convertido"
-                                  : referral.status === "active"
-                                    ? "Ativo"
-                                    : "Pendente"}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{referral.referral_date.toLocaleDateString("pt-AO")}</TableCell>
-                            <TableCell>
-                              <Badge
-                                variant={referral.subscription_status === "Ativo" ? "default" : "secondary"}
-                                className={referral.subscription_status === "Ativo" ? "bg-green-500" : ""}
-                              >
-                                {referral.subscription_status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right font-semibold">
-                              {new Intl.NumberFormat("pt-AO", {
+                  <div className="flex-1 flex flex-col justify-center">
+                    <div className="text-2xl font-bold mb-1">{activeReferralsCount}</div>
+                    <p className="text-xs opacity-80">Geraram ganhos este mês</p>
+                  </div>
+                </div>
+
+                {/* Média por Indicado Card */}
+                <div className="bg-purple-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Média por Indicado</h3>
+                    <Target className="h-5 w-5 opacity-90" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-center">
+                    <div className="text-2xl font-bold mb-1">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(activeReferralsCount > 0 ? totalMonthlyEarnings / activeReferralsCount : 0)}
+                    </div>
+                    <p className="text-xs opacity-80">Valor médio por indicado</p>
+                  </div>
+                </div>
+
+                {/* Tipos de Ganho Card */}
+                <div className="bg-orange-500 text-white rounded-lg shadow-lg p-6 min-h-[140px] flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-medium opacity-90">Tipos de Ganho</h3>
+                    <TrendingUp className="h-5 w-5 opacity-90" />
+                  </div>
+                  <div className="flex-1 flex flex-col justify-center">
+                    <div className="text-2xl font-bold mb-1">{earningsBreakdown.length}</div>
+                    <p className="text-xs opacity-80">Diferentes tipos de comissão</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Earnings Breakdown Charts */}
+              {earningsBreakdown.length > 0 && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-purple-700">Distribuição por Tipo</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ResponsiveContainer width="100%" height={250}>
+                        <PieChart>
+                          <Pie
+                            data={earningsBreakdown}
+                            cx="50%"
+                            cy="50%"
+                            outerRadius={80}
+                            dataKey="amount"
+                            nameKey="type"
+                          >
+                            {earningsBreakdown.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value: number) => [
+                              new Intl.NumberFormat("pt-AO", {
                                 style: "currency",
                                 currency: "AOA",
-                              }).format(referral.monthly_value)}
-                            </TableCell>
-                            <TableCell>
-                              <Button variant="ghost" size="sm">
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
+                              }).format(value),
+                              "Valor",
+                            ]}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-orange-700">Valores por Tipo</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <ResponsiveContainer width="100%" height={250}>
+                        <BarChart data={earningsBreakdown}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="type" angle={-45} textAnchor="end" height={80} />
+                          <YAxis />
+                          <Tooltip
+                            formatter={(value: number) => [
+                              new Intl.NumberFormat("pt-AO", {
+                                style: "currency",
+                                currency: "AOA",
+                              }).format(value),
+                              "Valor",
+                            ]}
+                          />
+                          <Bar dataKey="amount" fill="hsl(var(--primary))" />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* Monthly Referrals Table */}
+              <Card className="bg-white">
+                <CardHeader>
+                  <CardTitle className="text-green-700">
+                    Indicados Ativos no Período ({monthlyReferrals.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {monthlyReferrals.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">Nenhum ganho no período</h3>
+                      <p className="text-muted-foreground">Não houve ganhos de indicados no mês selecionado.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-[60px]">Avatar</TableHead>
+                            <TableHead>Nome/Email</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Data Indicação</TableHead>
+                            <TableHead>Status Assinatura</TableHead>
+                            <TableHead className="text-right">Valor Mensal</TableHead>
+                            <TableHead className="w-[100px]">Ações</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                        </TableHeader>
+                        <TableBody>
+                          {monthlyReferrals.map((referral) => (
+                            <TableRow key={referral.id} className="hover:bg-muted/50">
+                              <TableCell>
+                                <Avatar className="h-10 w-10">
+                                  <AvatarImage
+                                    src={
+                                      referral.avatar ||
+                                      `/placeholder.svg?height=40&width=40&text=${referral.name.charAt(0) || "/placeholder.svg"}`
+                                    }
+                                    alt={referral.name}
+                                  />
+                                  <AvatarFallback>{referral.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                              </TableCell>
+                              <TableCell>
+                                <div>
+                                  <p className="font-medium">{referral.name}</p>
+                                  <p className="text-sm text-muted-foreground">{referral.email}</p>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={
+                                    referral.status === "converted"
+                                      ? "default"
+                                      : referral.status === "active"
+                                        ? "secondary"
+                                        : "outline"
+                                  }
+                                >
+                                  {referral.status === "converted"
+                                    ? "Convertido"
+                                    : referral.status === "active"
+                                      ? "Ativo"
+                                      : "Pendente"}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{referral.referral_date.toLocaleDateString("pt-AO")}</TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant={referral.subscription_status === "Ativo" ? "default" : "secondary"}
+                                  className={referral.subscription_status === "Ativo" ? "bg-green-500" : ""}
+                                >
+                                  {referral.subscription_status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right font-semibold">
+                                {new Intl.NumberFormat("pt-AO", {
+                                  style: "currency",
+                                  currency: "AOA",
+                                }).format(referral.monthly_value)}
+                              </TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="sm">
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-            {/* Info Note */}
-            <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
-              <span className="font-semibold">Nota:</span> Esta página mostra os ganhos mensais detalhados do programa
-              de afiliados. Selecione diferentes meses para analisar a evolução dos seus rendimentos. Os valores incluem
-              todas as comissões geradas pelos seus indicados no período selecionado.
+              {/* Info Note */}
+              <div className="text-sm text-black bg-green-100 p-4 rounded-lg border border-green-200">
+                <span className="font-semibold">Nota:</span> Esta página mostra os ganhos mensais detalhados do programa
+                de afiliados. Selecione diferentes meses para analisar a evolução dos seus rendimentos. Os valores
+                incluem todas as comissões geradas pelos seus indicados no período selecionado.
+              </div>
             </div>
-          </div>
-        </main>
-      </div>
+          </main>
+        </div>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="afiliados" />
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="afiliados" />
+        </div>
       </div>
-    </div>
+    </ProtectedRoute>
   )
 }

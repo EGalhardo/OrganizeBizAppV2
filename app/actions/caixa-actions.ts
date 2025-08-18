@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { automationEngine } from "@/lib/automation-engine"
 
 // Tipos para as ações
 interface CaixaItemData {
@@ -67,6 +68,19 @@ export async function createCaixaItem(formData: FormData) {
 
     if (error) throw error
 
+    try {
+      await automationEngine.executeAutomation("caixa", "create", data.id, {
+        tipo: "entrada", // Item creation is considered an entry
+        produto: itemData.nome,
+        valor: itemData.preco_unitario,
+        categoria: itemData.categoria,
+        descricao: `Item criado: ${itemData.nome}`,
+      })
+    } catch (automationError) {
+      console.error("[v0] Automation failed for caixa item creation:", automationError)
+      // Don't fail the main operation if automation fails
+    }
+
     revalidatePath("/caixa")
     return { success: true, data }
   } catch (error: any) {
@@ -105,6 +119,18 @@ export async function updateCaixaItem(id: string, formData: FormData) {
 
     if (error) throw error
 
+    try {
+      await automationEngine.executeAutomation("caixa", "update", data.id, {
+        tipo: "entrada",
+        produto: itemData.nome,
+        valor: itemData.preco_unitario,
+        categoria: itemData.categoria,
+        descricao: `Item atualizado: ${itemData.nome}`,
+      })
+    } catch (automationError) {
+      console.error("[v0] Automation failed for caixa item update:", automationError)
+    }
+
     revalidatePath("/caixa")
     return { success: true, data }
   } catch (error: any) {
@@ -126,9 +152,30 @@ export async function deleteCaixaItem(id: string) {
   }
 
   try {
+    const { data: itemToDelete } = await supabase
+      .from("caixa_items")
+      .select("*")
+      .eq("id", id)
+      .eq("usuario_id", user.id)
+      .single()
+
     const { error } = await supabase.from("caixa_items").delete().eq("id", id).eq("usuario_id", user.id)
 
     if (error) throw error
+
+    if (itemToDelete) {
+      try {
+        await automationEngine.executeAutomation("caixa", "delete", id, {
+          tipo: "saida",
+          produto: itemToDelete.nome,
+          valor: itemToDelete.preco_unitario,
+          categoria: itemToDelete.categoria,
+          descricao: `Item removido: ${itemToDelete.nome}`,
+        })
+      } catch (automationError) {
+        console.error("[v0] Automation failed for caixa item deletion:", automationError)
+      }
+    }
 
     revalidatePath("/caixa")
     return { success: true }
@@ -189,6 +236,21 @@ export async function createCaixaTransaction(formData: FormData) {
 
     if (error) throw error
 
+    try {
+      await automationEngine.executeAutomation("caixa", "create", data.id, {
+        tipo: transactionData.tipo === "Receita" ? "entrada" : "saida",
+        valor: transactionData.valor_total,
+        categoria: transactionData.categoria || "Geral",
+        descricao: transactionData.descricao || transactionData.nome,
+        cliente: transactionData.tipo === "Receita" ? transactionData.entidade_devedora : undefined,
+        fornecedor: transactionData.tipo === "Despesa" ? transactionData.entidade_devedora : undefined,
+        tipo_pagamento: transactionData.metodo_pagamento.toLowerCase().replace("ã", "a"),
+        data_transacao: new Date().toISOString(),
+      })
+    } catch (automationError) {
+      console.error("[v0] Automation failed for caixa transaction creation:", automationError)
+    }
+
     revalidatePath("/caixa")
     return { success: true, data }
   } catch (error: any) {
@@ -234,6 +296,21 @@ export async function updateCaixaTransaction(id: string, formData: FormData) {
 
     if (error) throw error
 
+    try {
+      await automationEngine.executeAutomation("caixa", "update", data.id, {
+        tipo: transactionData.tipo === "Receita" ? "entrada" : "saida",
+        valor: transactionData.valor_total,
+        categoria: transactionData.categoria || "Geral",
+        descricao: transactionData.descricao || transactionData.nome,
+        cliente: transactionData.tipo === "Receita" ? transactionData.entidade_devedora : undefined,
+        fornecedor: transactionData.tipo === "Despesa" ? transactionData.entidade_devedora : undefined,
+        tipo_pagamento: transactionData.metodo_pagamento?.toLowerCase().replace("ã", "a"),
+        data_transacao: new Date().toISOString(),
+      })
+    } catch (automationError) {
+      console.error("[v0] Automation failed for caixa transaction update:", automationError)
+    }
+
     revalidatePath("/caixa")
     return { success: true, data }
   } catch (error: any) {
@@ -255,9 +332,31 @@ export async function deleteCaixaTransaction(id: string) {
   }
 
   try {
+    const { data: transactionToDelete } = await supabase
+      .from("caixa_transactions")
+      .select("*")
+      .eq("id", id)
+      .eq("usuario_id", user.id)
+      .single()
+
     const { error } = await supabase.from("caixa_transactions").delete().eq("id", id).eq("usuario_id", user.id)
 
     if (error) throw error
+
+    if (transactionToDelete) {
+      try {
+        await automationEngine.executeAutomation("caixa", "delete", id, {
+          tipo: transactionToDelete.tipo === "Receita" ? "entrada" : "saida",
+          valor: transactionToDelete.valor_total,
+          categoria: transactionToDelete.categoria || "Geral",
+          descricao: `Transação removida: ${transactionToDelete.nome}`,
+          cliente: transactionToDelete.tipo === "Receita" ? transactionToDelete.entidade_devedora : undefined,
+          fornecedor: transactionToDelete.tipo === "Despesa" ? transactionToDelete.entidade_devedora : undefined,
+        })
+      } catch (automationError) {
+        console.error("[v0] Automation failed for caixa transaction deletion:", automationError)
+      }
+    }
 
     revalidatePath("/caixa")
     return { success: true }

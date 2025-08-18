@@ -131,11 +131,10 @@ export async function signupAction(formData: FormData) {
       whatsapp_contact: sanitizedData.whatsappContact,
       nif: sanitizedData.nif,
       date_of_birth: dateOfBirth || null,
-      empresa_name: sanitizedData.empresaName,
+      company_name: sanitizedData.empresaName,
       address: sanitizedData.address,
       profile_picture_url: profileImageUrl || null,
       company_logo_url: companyLogoUrl || null,
-      email: sanitizedData.email,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }

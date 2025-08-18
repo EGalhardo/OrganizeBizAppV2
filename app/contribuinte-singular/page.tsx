@@ -1,15 +1,13 @@
-"use client" // This page needs to be a client component to use useRouter
-
-import Link from "next/link"
-import { useRouter } from "next/navigation" // Import useRouter
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+"use client"
+import { useRouter } from "next/navigation"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
 import { FileText, Info } from "lucide-react"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 export default function ContribuinteSingularPage() {
-  const router = useRouter() // Initialize useRouter
+  const router = useRouter()
 
   const services = [
     {
@@ -50,51 +48,55 @@ export default function ContribuinteSingularPage() {
     },
   ]
 
-  return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <TopHeader
-        title="Contribuinte Singular"
-        showBackButton={true}
-        onBackClick={() => router.back()} // Add onBackClick handler
-      />
+  const handleCardClick = (href: string) => {
+    window.open(href, "_blank")
+  }
 
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
+  return (
+    <ProtectedRoute>
+      <div className="min-h-screen bg-white">
+        <TopHeader title="Contribuinte Singular" showBackButton={true} onBackClick={() => router.back()} />
+
+        <div className="flex">
+          <div className="hidden lg:block">
+            <Sidebar activeTab="configuracao" />
+          </div>
+
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-6xl mx-auto">
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Contribuinte Singular</h1>
+              <p className="text-gray-600">
+                Acesse os serviços e informações essenciais para contribuintes singulares.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.map((service, index) => {
+                const IconComponent = service.icon
+                return (
+                  <div
+                    key={index}
+                    onClick={() => handleCardClick(service.href)}
+                    className="group bg-blue-600 text-white p-6 rounded-lg cursor-pointer hover:shadow-xl transition-all duration-300 hover:scale-105"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="p-3 bg-white/20 rounded-lg group-hover:bg-white/30 transition-colors duration-300">
+                        <IconComponent className="h-6 w-6" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">{service.title}</h3>
+                    <p className="text-blue-100 text-sm">{service.description}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </main>
         </div>
 
-        {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="max-w-6xl mx-auto">
-            <h1 className="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-50">Contribuinte Singular</h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8">
-              Acesse os serviços e informações essenciais para contribuintes singulares.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service, index) => (
-                <Link key={index} href={service.href} className="group" target="_blank" rel="noopener noreferrer">
-                  <Card className="h-full flex flex-col justify-between transition-all duration-200 ease-in-out transform hover:scale-105 hover:shadow-lg dark:hover:shadow-xl bg-[#2e70f0]">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-lg font-medium text-white">{service.title}</CardTitle>
-                      <service.icon className="h-6 w-6 text-white group-hover:text-white" />
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-white">{service.description}</p>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </main>
+        <div className="lg:hidden">
+          <BottomNav activeTab="" />
+        </div>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="" />
-      </div>
-    </div>
+    </ProtectedRoute>
   )
 }
