@@ -13,14 +13,39 @@ let supabaseInstance: ReturnType<typeof createBrowserClient> | null = null
 export function createClient() {
   if (!supabaseInstance && isSupabaseConfigured) {
     try {
+      console.log("[v0] Creating Supabase client with URL:", process.env.NEXT_PUBLIC_SUPABASE_URL)
+      console.log("[v0] Supabase configured:", isSupabaseConfigured)
+
       supabaseInstance = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
         {
           auth: {
-            persistSession: true, // Enable session persistence for proper auth
-            autoRefreshToken: true, // Enable automatic token refresh
-            detectSessionInUrl: true, // Enable URL session detection for auth callbacks
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            fetch: async (url, options = {}) => {
+              try {
+                console.log("[v0] Making request to:", url)
+                const response = await fetch(url, {
+                  ...options,
+                  headers: {
+                    ...options.headers,
+                    "Content-Type": "application/json",
+                  },
+                })
+                console.log("[v0] Response status:", response.status)
+                return response
+              } catch (error) {
+                console.error("[v0] Fetch error:", error)
+                throw error
+              }
+            },
+          },
+          global: {
+            headers: {
+              "X-Client-Info": "supabase-js-web",
+            },
           },
         },
       )
@@ -31,6 +56,7 @@ export function createClient() {
   }
 
   if (!supabaseInstance) {
+    console.warn("[v0] Supabase not configured, returning mock client")
     return {
       auth: {
         signInWithPassword: () =>

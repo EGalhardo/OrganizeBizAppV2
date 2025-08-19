@@ -2,7 +2,6 @@
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -69,6 +68,7 @@ export function LogoutDialog({
         variant: "success",
       })
 
+      router.push("/")
       handleOpenChange(false)
     } catch (error) {
       console.error("Erro durante logout:", error)
@@ -103,15 +103,13 @@ export function LogoutDialog({
               Cancelar
             </Button>
           </AlertDialogCancel>
-          <AlertDialogAction asChild>
-            <Button
-              variant="destructive"
-              onClick={handleLogout}
-              className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
-            >
-              Confirmar Logout
-            </Button>
-          </AlertDialogAction>
+          <Button
+            variant="destructive"
+            onClick={handleLogout}
+            className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
+          >
+            Confirmar Logout
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

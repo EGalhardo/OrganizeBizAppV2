@@ -76,13 +76,13 @@ const onboardingSteps = [
     ),
   },
   {
-    title: "Conquiste o Sucesso!",
-    description: "Organize Biz: Organize seu negócio, conquiste o sucesso.",
+    title: "Sucesso ao seu alcance!",
+    description: "Com o OrganizeBiz, você controla seu negócio e alcança resultados.",
     content: (
       <div className="space-y-4 text-center">
         <Image
-          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/E3.jpg-LHhkiByi5XThPgOj6nkUSLc1AjO4XW.jpeg"
-          alt="Homem sorrindo com aplicativo OrganizeBiz no celular"
+          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Passo%2003%20%281%29.jpg-hWFYxh7GdUtLpYDsHGrC02wIAQX0Vm.jpeg"
+          alt="Família feliz e homem de negócios com aplicativo OrganizeBiz"
           width={500}
           height={300}
           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 400px, 400px"

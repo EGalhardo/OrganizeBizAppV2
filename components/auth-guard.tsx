@@ -34,6 +34,8 @@ export function AuthGuard({ children, fallback, redirectTo = "/login", requireAu
         router.push("/inicio")
         return
       }
+      // Allow splash screen (/) to show even for authenticated users
+      // The splash screen will handle its own redirection logic
     }
   }, [isAuthenticated, isLoading, requireAuth, router, redirectTo, pathname])
 
@@ -59,9 +61,7 @@ export function AuthGuard({ children, fallback, redirectTo = "/login", requireAu
     return null // Will redirect in useEffect
   }
 
-  if (!requireAuth && isAuthenticated) {
-    return null // Will redirect in useEffect
-  }
+  // Agora permite que a splash screen seja exibida mesmo para usuários autenticados
 
   return <>{children}</>
 }

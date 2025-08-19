@@ -27,6 +27,7 @@ import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-trans
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
 import { ViewTypeDialog } from "@/components/dialogs/view-type-dialog"
 import { RegistryDetailsDialog } from "@/components/dialogs/registry-details-dialog"
+import { UXTestingButton } from "@/components/ux-testing-button"
 
 import { getConsolidatedData, getKPIs } from "@/lib/supabase-data"
 import { isSupabaseConfigured } from "@/lib/supabase-config"
@@ -713,6 +714,11 @@ function HomePageContent() {
             {/* Video Tutorial Section */}
             <div className="mb-8">
               <VideoTutorials />
+            </div>
+
+            {/* UX Testing Button Section */}
+            <div className="mb-8">
+              <UXTestingButton />
             </div>
 
             {/* Main Content Grid */}

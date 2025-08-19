@@ -5,10 +5,12 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ResizeObserverErrorBoundary } from "@/components/resize-observer-error-boundary"
 import { PublicRoute } from "@/components/auth-guard"
+import { useAuth } from "@/hooks/use-auth"
 
 function SplashScreenContent() {
   const [progress, setProgress] = useState(0)
   const router = useRouter()
+  const { isAuthenticated, isLoading } = useAuth()
 
   useEffect(() => {
     const duration = 5000 // 5 seconds
@@ -23,12 +25,20 @@ function SplashScreenContent() {
 
       if (currentStep >= totalSteps) {
         clearInterval(interval)
-        router.push("/onboarding")
+        if (!isLoading) {
+          if (isAuthenticated) {
+            console.log("[v0] User authenticated, redirecting to dashboard")
+            router.push("/inicio")
+          } else {
+            console.log("[v0] User not authenticated, redirecting to onboarding")
+            router.push("/onboarding")
+          }
+        }
       }
     }, intervalTime)
 
     return () => clearInterval(interval)
-  }, [router])
+  }, [router, isAuthenticated, isLoading])
 
   return (
     <>

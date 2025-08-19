@@ -46,3 +46,5 @@ export const createClient = cache(() => {
     },
   })
 })
+
+export { createServerClient }

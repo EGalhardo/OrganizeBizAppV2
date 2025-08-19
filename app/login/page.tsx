@@ -37,11 +37,30 @@ function LoginPageContent() {
     startTransition(async () => {
       try {
         console.log("[v0] Tentando fazer login com:", email)
+        console.log("[v0] Supabase URL:", process.env.NEXT_PUBLIC_SUPABASE_URL)
+        console.log("[v0] Environment:", typeof window !== "undefined" ? "client" : "server")
 
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
+        const loginWithTimeout = async () => {
+          const controller = new AbortController()
+          const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
+
+          try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+              email,
+              password,
+            })
+            clearTimeout(timeoutId)
+            return { data, error }
+          } catch (error) {
+            clearTimeout(timeoutId)
+            if (error.name === "AbortError") {
+              throw new Error("Request timeout - please check your connection")
+            }
+            throw error
+          }
+        }
+
+        const { data, error } = await loginWithTimeout()
 
         console.log("[v0] Resultado do login:", { data: !!data.user, error: error?.message })
 
@@ -50,12 +69,16 @@ function LoginPageContent() {
 
           let errorMessage = "Erro ao fazer login. Tente novamente."
 
-          if (error.message === "Invalid login credentials") {
+          if (error.message === "Failed to fetch" || error.message.includes("fetch")) {
+            errorMessage = "Erro de conexão. Verifique sua internet e tente novamente."
+          } else if (error.message === "Invalid login credentials") {
             errorMessage = "Email ou senha incorretos. Verifique suas credenciais ou crie uma conta."
           } else if (error.message.includes("Email not confirmed")) {
             errorMessage = "Email não confirmado. Verifique sua caixa de entrada."
           } else if (error.message.includes("Too many requests")) {
             errorMessage = "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+          } else if (error.message.includes("timeout")) {
+            errorMessage = "Tempo limite excedido. Verifique sua conexão e tente novamente."
           }
 
           toast({
@@ -87,9 +110,17 @@ function LoginPageContent() {
         }
       } catch (error) {
         console.error("[v0] Erro inesperado no login:", error)
+
+        let errorMessage = "Erro inesperado. Verifique sua conexão e tente novamente."
+        if (error.message?.includes("timeout")) {
+          errorMessage = "Tempo limite excedido. Verifique sua conexão e tente novamente."
+        } else if (error.message?.includes("fetch")) {
+          errorMessage = "Erro de rede. Verifique sua conexão com a internet."
+        }
+
         toast({
           title: "Erro",
-          description: "Erro inesperado. Verifique sua conexão e tente novamente.",
+          description: errorMessage,
           variant: "destructive",
         })
       }

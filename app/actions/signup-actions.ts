@@ -1,10 +1,10 @@
 "use server"
 
-import { createServerClient } from "@/lib/supabase"
+import { createClient } from "@/lib/supabase/server"
 
 export async function signupAction(formData: FormData) {
   try {
-    const supabase = createServerClient()
+    const supabase = createClient()
 
     // 1. Extrair dados do formulário
     const email = formData.get("email") as string

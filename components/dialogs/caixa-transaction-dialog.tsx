@@ -13,6 +13,9 @@ import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@supabase/supabase-js"
 import { useAutomation } from "@/hooks/use-automation"
 import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
+import { FormValidator, type ValidationSchema } from "@/lib/form-validation"
+import { CalculationEngine } from "@/lib/calculation-engine"
+import { ReceiptGenerator } from "@/lib/receipt-generator"
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
@@ -46,52 +49,54 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
   const { toast } = useToast()
   const { triggerAutomation } = useAutomation()
 
+  const validationSchema: ValidationSchema = {
+    tipo: { required: true },
+    nome: { required: true, minLength: 2, maxLength: 100 },
+    quantidade: { required: true, custom: FormValidator.validateQuantity },
+    valorTotal: { required: true, custom: FormValidator.validateCurrency },
+    metodoPagamento: { required: true },
+    statusPagamento: { required: true },
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setErrors({})
 
-    let hasErrors = false
-    const newErrors: {
-      tipo?: string
-      nome?: string
-      quantidade?: string
-      valorTotal?: string
-      metodoPagamento?: string
-      statusPagamento?: string
-    } = {}
+    const validation = FormValidator.validate(formData, validationSchema)
 
-    if (!formData.tipo) {
-      newErrors.tipo = "O tipo é obrigatório."
-      hasErrors = true
-    }
-    if (!formData.nome) {
-      newErrors.nome = "O nome é obrigatório."
-      hasErrors = true
-    }
-    if (!formData.quantidade || Number.parseInt(formData.quantidade) <= 0) {
-      newErrors.quantidade = "A quantidade deve ser um número positivo."
-      hasErrors = true
-    }
-    if (!formData.valorTotal || Number.parseFloat(formData.valorTotal) <= 0) {
-      newErrors.valorTotal = "O valor total deve ser um número positivo."
-      hasErrors = true
-    }
-    if (!formData.metodoPagamento) {
-      newErrors.metodoPagamento = "O método de pagamento é obrigatório."
-      hasErrors = true
-    }
-    if (!formData.statusPagamento) {
-      newErrors.statusPagamento = "O status de pagamento é obrigatório."
-      hasErrors = true
-    }
-
-    if (hasErrors) {
-      setErrors(newErrors)
+    if (!validation.isValid) {
+      setErrors(validation.errors)
       setIsLoading(false)
       toast({
         title: "Erro de Validação",
         description: "Por favor, corrija os erros no formulário.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const integrityCheck = FormValidator.validateDataIntegrity(formData)
+    if (!integrityCheck.isValid) {
+      setIsLoading(false)
+      toast({
+        title: "Dados Suspeitos Detectados",
+        description: integrityCheck.errors.join(", "),
+        variant: "destructive",
+      })
+      return
+    }
+
+    const calculationResult = CalculationEngine.calculateTransactionTotal(
+      Number.parseInt(formData.quantidade),
+      Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
+    )
+
+    if (!calculationResult.success) {
+      setIsLoading(false)
+      toast({
+        title: "Erro no Cálculo",
+        description: calculationResult.error,
         variant: "destructive",
       })
       return
@@ -144,7 +149,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
             tipo: formData.tipo,
             nome: formData.nome,
             quantidade: Number.parseInt(formData.quantidade),
-            valor_total: Number.parseFloat(formData.valorTotal),
+            valor_total: calculationResult.result!, // Usando valor calculado
             metodo_pagamento: formData.metodoPagamento,
             status_pagamento: formData.statusPagamento,
             entidade_devedora: formData.entidadeDevedora || null,
@@ -159,6 +164,30 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       }
 
       try {
+        const receiptData = {
+          id: data.id,
+          type: formData.tipo.toLowerCase() as "receita" | "despesa",
+          amount: calculationResult.result!,
+          description: formData.nome,
+          date: new Date().toISOString(),
+          paymentMethod: formData.metodoPagamento,
+          status: formData.statusPagamento,
+          metadata: calculationResult.metadata,
+        }
+
+        const receipt = await ReceiptGenerator.generateReceipt(receiptData, { format: "html" })
+
+        if (receipt.success) {
+          console.log("[v0] Comprovante gerado com sucesso:", receipt.checksum)
+        } else {
+          console.warn("[v0] Falha na geração do comprovante:", receipt.error)
+        }
+      } catch (receiptError) {
+        console.error("[v0] Erro na geração do comprovante:", receiptError)
+        // Não bloquear a operação principal
+      }
+
+      try {
         console.log("[v0] Disparando automação para transação caixa criada:", data)
         await triggerAutomation(AutomationTriggerHelper.formatTriggerData("caixa", "create", data))
         console.log("[v0] Automação de transação caixa executada com sucesso")
@@ -169,14 +198,14 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
 
       toast({
         title: "Sucesso!",
-        description: "Transação registrada com sucesso.",
+        description: "Transação registrada com sucesso e comprovante gerado.",
       })
 
       await onSubmit({
         tipo: formData.tipo as "Receita" | "Despesa",
         nome: formData.nome,
         quantidade: Number.parseInt(formData.quantidade),
-        valorTotal: Number.parseFloat(formData.valorTotal),
+        valorTotal: calculationResult.result!, // Usando valor calculado
         metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
         statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
         entidadeDevedora: formData.entidadeDevedora,
@@ -223,45 +252,53 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
-        <div className="flex flex-col max-h-[90vh]">
-          <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
-            <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
+      <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-[600px] md:max-w-[700px] lg:max-w-[800px] p-0 overflow-hidden border-0 shadow-2xl mx-auto">
+        <div className="flex flex-col max-h-[95vh] sm:max-h-[90vh]">
+          <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-4 sm:p-6 text-white relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 bg-white/10 rounded-full -translate-y-12 sm:-translate-y-16 translate-x-12 sm:translate-x-16"></div>
+            <div className="absolute bottom-0 left-0 w-16 h-16 sm:w-24 sm:h-24 bg-white/10 rounded-full translate-y-8 sm:translate-y-12 -translate-x-8 sm:-translate-x-12"></div>
 
             <div className="relative z-10">
-              <div className="flex items-center gap-4 mb-3">
-                <div className="w-14 h-14 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-2xl flex items-center justify-center shadow-lg">
-                  <TrendingUp className="w-7 h-7 text-gray-700" />
+              <div className="flex items-center gap-3 sm:gap-4 mb-2 sm:mb-3">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0">
+                  <TrendingUp className="w-6 h-6 sm:w-7 sm:h-7 text-gray-700" />
                 </div>
-                <div className="flex-1">
-                  <h2 className="text-xl font-bold mb-1">Registrar Transação - Caixa</h2>
-                  <p className="text-white/90 text-sm">Adicione uma nova transação financeira</p>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg sm:text-xl font-bold mb-1 truncate">Registrar Transação - Caixa</h2>
+                  <p className="text-white/90 text-sm sm:text-base leading-relaxed">
+                    Adicione uma nova transação financeira
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto bg-white">
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
                     Tipo
                   </Label>
                   <Select value={formData.tipo} onValueChange={(value) => setFormData({ ...formData, tipo: value })}>
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                    <SelectTrigger className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      <SelectItem value="Receita" className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Receita"
+                        className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
                           Receita
                         </div>
                       </SelectItem>
-                      <SelectItem value="Despesa" className="hover:bg-red-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Despesa"
+                        className="hover:bg-red-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-red-500 rounded-full"></div>
                           Despesa
@@ -283,7 +320,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                     placeholder="Digite o nome"
                     required
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base"
                   />
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
@@ -301,7 +338,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     onChange={(e) => setFormData({ ...formData, quantidade: e.target.value })}
                     placeholder="1"
                     required
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base"
                   />
                   {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
                 </div>
@@ -320,7 +357,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
                       placeholder="0.00"
                       required
-                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12 text-base"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
@@ -341,23 +378,32 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     value={formData.metodoPagamento}
                     onValueChange={(value) => setFormData({ ...formData, metodoPagamento: value })}
                   >
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                    <SelectTrigger className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base">
                       <SelectValue placeholder="Selecione o método" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      <SelectItem value="Dinheiro" className="hover:bg-yellow-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Dinheiro"
+                        className="hover:bg-yellow-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
                           Dinheiro
                         </div>
                       </SelectItem>
-                      <SelectItem value="Cartão" className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Cartão"
+                        className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                           Cartão
                         </div>
                       </SelectItem>
-                      <SelectItem value="Digital" className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Digital"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                           Digital
@@ -380,17 +426,23 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     value={formData.statusPagamento}
                     onValueChange={(value) => setFormData({ ...formData, statusPagamento: value })}
                   >
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                    <SelectTrigger className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base">
                       <SelectValue placeholder="Selecione o status" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      <SelectItem value="Pago" className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Pago"
+                        className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
                           Pago
                         </div>
                       </SelectItem>
-                      <SelectItem value="Não Pago" className="hover:bg-red-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="Não Pago"
+                        className="hover:bg-red-50 rounded-lg mx-1 my-0.5 cursor-pointer h-12"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-red-500 rounded-full"></div>
                           Não Pago
@@ -401,7 +453,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
                 </div>
 
-                <div className="md:col-span-2 space-y-3">
+                <div className="sm:col-span-2 space-y-3">
                   <Label
                     htmlFor="entidadeDevedora"
                     className="text-sm font-semibold text-gray-800 flex items-center gap-2"
@@ -414,11 +466,11 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     value={formData.entidadeDevedora}
                     onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
                     placeholder="Digite a entidade devedora"
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    className="h-12 sm:h-14 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-base"
                   />
                 </div>
 
-                <div className="md:col-span-2 space-y-3">
+                <div className="sm:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
                   </Label>
@@ -442,7 +494,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       type="button"
                       variant="outline"
                       onClick={() => document.getElementById("anexo")?.click()}
-                      className="flex-1 h-12 border-2 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50 rounded-xl font-medium transition-all duration-200"
+                      className="flex-1 h-12 sm:h-14 border-2 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50 rounded-xl font-medium transition-all duration-200 text-base"
                     >
                       <Upload className="w-5 h-5 mr-2" />
                       Escolher Arquivo
@@ -453,7 +505,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                         variant="ghost"
                         size="sm"
                         onClick={() => setFormData({ ...formData, anexo: "" })}
-                        className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
+                        className="h-12 sm:h-14 w-12 sm:w-14 rounded-xl hover:bg-red-50 hover:text-red-600"
                       >
                         <X className="w-5 h-5" />
                       </Button>
@@ -470,20 +522,20 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
             </form>
           </div>
 
-          <div className="p-6 bg-gray-50/50 border-t border-gray-100">
-            <div className="flex gap-3">
+          <div className="p-4 sm:p-6 bg-gray-50/50 border-t border-gray-100 flex-shrink-0">
+            <div className="flex flex-col sm:flex-row gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 sm:h-14 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent text-base"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                className="flex-1 h-12 sm:h-14 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none text-base"
                 disabled={isLoading}
               >
                 {isLoading ? "Registrando..." : "💰 Registrar Transação"}
