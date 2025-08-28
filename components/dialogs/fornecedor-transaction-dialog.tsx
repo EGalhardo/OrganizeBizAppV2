@@ -58,21 +58,25 @@ export function FornecedorTransactionDialog({ open, onOpenChange }: FornecedorTr
 
       if (!user) return
 
+      console.log("[v0] Carregando fornecedores para usuário:", user.id)
+
       const { data, error } = await supabase
         .from("fornecedores")
         .select("id, nome, empresa")
-        .eq("usuario_id", user.id)
-        .eq("ativo", true)
+        .eq("user_id", user.id)
         .order("nome")
 
       if (error) {
-        console.error("Erro ao carregar fornecedores:", error)
+        console.error("[v0] Erro ao carregar fornecedores:", error)
+        toast.error("Erro ao carregar fornecedores: " + error.message)
         return
       }
 
+      console.log("[v0] Fornecedores carregados com sucesso:", data?.length || 0)
       setFornecedores(data || [])
     } catch (error) {
-      console.error("Erro ao carregar fornecedores:", error)
+      console.error("[v0] Erro inesperado ao carregar fornecedores:", error)
+      toast.error("Erro inesperado ao carregar fornecedores")
     }
   }
 

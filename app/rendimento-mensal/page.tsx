@@ -299,7 +299,7 @@ export default function RendimentoMensalPage() {
                 </CardHeader>
                 <CardContent>
                   <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                    <SelectTrigger className="w-full md:w-64">
+                    <SelectTrigger className="w-full md:w-64 border border-gray-300">
                       <SelectValue placeholder="Selecionar mês" />
                     </SelectTrigger>
                     <SelectContent>

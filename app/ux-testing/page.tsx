@@ -19,6 +19,8 @@ import {
   Square,
   Download,
   BarChart3,
+  Eye,
+  Gauge,
 } from "lucide-react"
 import { executeUXSimulations, runUXTest } from "@/app/actions/ux-simulation-actions"
 
@@ -185,6 +187,42 @@ export default function UXTestingPage() {
         { id: "supplier-management", name: "Gestão de Fornecedores", status: "pending" },
         { id: "kpi-tracking", name: "Acompanhamento de KPIs", status: "pending" },
         { id: "team-usage", name: "Uso por Equipe", status: "pending" },
+      ],
+    },
+    {
+      id: "acessibilidade",
+      name: "Acessibilidade",
+      description: "Testes de contraste, usabilidade e conformidade WCAG",
+      icon: Eye,
+      tests: [
+        { id: "contrast-wcag", name: "Contraste WCAG AA", status: "pending" },
+        { id: "button-size", name: "Tamanho Mínimo Botões", status: "pending" },
+        { id: "keyboard-navigation", name: "Navegação por Teclado", status: "pending" },
+        { id: "screen-reader", name: "Compatibilidade Screen Reader", status: "pending" },
+        { id: "color-blindness", name: "Simulação Daltonismo", status: "pending" },
+        { id: "zoom-test", name: "Teste Zoom 200%/400%", status: "pending" },
+        { id: "simple-language", name: "Linguagem Simples", status: "pending" },
+        { id: "icon-labels", name: "Ícones com Labels", status: "pending" },
+        { id: "clear-feedback", name: "Feedback Claro", status: "pending" },
+        { id: "visual-hierarchy", name: "Hierarquia Visual", status: "pending" },
+      ],
+    },
+    {
+      id: "performance-percebida",
+      name: "Performance Percebida",
+      description: "Métricas de velocidade aparente e experiência do usuário",
+      icon: Gauge,
+      tests: [
+        { id: "fcp-3g", name: "First Contentful Paint (3G)", status: "pending" },
+        { id: "lcp-test", name: "Largest Contentful Paint", status: "pending" },
+        { id: "tti-test", name: "Time to Interactive", status: "pending" },
+        { id: "cls-test", name: "Cumulative Layout Shift", status: "pending" },
+        { id: "loading-states", name: "Estados de Carregamento", status: "pending" },
+        { id: "progressive-loading", name: "Carregamento Progressivo", status: "pending" },
+        { id: "network-simulation", name: "Simulação Rede Lenta", status: "pending" },
+        { id: "cache-effectiveness", name: "Efetividade do Cache", status: "pending" },
+        { id: "lazy-loading", name: "Lazy Loading", status: "pending" },
+        { id: "perceived-speed", name: "Velocidade Aparente", status: "pending" },
       ],
     },
   ]
@@ -810,14 +848,20 @@ ${
       </Card>
 
       <Tabs defaultValue={scenarios[0].id} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
-          {scenarios.map((scenario) => (
-            <TabsTrigger key={scenario.id} value={scenario.id} className="flex items-center gap-2">
-              <scenario.icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{scenario.name}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="w-full overflow-x-auto">
+          <TabsList className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground min-w-max">
+            {scenarios.map((scenario) => (
+              <TabsTrigger
+                key={scenario.id}
+                value={scenario.id}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm gap-2"
+              >
+                <scenario.icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{scenario.name}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {scenarios.map((scenario) => (
           <TabsContent key={scenario.id} value={scenario.id}>

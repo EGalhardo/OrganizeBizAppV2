@@ -801,13 +801,13 @@ function HomePageContent() {
                       return (
                         <Card
                           key={index}
-                          className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[320px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
+                          className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[380px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
                         >
                           {/* Decorative Background Elements */}
                           <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12 group-hover:from-white/30 group-hover:to-white/20 transition-all duration-500"></div>
                           <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8 group-hover:from-white/20 group-hover:to-white/10 transition-all duration-500"></div>
 
-                          <CardHeader className="pb-3 relative z-10 group-hover:bg-white/20 transition-all duration-500">
+                          <CardHeader className="pb-4 relative z-10 group-hover:bg-white/20 transition-all duration-500">
                             <div className="flex items-center justify-between mb-3">
                               <div className="flex items-center gap-3">
                                 <Tooltip>
@@ -850,12 +850,12 @@ function HomePageContent() {
                             </div>
                           </CardHeader>
 
-                          <CardContent className="pt-0 pb-4 relative z-10 flex-1 flex flex-col group-hover:bg-white/20 transition-all duration-500">
-                            <div className="grid grid-cols-1 gap-3 mb-4 flex-1">
+                          <CardContent className="pt-0 pb-6 relative z-10 flex-1 flex flex-col group-hover:bg-white/20 transition-all duration-500">
+                            <div className="grid grid-cols-1 gap-4 mb-6 flex-1">
                               {card.stats.map((stat, statIndex) => (
                                 <div
                                   key={statIndex}
-                                  className="flex justify-between items-center p-3 bg-white/50 dark:bg-gray-700/50 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 group-hover:bg-white/95 group-hover:shadow-lg dark:group-hover:bg-gray-700/95"
+                                  className="flex justify-between items-center p-4 bg-white/50 dark:bg-gray-700/50 rounded-xl backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300 group-hover:bg-white/95 group-hover:shadow-lg dark:group-hover:bg-gray-700/95"
                                 >
                                   <span className="text-sm text-gray-700 dark:text-gray-300 font-semibold group-hover:text-gray-800 dark:group-hover:text-gray-200 transition-colors duration-300">
                                     {stat.label}
@@ -879,13 +879,13 @@ function HomePageContent() {
                               ))}
                             </div>
 
-                            <div className="flex gap-3">
+                            <div className="flex gap-3 mt-4">
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
                                     type="button"
                                     variant="outline"
-                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-white/50 group-hover:bg-white/95 group-hover:border-gray-300 group-hover:shadow-md"
+                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-white/50 group-hover:bg-white/95 group-hover:border-gray-300 group-hover:shadow-md"
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       card.onViewClick()

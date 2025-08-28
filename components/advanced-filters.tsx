@@ -50,7 +50,7 @@ export function AdvancedFilters({ filters, onFiltersChange, onApplyFilters, onCl
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-blue-600 hover:text-blue-700"
+            className="text-blue-600 hover:text-white hover:bg-blue-600 transition-all duration-200"
           >
             {isExpanded ? "Recolher" : "Expandir"}
           </Button>

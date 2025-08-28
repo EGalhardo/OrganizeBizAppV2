@@ -383,14 +383,14 @@ export default function OrcamentoPage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Buscar por cliente ou número..."
-                      className="pl-9 w-full"
+                      className="pl-9 w-full border border-gray-300"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
 
                   <Select value={filterStatus} onValueChange={setFilterStatus}>
-                    <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[180px] border border-gray-300">
                       <Filter className="h-4 w-4 mr-2" />
                       <SelectValue placeholder="Filtrar por status" />
                     </SelectTrigger>

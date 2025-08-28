@@ -668,6 +668,7 @@ export interface Database {
           observacoes: string | null
           foto_url: string | null
           endereco: string | null
+          empresa_id: string | null
           created_by: string | null
           created_at: string
           updated_at: string
@@ -690,6 +691,7 @@ export interface Database {
           observacoes?: string
           foto_url?: string
           endereco?: string
+          empresa_id?: string
           created_by?: string
           created_at?: string
           updated_at?: string
@@ -712,6 +714,7 @@ export interface Database {
           observacoes?: string
           foto_url?: string
           endereco?: string
+          empresa_id?: string
           created_by?: string
           created_at?: string
           updated_at?: string
@@ -724,7 +727,7 @@ export interface Database {
           id: string
           nome: string
           descricao: string | null
-          nivel_hierarquia: number
+          nivel_acesso: number | null
           created_at: string
           updated_at: string
         }
@@ -732,7 +735,7 @@ export interface Database {
           id?: string
           nome: string
           descricao?: string
-          nivel_hierarquia: number
+          nivel_acesso?: number
           created_at?: string
           updated_at?: string
         }
@@ -740,7 +743,7 @@ export interface Database {
           id?: string
           nome?: string
           descricao?: string
-          nivel_hierarquia?: number
+          nivel_acesso?: number
           created_at?: string
           updated_at?: string
         }
@@ -824,6 +827,50 @@ export interface Database {
           valor_novo?: string
           alterado_por?: string
           created_at?: string
+        }
+      }
+      convites: {
+        Row: {
+          id: string
+          email: string
+          nome: string
+          funcao_nome: string | null
+          token: string
+          empresa_id: string
+          empresa_nome: string
+          status: "pendente" | "aceito" | "expirado" | "cancelado"
+          expires_at: string
+          accepted_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          email: string
+          nome: string
+          funcao_nome?: string
+          token: string
+          empresa_id: string
+          empresa_nome: string
+          status: "pendente" | "aceito" | "expirado" | "cancelado"
+          expires_at: string
+          accepted_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          nome?: string
+          funcao_nome?: string
+          token?: string
+          empresa_id?: string
+          empresa_nome?: string
+          status?: "pendente" | "aceito" | "expirado" | "cancelado"
+          expires_at?: string
+          accepted_at?: string
+          created_at?: string
+          updated_at?: string
         }
       }
     }
@@ -1125,7 +1172,7 @@ export interface Funcao {
   id: string
   nome: string
   descricao?: string
-  nivel_hierarquia: number
+  nivel_acesso?: number
   created_at: string
   updated_at: string
 }
@@ -1149,16 +1196,15 @@ export interface Trabalhador {
   funcao?: Funcao
   status: "ativo" | "inativo" | "suspenso" | "demitido"
   data_admissao?: string
-  data_demissao?: string
   salario?: number
   observacoes?: string
   foto_url?: string
   endereco?: string
+  empresa_id?: string
   created_by?: string
+  deleted_at?: string
   created_at: string
   updated_at: string
-  deleted_at?: string
-  permissoes?: TrabalhadorPermissao[]
 }
 
 export interface TrabalhadorPermissao {
@@ -1179,4 +1225,20 @@ export interface TrabalhadorHistorico {
   valor_novo?: string
   alterado_por?: string
   created_at: string
+}
+
+// Tipos específicos para sistema de convites
+export interface Convite {
+  id: string
+  email: string
+  nome: string
+  funcao_nome?: string
+  token: string
+  empresa_id: string
+  empresa_nome: string
+  status: "pendente" | "aceito" | "expirado" | "cancelado"
+  expires_at: string
+  accepted_at?: string
+  created_at: string
+  updated_at: string
 }

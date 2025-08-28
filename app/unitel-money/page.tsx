@@ -67,14 +67,14 @@ export default function UnitelMoneyPage() {
                 </div>
               </div>
 
-              <Card className="shadow-xl border border-[#D1D5DB]">
-                <CardHeader className="pb-4">
+              <Card className="shadow-xl border border-[#D1D5DB] bg-white">
+                <CardHeader className="pb-4 bg-white">
                   <CardTitle className="flex items-center gap-2 text-xl">
                     <Check className="w-6 h-6 text-green-600" />
                     Instruções de Pagamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-5">
+                <CardContent className="space-y-5 bg-white">
                   <div className="space-y-3 text-gray-700">
                     <p className="flex items-center gap-2">
                       <Check className="w-5 h-5 text-green-500" />

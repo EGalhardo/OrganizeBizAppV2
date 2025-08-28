@@ -44,6 +44,8 @@ import { useRouter, usePathname } from "next/navigation" // Import useRouter and
 import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
 import Image from "next/image" // Import the Image component
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar" // Added Avatar imports
+import { useVoiceCommands } from "@/hooks/use-voice-commands" // Added voice commands hook
+import { ForecastPanel } from "@/components/forecast-panel" // Added ForecastPanel import
 
 interface TopHeaderProps {
   title?: string
@@ -53,11 +55,20 @@ interface TopHeaderProps {
 }
 
 export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
-  const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false) // Novo estado para o comando de voz
+  const {
+    state: voiceState,
+    toggleListening,
+    isSupported,
+    showForecastPanel,
+    setShowForecastPanel,
+    forecastTarget,
+    forecastParameters,
+  } = useVoiceCommands()
+
   const { toast } = useToast()
   const isMobile = useIsMobile()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
   const router = useRouter()
   const pathname = usePathname() // Get the current pathname
 
@@ -69,20 +80,16 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   }
 
   const handleVoiceCommandClick = () => {
-    setIsVoiceCommandActive((prev) => !prev) // Alterna o estado
-    if (!isVoiceCommandActive) {
+    if (!isSupported) {
       toast({
-        title: "Comando de Voz IA",
-        description: "Ativando o assistente de voz...",
+        title: "Não suportado",
+        description: "Reconhecimento de voz não está disponível neste navegador",
+        variant: "destructive",
       })
-      // Lógica para ativar o comando de voz IA
-    } else {
-      toast({
-        title: "Comando de Voz IA",
-        description: "Desativando o assistente de voz...",
-      })
-      // Lógica para desativar o comando de voz IA
+      return
     }
+
+    toggleListening()
   }
 
   // Função para lidar com o clique no botão de logout no menu mobile
@@ -124,7 +131,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/informacoes-pessoais"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -138,7 +145,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/carteira" // New item: Carteira
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -152,7 +159,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/plano-atual"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -166,7 +173,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/assinatura"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -180,7 +187,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/afiliados"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -199,7 +206,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/orcamento"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -218,7 +225,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/trabalhadores"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -232,7 +239,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/agendar-tarefas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -246,7 +253,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/tarefas-agendadas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -265,7 +272,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/configuracao"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -279,7 +286,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/mensagens"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -298,7 +305,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/assistencia-ia"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -312,7 +319,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/perguntas-frequentes"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -326,7 +333,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/termos-e-politicas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -345,7 +352,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/agt"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -359,7 +366,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/inapem"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -378,7 +385,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/contactos"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer",
                         pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
                       )}
                       onClick={() => {
@@ -463,7 +470,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -479,7 +486,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem // New item: Carteira
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -495,7 +502,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -511,7 +518,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -527,7 +534,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -549,7 +556,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -571,7 +578,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -587,7 +594,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -603,7 +610,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -625,7 +632,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -641,7 +648,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -663,7 +670,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -679,7 +686,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -695,7 +702,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -717,7 +724,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -729,7 +736,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -751,7 +758,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      "hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#3B82F6] hover:border transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
                       pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
                     )}
                     asChild
@@ -828,7 +835,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
 
           {/* Right side - Actions */}
           <div className="flex items-center gap-2">
-            {/* Ícone de Comando de Voz IA com animação condicional */}
             <div>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -836,14 +842,31 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     variant="ghost"
                     size="sm"
                     onClick={handleVoiceCommandClick}
-                    className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
+                    disabled={!isSupported}
+                    className={cn(
+                      "transition-all duration-200",
+                      voiceState === "listening" &&
+                        "animate-pulse text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20",
+                      voiceState === "processing" &&
+                        "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20",
+                      voiceState === "inactive" && "text-gray-600 dark:text-gray-400",
+                      !isSupported && "opacity-50 cursor-not-allowed",
+                    )}
                   >
-                    <Mic className="h-6 w-6" /> {/* Changed from BarChart2 to Mic */}
+                    <Mic className="h-6 w-6" />
                     <span className="sr-only">Comando de Voz IA</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{isVoiceCommandActive ? "Desativar Comando de Voz IA" : "Ativar Comando de Voz IA"}</p>
+                  <p>
+                    {!isSupported
+                      ? "Reconhecimento de voz não suportado"
+                      : voiceState === "listening"
+                        ? "Ouvindo... Fale agora!"
+                        : voiceState === "processing"
+                          ? "Processando comando..."
+                          : "Ativar Comando de Voz IA"}
+                  </p>
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -869,6 +892,12 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
         </header>
         {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
         <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
+        <ForecastPanel
+          isVisible={showForecastPanel}
+          onClose={() => setShowForecastPanel(false)}
+          target={forecastTarget}
+          parameters={forecastParameters}
+        />
       </>
     </TooltipProvider>
   )

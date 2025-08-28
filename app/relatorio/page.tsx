@@ -799,7 +799,7 @@ function RelatorioPage() {
                     </div>
 
                     <Select value={selectedCategory} onValueChange={(value: Category) => setSelectedCategory(value)}>
-                      <SelectTrigger className="w-full hover:bg-blue-50/30 transition-colors duration-200">
+                      <SelectTrigger className="w-full hover:bg-blue-50/30 transition-colors duration-200 border border-gray-300">
                         <SelectValue placeholder="Selecione uma categoria" />
                       </SelectTrigger>
                       <SelectContent>

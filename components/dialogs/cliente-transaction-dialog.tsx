@@ -52,20 +52,25 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
 
       if (!user) return
 
+      console.log("[v0] Carregando clientes para usuário:", user.id)
+
       const { data, error } = await supabase
-        .from("cliente")
+        .from("clientes")
         .select("id, nome, email")
         .eq("user_id", user.id)
         .order("nome")
 
       if (error) {
-        console.error("Erro ao carregar clientes:", error)
+        console.error("[v0] Erro ao carregar clientes:", error)
+        toast.error("Erro ao carregar clientes: " + error.message)
         return
       }
 
+      console.log("[v0] Clientes carregados com sucesso:", data?.length || 0)
       setClientes(data || [])
     } catch (error) {
-      console.error("Erro ao carregar clientes:", error)
+      console.error("[v0] Erro inesperado ao carregar clientes:", error)
+      toast.error("Erro inesperado ao carregar clientes")
     }
   }
 
@@ -123,7 +128,7 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
       const { data: insertData, error: insertError } = await supabase
         .from("cliente_transactions")
         .insert({
-          user_id: user.id,
+          usuario_id: user.id,
           cliente_id: formData.cliente_id,
           tipo: formData.tipo,
           nome: formData.nome,
@@ -132,8 +137,8 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
           metodo_pagamento: formData.metodoPagamento,
           status_pagamento: formData.statusPagamento,
           entidade_devedora: formData.entidadeDevedora || null,
-          anexo_url: anexo_url || null,
-          observacoes: formData.observacoes || null,
+          anexo: anexo_url || null,
+          descricao: formData.observacoes || null,
         })
         .select()
         .single()

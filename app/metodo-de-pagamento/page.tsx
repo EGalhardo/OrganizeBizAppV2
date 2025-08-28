@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { ProtectedRoute } from "@/components/auth-guard"
@@ -16,6 +17,7 @@ import { ProtectedRoute } from "@/components/auth-guard"
 export default function MetodoDePagamentoPage() {
   const router = useRouter()
   const [selectedPayment, setSelectedPayment] = useState("")
+  const { toast } = useToast()
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
@@ -50,6 +52,16 @@ export default function MetodoDePagamentoPage() {
 
   const handleConfirmPaymentMethod = () => {
     console.log("Método de pagamento selecionado:", selectedPayment)
+
+    if (!selectedPayment) {
+      toast({
+        title: "Atenção",
+        description: "Por favor, selecione uma opção de pagamento antes de prosseguir.",
+        variant: "destructive",
+      })
+      return
+    }
+
     if (selectedPayment === "multicaixa-express") {
       router.push("/multicaixa-express")
     } else if (selectedPayment === "pagamento-por-referencia") {
@@ -65,6 +77,16 @@ export default function MetodoDePagamentoPage() {
 
   const handleOkClick = () => {
     console.log("Botão OK clicado")
+
+    if (!selectedPayment) {
+      toast({
+        title: "Atenção",
+        description: "Por favor, selecione uma opção de pagamento antes de prosseguir.",
+        variant: "destructive",
+      })
+      return
+    }
+
     router.back()
   }
 
@@ -81,11 +103,11 @@ export default function MetodoDePagamentoPage() {
           </div>
 
           <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-            <Card className="mb-6 border border-[#D1D5DB] hover:shadow-lg transition-shadow duration-200">
-              <CardHeader>
+            <Card className="mb-6 border border-[#D1D5DB] hover:shadow-lg transition-shadow duration-200 bg-white">
+              <CardHeader className="bg-white">
                 <CardTitle className="text-lg sm:text-xl">Escolha seu Método de Pagamento</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="bg-white">
                 <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
                   <div className="grid gap-4">
                     {paymentMethods.map((method) => {

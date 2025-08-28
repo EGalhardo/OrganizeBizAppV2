@@ -140,8 +140,51 @@ export async function signupAction(formData: FormData) {
     }
 
     if (affiliateCode) {
-      console.log("[v0] Adding affiliate code to profile:", affiliateCode)
-      profileData.referred_by = affiliateCode
+      console.log("[v0] Processing affiliate referral for code:", affiliateCode)
+
+      const { data: affiliateData, error: affiliateError } = await supabase
+        .from("affiliates")
+        .select("id, user_id, affiliate_code, status")
+        .eq("affiliate_code", affiliateCode)
+        .eq("status", "active")
+        .single()
+
+      if (affiliateData && !affiliateError) {
+        console.log("[v0] Found active affiliate:", affiliateData.id)
+
+        const { error: referralError } = await supabase.from("affiliate_referrals").insert({
+          affiliate_id: affiliateData.id,
+          referred_user_id: authData.user.id,
+          affiliate_code: affiliateCode,
+          status: "pending", // Will be updated to 'converted' when user subscribes
+          created_at: new Date().toISOString(),
+        })
+
+        if (referralError) {
+          console.error("[v0] Error creating affiliate referral:", referralError)
+        } else {
+          console.log("[v0] Affiliate referral created successfully")
+
+          await supabase
+            .from("affiliates")
+            .update({
+              total_referrals: affiliateData.total_referrals + 1,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", affiliateData.id)
+
+          await supabase.from("affiliate_earnings").insert({
+            affiliate_id: affiliateData.id,
+            earning_type: "referral_bonus",
+            amount: 50.0, // 50 AOA signup bonus
+            description: "Bónus por novo registo via link de afiliado",
+            status: "pending",
+            earned_date: new Date().toISOString(),
+          })
+        }
+      } else {
+        console.error("[v0] Affiliate not found or inactive for code:", affiliateCode, affiliateError)
+      }
     }
 
     const { error: profileError } = await supabase.from("profiles").insert(profileData)
@@ -156,38 +199,6 @@ export async function signupAction(formData: FormData) {
       return {
         success: false,
         error: "Erro ao criar o perfil do usuário. Tente novamente.",
-      }
-    }
-
-    if (affiliateCode) {
-      try {
-        // First, get the affiliate ID from the code
-        const { data: affiliateData, error: affiliateError } = await supabase
-          .from("affiliates")
-          .select("id")
-          .eq("affiliate_code", affiliateCode)
-          .single()
-
-        if (affiliateData && !affiliateError) {
-          // Create referral record
-          const { error: referralError } = await supabase.from("affiliate_referrals").insert({
-            affiliate_id: affiliateData.id,
-            referred_user_id: authData.user.id,
-            status: "registered",
-            created_at: new Date().toISOString(),
-          })
-
-          if (referralError) {
-            console.error("[v0] Error creating affiliate referral:", referralError)
-          } else {
-            console.log("[v0] Affiliate referral created successfully")
-          }
-        } else {
-          console.error("[v0] Affiliate not found for code:", affiliateCode)
-        }
-      } catch (affiliateError) {
-        console.error("[v0] Error processing affiliate referral:", affiliateError)
-        // Don't fail the signup if affiliate processing fails
       }
     }
 

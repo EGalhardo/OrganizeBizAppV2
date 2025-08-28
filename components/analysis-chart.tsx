@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useRef } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartTooltip } from "@/components/ui/chart"
@@ -38,7 +38,6 @@ interface AnalysisChartProps {
   }
 }
 
-// Mock data generators (fallback quando não há dados específicos)
 const generateAreaData = (color: string) => [
   { name: "Jan", value: Math.floor(Math.random() * 5000) + 1000 },
   { name: "Fev", value: Math.floor(Math.random() * 5000) + 1000 },
@@ -58,17 +57,9 @@ const generateBarData = (color: string) => [
 
 const generatePieData = (color: string) => [
   { name: "Categoria A", value: Math.floor(Math.random() * 30) + 10, fill: color },
-  {
-    name: "Categoria B",
-    value: Math.floor(Math.random() * 25) + 10,
-    fill: color === "#10b981" ? "#059669" : "#dc2626",
-  },
-  {
-    name: "Categoria C",
-    value: Math.floor(Math.random() * 20) + 10,
-    fill: color === "#10b981" ? "#047857" : "#b91c1c",
-  },
-  { name: "Categoria D", value: Math.floor(Math.random() * 15) + 5, fill: color === "#10b981" ? "#065f46" : "#991b1b" },
+  { name: "Categoria B", value: Math.floor(Math.random() * 25) + 10, fill: "#059669" },
+  { name: "Categoria C", value: Math.floor(Math.random() * 20) + 10, fill: "#047857" },
+  { name: "Categoria D", value: Math.floor(Math.random() * 15) + 5, fill: "#065f46" },
 ]
 
 const generateLineData = (color: string) => [
@@ -238,81 +229,7 @@ export function AnalysisChart({
   data,
   dataKeys,
 }: AnalysisChartProps) {
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
   const containerRef = useRef<HTMLDivElement>(null)
-  const resizeTimeoutRef = useRef<NodeJS.Timeout>()
-
-  useEffect(() => {
-    // Suprimir erros ResizeObserver globalmente
-    const originalError = console.error
-    console.error = (...args) => {
-      if (args[0]?.toString().includes("ResizeObserver loop completed")) {
-        return
-      }
-      originalError.apply(console, args)
-    }
-
-    // Interceptar erros não capturados
-    const handleError = (event: ErrorEvent) => {
-      if (event.message.includes("ResizeObserver loop completed")) {
-        event.preventDefault()
-        event.stopPropagation()
-        return false
-      }
-    }
-
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      if (event.reason?.toString().includes("ResizeObserver loop completed")) {
-        event.preventDefault()
-        return false
-      }
-    }
-
-    window.addEventListener("error", handleError)
-    window.addEventListener("unhandledrejection", handleUnhandledRejection)
-
-    // ResizeObserver com debounce
-    let resizeObserver: ResizeObserver | null = null
-
-    if (containerRef.current) {
-      resizeObserver = new ResizeObserver((entries) => {
-        if (resizeTimeoutRef.current) {
-          clearTimeout(resizeTimeoutRef.current)
-        }
-
-        resizeTimeoutRef.current = setTimeout(() => {
-          for (const entry of entries) {
-            const { width, height } = entry.contentRect
-            setDimensions({ width, height })
-          }
-        }, 100) // Debounce de 100ms
-      })
-
-      try {
-        resizeObserver.observe(containerRef.current)
-      } catch (error) {
-        // Ignorar erros do ResizeObserver
-      }
-    }
-
-    return () => {
-      console.error = originalError
-      window.removeEventListener("error", handleError)
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection)
-
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current)
-      }
-
-      if (resizeObserver) {
-        try {
-          resizeObserver.disconnect()
-        } catch (error) {
-          // Ignorar erros na desconexão
-        }
-      }
-    }
-  }, [])
 
   const renderChart = () => {
     // Usar dados específicos se fornecidos, senão usar dados mockados

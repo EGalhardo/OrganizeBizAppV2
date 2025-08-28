@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth"
 
 function SplashScreenContent() {
   const [progress, setProgress] = useState(0)
+  const [splashComplete, setSplashComplete] = useState(false)
   const router = useRouter()
   const { isAuthenticated, isLoading } = useAuth()
 
@@ -25,20 +26,25 @@ function SplashScreenContent() {
 
       if (currentStep >= totalSteps) {
         clearInterval(interval)
-        if (!isLoading) {
-          if (isAuthenticated) {
-            console.log("[v0] User authenticated, redirecting to dashboard")
-            router.push("/inicio")
-          } else {
-            console.log("[v0] User not authenticated, redirecting to onboarding")
-            router.push("/onboarding")
-          }
-        }
+        setSplashComplete(true)
       }
     }, intervalTime)
 
     return () => clearInterval(interval)
-  }, [router, isAuthenticated, isLoading])
+  }, [])
+
+  useEffect(() => {
+    if (splashComplete && !isLoading) {
+      console.log("[v0] Splash complete and auth loaded, redirecting...")
+      if (isAuthenticated) {
+        console.log("[v0] User authenticated, redirecting to dashboard")
+        router.push("/inicio")
+      } else {
+        console.log("[v0] User not authenticated, redirecting to onboarding")
+        router.push("/onboarding")
+      }
+    }
+  }, [splashComplete, isLoading, isAuthenticated, router])
 
   return (
     <>

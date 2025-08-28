@@ -183,7 +183,7 @@ export function ViewTypeDialog({ open, onOpenChange, category, onSubmit }: ViewT
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>

@@ -63,8 +63,8 @@ export default function DebitoDiretoPage() {
               </div>
 
               {/* Direct Debit Info Card */}
-              <Card className="shadow-xl border-[#D1D5DB]">
-                <CardHeader className="pb-4">
+              <Card className="shadow-xl border-[#D1D5DB] bg-white">
+                <CardHeader className="pb-4 bg-white">
                   <CardTitle className="flex items-center gap-2 text-xl">
                     <Image
                       src="/images/multicaixa-debito-direto.png"
@@ -76,7 +76,7 @@ export default function DebitoDiretoPage() {
                     Detalhes da Conta Bancária
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-5">
+                <CardContent className="space-y-5 bg-white">
                   {/* Nome do Banco */}
                   <div className="space-y-2">
                     <Label htmlFor="nomeBanco" className="text-base font-medium text-gray-700">

@@ -36,10 +36,6 @@ function LoginPageContent() {
 
     startTransition(async () => {
       try {
-        console.log("[v0] Tentando fazer login com:", email)
-        console.log("[v0] Supabase URL:", process.env.NEXT_PUBLIC_SUPABASE_URL)
-        console.log("[v0] Environment:", typeof window !== "undefined" ? "client" : "server")
-
         const loginWithTimeout = async () => {
           const controller = new AbortController()
           const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
@@ -62,11 +58,7 @@ function LoginPageContent() {
 
         const { data, error } = await loginWithTimeout()
 
-        console.log("[v0] Resultado do login:", { data: !!data.user, error: error?.message })
-
         if (error) {
-          console.error("[v0] Erro no login:", error.message)
-
           let errorMessage = "Erro ao fazer login. Tente novamente."
 
           if (error.message === "Failed to fetch" || error.message.includes("fetch")) {
@@ -90,18 +82,15 @@ function LoginPageContent() {
         }
 
         if (data.user) {
-          console.log("[v0] Login bem-sucedido, usuário:", data.user.email)
           toast({
             title: "Sucesso!",
             description: "Login realizado com sucesso!",
           })
 
           setTimeout(() => {
-            console.log("[v0] Redirecionando para /inicio")
             router.push("/inicio")
           }, 100)
         } else {
-          console.log("[v0] Login falhou - sem usuário retornado")
           toast({
             title: "Erro",
             description: "Falha na autenticação. Tente novamente.",
@@ -109,8 +98,6 @@ function LoginPageContent() {
           })
         }
       } catch (error) {
-        console.error("[v0] Erro inesperado no login:", error)
-
         let errorMessage = "Erro inesperado. Verifique sua conexão e tente novamente."
         if (error.message?.includes("timeout")) {
           errorMessage = "Tempo limite excedido. Verifique sua conexão e tente novamente."
@@ -131,13 +118,7 @@ function LoginPageContent() {
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-md space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">Faça login na sua conta</h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Não tem conta ainda?{" "}
-            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
-              Crie uma conta gratuita
-            </Link>
-          </p>
+          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">Login</h2>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
@@ -186,12 +167,7 @@ function LoginPageContent() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="text-sm">
-              <Link href="/reset-password" className="font-medium text-blue-600 hover:text-blue-500">
-                Esqueceu a senha?
-              </Link>
-            </div>
+          <div className="flex items-center justify-end">
             <div className="text-sm">
               <Link href="/redefinir-senha" className="font-medium text-blue-600 hover:text-blue-500">
                 Redefinir Senha
@@ -209,13 +185,12 @@ function LoginPageContent() {
             </Button>
           </div>
 
-          <div className="text-center">
-            <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-md">
-              <p className="font-medium mb-1">Para testar o app:</p>
-              <p>1. Crie uma conta usando o botão "Criar conta gratuita"</p>
-              <p>2. Ou use credenciais válidas se já tem uma conta</p>
-            </div>
-          </div>
+          <p className="mt-4 text-center text-sm text-gray-600">
+            Não tem conta?{" "}
+            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+              Crie uma conta gratuita
+            </Link>
+          </p>
         </form>
       </div>
     </div>

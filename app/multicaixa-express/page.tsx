@@ -102,14 +102,14 @@ export default function MulticaixaExpressPage() {
                 </div>
               </div>
               {/* Form */}
-              <Card className="shadow-xl border border-[#D1D5DB]">
-                <CardHeader className="pb-4">
+              <Card className="shadow-xl border border-[#D1D5DB] bg-white">
+                <CardHeader className="pb-4 bg-white">
                   <CardTitle className="flex items-center gap-2 text-xl">
                     <QrCode className="w-6 h-6 text-green-600" />
                     Instruções de Pagamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-5">
+                <CardContent className="space-y-5 bg-white">
                   {/* Reference Number */}
                   <div className="space-y-2">
                     <Label htmlFor="referencia" className="text-base font-medium text-gray-700">
@@ -125,7 +125,7 @@ export default function MulticaixaExpressPage() {
                   </div>
 
                   {/* QR Code Display - MODIFIED HERE */}
-                  <div className="flex flex-col items-center justify-center p-6 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="flex flex-col items-center justify-center p-6 bg-white rounded-lg border border-gray-200">
                     {qrCodeUrl && ( // Only render if qrCodeUrl is available
                       <Image
                         src={qrCodeUrl || "/placeholder.svg"}

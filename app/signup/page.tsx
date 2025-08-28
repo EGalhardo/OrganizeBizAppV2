@@ -12,6 +12,7 @@ import { CompanyLogoUploader } from "@/components/company-logo-uploader"
 import { signupAction } from "@/app/actions/signup-actions"
 import { useToast } from "@/hooks/use-toast"
 import { PublicRoute } from "@/components/auth-guard"
+import { AffiliateCodeValidator } from "@/components/affiliate-code-validator"
 import {
   User,
   Smartphone,
@@ -41,6 +42,10 @@ function SignUpPageContent() {
   const searchParams = useSearchParams()
 
   const [affiliateCode, setAffiliateCode] = useState<string>("")
+  const [affiliateValidation, setAffiliateValidation] = useState<{
+    isValid: boolean
+    data?: any
+  }>({ isValid: false })
 
   useEffect(() => {
     const refCode = searchParams.get("ref") || searchParams.get("affiliate") || searchParams.get("codigo")
@@ -116,9 +121,9 @@ function SignUpPageContent() {
     return value
   }
 
-  const passwordValidation = validatePassword(password)
-  const isWhatsAppValid = validateWhatsApp(whatsapp)
-  const isNIFValid = validateNIF(nif)
+  const handleAffiliateValidation = (isValid: boolean, affiliateData?: any) => {
+    setAffiliateValidation({ isValid, data: affiliateData })
+  }
 
   const handleProfileImageUpload = (url: string) => {
     setProfileImageUrl(url)
@@ -153,6 +158,15 @@ function SignUpPageContent() {
   }
 
   const handleSubmit = async (formData: FormData) => {
+    if (!affiliateValidation.isValid) {
+      toast({
+        title: "Código de afiliado inválido",
+        description: "Por favor, insira um código de afiliado válido.",
+        variant: "destructive",
+      })
+      return
+    }
+
     if (!passwordValidation.isStrong) {
       toast({
         title: "Senha inválida",
@@ -227,13 +241,20 @@ function SignUpPageContent() {
     })
   }
 
+  const passwordValidation = validatePassword(password)
+  const isWhatsAppValid = validateWhatsApp(whatsapp)
+  const isNIFValid = validateNIF(nif)
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-xl space-y-6">
         <div>
           <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Criar Conta</h2>
           {affiliateCode && (
-            <div className="mt-2 text-center text-sm text-green-600">Código de afiliado detectado: {affiliateCode}</div>
+            <div className="mt-2 text-center">
+              <div className="text-sm text-green-600 mb-1">Código de afiliado detectado: {affiliateCode}</div>
+              <AffiliateCodeValidator code={affiliateCode} onValidation={handleAffiliateValidation} />
+            </div>
           )}
           {isPending && (
             <div className="mt-4 w-full bg-gray-200 rounded-full h-2">
@@ -245,7 +266,7 @@ function SignUpPageContent() {
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3>
             <div className="mb-4">
-              <div className="border border-[#E5E7EB] rounded-lg p-4 bg-gray-50">
+              <div className="rounded-lg p-4 bg-white">
                 <ProfileImageUploader
                   onUploadComplete={handleProfileImageUpload}
                   onUploadError={handleProfileImageError}
@@ -381,7 +402,7 @@ function SignUpPageContent() {
                 </div>
               </div>
               <div className="sm:col-span-2">
-                <div className="border border-[#E5E7EB] rounded-lg p-4 bg-gray-50">
+                <div className="rounded-lg p-4 bg-white">
                   <CompanyLogoUploader
                     onUploadComplete={handleCompanyLogoUpload}
                     onUploadError={handleCompanyLogoError}
@@ -526,7 +547,13 @@ function SignUpPageContent() {
           <div>
             <Button
               type="submit"
-              disabled={isPending || !passwordValidation.isStrong || !isWhatsAppValid || !isNIFValid}
+              disabled={
+                isPending ||
+                !affiliateValidation.isValid ||
+                !passwordValidation.isStrong ||
+                !isWhatsAppValid ||
+                !isNIFValid
+              }
               className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
             >
               {isPending ? "Criando conta..." : "Criar Conta"}

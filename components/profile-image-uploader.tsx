@@ -105,7 +105,7 @@ export function ProfileImageUploader({ onUploadComplete, onUploadError }: Profil
           accept="image/jpeg,image/jpg,image/png,image/webp"
           onChange={handleFileChange}
           disabled={isUploading}
-          className={`pl-10 text-sm ${
+          className={`pl-10 text-sm border-[#E5E7EB] ${
             uploadStatus === "success"
               ? "border-green-500 focus:border-green-500"
               : uploadStatus === "error"
