@@ -105,7 +105,6 @@ export default function RendimentoMensalPage() {
         throw referralsError
       }
 
-      // Load earnings for the selected month
       const { data: earnings, error: earningsError } = await supabase
         .from("affiliate_earnings")
         .select("*")

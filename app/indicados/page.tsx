@@ -44,7 +44,6 @@ export default function IndicadosPage() {
     try {
       setLoading(true)
 
-      // Get current user
       const {
         data: { user },
         error: userError,
@@ -56,7 +55,6 @@ export default function IndicadosPage() {
 
       console.log("[v0] Loading referrals for user:", user.id)
 
-      // Get user's affiliate record
       const { data: affiliate, error: affiliateError } = await supabase
         .from("affiliates")
         .select("*")
@@ -75,7 +73,6 @@ export default function IndicadosPage() {
         return
       }
 
-      // Load referrals without JOIN - get basic referral data first
       const { data: referralsData, error: referralsError } = await supabase
         .from("affiliate_referrals")
         .select("*")
@@ -375,7 +372,7 @@ export default function IndicadosPage() {
                                 <TableCell>
                                   <Avatar className="h-10 w-10">
                                     <AvatarImage
-                                      src={`/placeholder.svg?height=40&width=40&text=${referral.referred_user?.name?.charAt(0) || "U"}`}
+                                      src={`/placeholder-40x40.png?height=40&width=40&text=${referral.referred_user?.name?.charAt(0) || "U"}`}
                                       alt={referral.referred_user?.name || "Usuário"}
                                     />
                                     <AvatarFallback>{referral.referred_user?.name?.charAt(0) || "U"}</AvatarFallback>

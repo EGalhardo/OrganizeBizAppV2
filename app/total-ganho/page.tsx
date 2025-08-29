@@ -86,14 +86,7 @@ export default function TotalGanhoPage() {
 
       const { data: earnings, error: earningsError } = await supabase
         .from("affiliate_earnings")
-        .select(`
-          *,
-          affiliate_referrals!referral_id (
-            referred_user_id,
-            referral_code,
-            conversion_date
-          )
-        `)
+        .select("*")
         .eq("affiliate_id", affiliateData.id)
         .order("earned_date", { ascending: false })
 

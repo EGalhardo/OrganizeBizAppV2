@@ -62,18 +62,14 @@ export default function AfiliadosPage() {
       if (!affiliateData) {
         console.log("[v0] Creating new affiliate record")
 
-        const { data: codeResult, error: codeError } = await supabase.rpc("generate_affiliate_code", {
-          user_id_param: user.id,
-        })
-
-        const affiliateCode = codeResult || `REF${user.id.slice(0, 8).toUpperCase()}`
+        const affiliateCode = `REF${user.id.slice(0, 8).toUpperCase()}`
 
         const { data: newAffiliate, error: createError } = await supabase
           .from("affiliates")
           .insert({
             user_id: user.id,
             affiliate_code: affiliateCode,
-            referral_code: affiliateCode, // Keep for backward compatibility
+            referral_code: affiliateCode,
             commission_rate: 10.0,
             total_referrals: 0,
             total_earnings: 0.0,
