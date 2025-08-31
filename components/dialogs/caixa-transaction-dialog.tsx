@@ -10,14 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
-import { createClient } from "@supabase/supabase-js"
+import { createClient } from "@/lib/supabase/client"
 import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 import { FormValidator, type ValidationSchema } from "@/lib/form-validation"
 import { CalculationEngine } from "@/lib/calculation-engine"
 import { ReceiptGenerator } from "@/lib/receipt-generator"
-
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
 interface CaixaTransactionDialogProps {
   open: boolean
@@ -103,6 +100,8 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     }
 
     try {
+      const supabase = createClient()
+
       const {
         data: { user },
         error: authError,
@@ -189,7 +188,17 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
 
       try {
         console.log("[v0] Disparando automação para transação caixa criada:", data)
-        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("caixa", "create", data))
+        const automationData = {
+          tipo: formData.tipo === "Receita" ? "entrada" : "saida", // Map to expected values
+          valor: calculationResult.result!, // Add missing valor field
+          categoria: formData.nome, // Map nome to categoria field
+          metodo_pagamento: formData.metodoPagamento,
+          status_pagamento: formData.statusPagamento,
+          entidade_devedora: formData.entidadeDevedora || null,
+          quantidade: Number.parseInt(formData.quantidade),
+        }
+
+        await triggerAutomation("caixa", "create", data.id, automationData)
         console.log("[v0] Automação de transação caixa executada com sucesso")
       } catch (automationError) {
         console.error("[v0] Erro na automação de transação caixa:", automationError)

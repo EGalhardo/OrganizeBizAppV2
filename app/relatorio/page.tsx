@@ -493,9 +493,11 @@ function RelatorioPage() {
   }
 
   const transformSupabaseDataToReportFormat = (supabaseData: any, category: Category) => {
+    console.log("[v0] Transforming data for category:", category, "Data:", supabaseData)
     const mockTemplate = mockReportData.hoje[category]
 
     if (!supabaseData || !supabaseData[category] || supabaseData[category].length === 0) {
+      console.log("[v0] No data found for category:", category, "Using empty template")
       return {
         ...mockTemplate,
         entradas: [],
@@ -517,47 +519,77 @@ function RelatorioPage() {
     }
 
     const categoryData = supabaseData[category]
+    console.log("[v0] Processing category data:", categoryData.length, "items")
+
+    const getEntradas = (data: any[], cat: Category) => {
+      switch (cat) {
+        case "caixa":
+          return data.filter((item) => item.tipo === "Receita")
+        case "estoque":
+          return data.filter((item) => item.tipo === "EntradaStock")
+        case "clientes":
+          return data.filter((item) => item.tipo_transacao === "venda" || item.tipo === "Venda")
+        case "fornecedores":
+          return data.filter((item) => item.tipo_transacao === "compra" || item.tipo === "Compra")
+        case "transferencias":
+          return data.filter((item) => item.entidade_destinataria === "Empresa")
+        case "pagamentos":
+          return data.filter((item) => item.metodo_pagamento === "dinheiro" || item.metodo_pagamento === "Dinheiro")
+        default:
+          return data
+      }
+    }
+
+    const getSaidas = (data: any[], cat: Category) => {
+      switch (cat) {
+        case "caixa":
+          return data.filter((item) => item.tipo === "Despesa")
+        case "estoque":
+          return data.filter((item) => item.tipo === "SaidaStock")
+        case "clientes":
+          return data.filter((item) => item.tipo_transacao === "devolucao" || item.tipo === "Devolução")
+        case "fornecedores":
+          return data.filter((item) => item.tipo_transacao === "pagamento" || item.tipo === "Pagamento")
+        case "transferencias":
+          return data.filter((item) => item.entidade_destinataria !== "Empresa")
+        case "pagamentos":
+          return data.filter((item) => item.metodo_pagamento === "cartao" || item.metodo_pagamento === "Cartão")
+        default:
+          return []
+      }
+    }
+
+    const entradas = getEntradas(categoryData, category)
+    const saidas = getSaidas(categoryData, category)
+
+    console.log("[v0] Filtered data - Entradas:", entradas.length, "Saidas:", saidas.length)
 
     return {
       ...mockTemplate,
-      entradas: categoryData
-        .filter(
-          (item: any) =>
-            (category === "caixa" && item.tipo === "Receita") ||
-            (category === "estoque" && item.tipo === "EntradaStock") ||
-            (category === "clientes" && item.status === "ativo") ||
-            (category === "fornecedores" && item.status === "ativo"),
-        )
-        .map((item: any, index: number) => ({
-          id: item.id || index,
-          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
-          valor: item.valor_total || item.valor || 0,
-          hora: item.created_at
-            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "00:00",
-        })),
-      saidas: categoryData
-        .filter(
-          (item: any) =>
-            (category === "caixa" && item.tipo === "Despesa") ||
-            (category === "estoque" && item.tipo === "SaidaStock") ||
-            (category === "clientes" && item.status === "inativo") ||
-            (category === "fornecedores" && item.status === "inativo"),
-        )
-        .map((item: any, index: number) => ({
-          id: item.id || index,
-          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
-          valor: item.valor_total || item.valor || 0,
-          hora: item.created_at
-            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "00:00",
-        })),
+      entradas: entradas.map((item: any, index: number) => ({
+        id: item.id || index,
+        descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+        valor: item.valor_total || item.valor || 0,
+        hora: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "00:00",
+        categoria: item.tipo || item.categoria || "Geral",
+      })),
+      saidas: saidas.map((item: any, index: number) => ({
+        id: item.id || index,
+        descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+        valor: item.valor_total || item.valor || 0,
+        hora: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "00:00",
+        categoria: item.tipo || item.categoria || "Geral",
+      })),
       ultimasTransacoes: categoryData.slice(0, 10).map((item: any, index: number) => ({
         id: item.id || index,
         descricao: item.descricao || item.nome || `Transação ${index + 1}`,
@@ -570,6 +602,17 @@ function RelatorioPage() {
             })
           : "00:00",
       })),
+      pagamentos: {
+        dinheiro: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Dinheiro")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+        cartao: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Cartão")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+        transferencia: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Digital" || item.metodo_pagamento === "Transferência")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+      },
     }
   }
 

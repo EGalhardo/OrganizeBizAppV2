@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
@@ -13,8 +13,8 @@ import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Badge } from "@/components/ui/badge"
 import { ProtectedRoute } from "@/components/auth-guard"
+import { useAuth } from "@/hooks/use-auth"
 
-// Import new dialogs
 import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
 import { CaixaTransactionDialog } from "@/components/dialogs/caixa-transaction-dialog"
 import { EstoqueItemDialog } from "@/components/dialogs/estoque-item-dialog"
@@ -45,17 +45,20 @@ import type {
   PagamentoTransaction,
   TransferenciaTransaction,
 } from "@/lib/types"
+import React from "react"
 
-function HomePageContent() {
+const HomePageContent = React.memo(function HomePageContent() {
   const { toast } = useToast()
+  const { user } = useAuth()
 
-  // Estados para controlar os dialogs de itens
+  const initializationRef = useRef(false)
+  const mountedRef = useRef(true)
+
   const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
   const [showEstoqueItemDialog, setShowEstoqueItemDialog] = useState(false)
   const [showClienteItemDialog, setShowClienteItemDialog] = useState(false)
   const [showFornecedorItemDialog, setShowFornecedorItemDialog] = useState(false)
 
-  // Estados para controlar os dialogs de transações
   const [showCaixaTransactionDialog, setShowCaixaTransactionDialog] = useState(false)
   const [showEstoqueTransactionDialog, setShowEstoqueTransactionDialog] = useState(false)
   const [showClienteTransactionDialog, setShowClienteTransactionDialog] = useState(false)
@@ -68,11 +71,9 @@ function HomePageContent() {
     "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferências" | "Pagamentos" | null
   >(null)
 
-  // Estados para controlar os dialogs de detalhes de registros
   const [showRegistryDetailsDialog, setShowRegistryDetailsDialog] = useState(false)
   const [selectedRegistryType, setSelectedRegistryType] = useState("")
 
-  // Estados para armazenar dados
   const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
   const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
   const [estoqueItems, setEstoqueItems] = useState<EstoqueItem[]>([])
@@ -89,66 +90,70 @@ function HomePageContent() {
   const [isLoadingSupabase, setIsLoadingSupabase] = useState(true)
   const [hasRealData, setHasRealData] = useState(false)
 
-  useEffect(() => {
-    let mounted = true
+  const debouncedInitialization = useMemo(
+    () =>
+      PerformanceOptimizer.debounce(async () => {
+        if (initializationRef.current || !mountedRef.current) return
+        initializationRef.current = true
 
-    const initializePage = async () => {
-      if (!mounted) return
+        try {
+          setIsLoadingSupabase(true)
+          console.log("[v0] Carregando dados do Supabase na página início")
 
-      // Scroll to top and show welcome message
-      window.scrollTo(0, 0)
-      const hasVisited = localStorage.getItem("organizebiz-visited")
-      if (!hasVisited) {
-        toast({
-          title: "Bem-vindo ao OrganizeBiz! 🎉",
-          description: "Sua plataforma completa de gestão empresarial está pronta para usar.",
-          variant: "success",
-        })
-        localStorage.setItem("organizebiz-visited", "true")
-      }
+          if (!isSupabaseConfigured) {
+            console.warn("[v0] Supabase não configurado - usando dados de exemplo")
+            setHasRealData(false)
+            setIsLoadingSupabase(false)
+            return
+          }
 
-      // Load Supabase data with caching
-      try {
-        setIsLoadingSupabase(true)
-        console.log("[v0] Carregando dados do Supabase na página início")
+          const cachedConsolidated = PerformanceOptimizer.getImmediateCache("consolidated-data")
+          const cachedKPIs = PerformanceOptimizer.getImmediateCache("kpis-data")
 
-        if (!isSupabaseConfigured) {
-          console.warn("[v0] Supabase não configurado - usando dados de exemplo")
-          setHasRealData(false)
-          setIsLoadingSupabase(false)
-          return
+          if (cachedConsolidated && cachedKPIs) {
+            console.log("[v0] Using immediate cache")
+            setSupabaseData(cachedConsolidated)
+            setSupabaseKPIs(cachedKPIs)
+            const hasData = Object.values(cachedConsolidated).some((arr: any) => Array.isArray(arr) && arr.length > 0)
+            setHasRealData(hasData)
+            setIsLoadingSupabase(false)
+            return
+          }
+
+          const [consolidatedData, kpisData] = await Promise.all([
+            PerformanceOptimizer.getCachedData("consolidated-data", getConsolidatedData),
+            PerformanceOptimizer.getCachedData("kpis-data", getKPIs),
+          ])
+
+          if (!mountedRef.current) return
+
+          console.log("[v0] Dados consolidados recebidos:", consolidatedData)
+          console.log("[v0] KPIs calculados:", kpisData)
+
+          setSupabaseData(consolidatedData)
+          setSupabaseKPIs(kpisData)
+
+          const hasData = Object.values(consolidatedData).some((arr: any) => Array.isArray(arr) && arr.length > 0)
+          setHasRealData(hasData)
+        } catch (error) {
+          console.error("[v0] Erro ao carregar dados do Supabase:", error)
+          if (mountedRef.current) setHasRealData(false)
+        } finally {
+          if (mountedRef.current) setIsLoadingSupabase(false)
         }
+      }, 200),
+    [],
+  )
 
-        const [consolidatedData, kpisData] = await Promise.all([
-          PerformanceOptimizer.getCachedData("consolidated-data", getConsolidatedData),
-          PerformanceOptimizer.getCachedData("kpis-data", getKPIs),
-        ])
-
-        if (!mounted) return
-
-        console.log("[v0] Dados consolidados recebidos:", consolidatedData)
-        console.log("[v0] KPIs calculados:", kpisData)
-
-        setSupabaseData(consolidatedData)
-        setSupabaseKPIs(kpisData)
-
-        // Verificar se há dados reais (qualquer array não vazio)
-        const hasData = Object.values(consolidatedData).some((arr: any) => Array.isArray(arr) && arr.length > 0)
-        setHasRealData(hasData)
-      } catch (error) {
-        console.error("[v0] Erro ao carregar dados do Supabase:", error)
-        if (mounted) setHasRealData(false)
-      } finally {
-        if (mounted) setIsLoadingSupabase(false)
-      }
-    }
-
-    initializePage()
+  useEffect(() => {
+    mountedRef.current = true
+    debouncedInitialization()
 
     return () => {
-      mounted = false
+      mountedRef.current = false
+      initializationRef.current = false
     }
-  }, [toast])
+  }, [debouncedInitialization])
 
   const calculatedValues = useMemo(() => {
     const getSupabaseValue = (category: string, field: string) => {
@@ -165,99 +170,30 @@ function HomePageContent() {
       pagamentos: { dinheiro: 0, cartao: 0, digitais: 0 },
     }
 
-    const totalReceitas = hasRealData
-      ? getSupabaseValue("caixa", "receitas") +
-        caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
-      : sampleData.caixa.receitas +
-        caixaTransactions.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + t.valorTotal, 0)
-
-    const totalDespesas = hasRealData
-      ? getSupabaseValue("caixa", "despesas") +
-        caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
-      : sampleData.caixa.despesas +
-        caixaTransactions.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + t.valorTotal, 0)
-
+    const totalReceitas = hasRealData ? getSupabaseValue("caixa", "receitas") : 0
+    const totalDespesas = hasRealData ? getSupabaseValue("caixa", "despesas") : 0
     const saldoAtual = totalReceitas - totalDespesas
-    const totalRegistrosCaixa = hasRealData
-      ? getSupabaseValue("caixa", "transacoes") + caixaTransactions.length
-      : sampleData.caixa.registros + caixaTransactions.length
+    const totalRegistrosCaixa = hasRealData ? getSupabaseValue("caixa", "transacoes") : 0
 
-    // Estoque calculations
-    const entradaStock = hasRealData
-      ? getSupabaseValue("estoque", "entradas") +
-        estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
-      : sampleData.estoque.entradaStock +
-        estoqueTransactions.filter((t) => t.tipo === "EntradaStock").reduce((sum, t) => sum + t.quantidade, 0)
-
-    const saidaStock = hasRealData
-      ? getSupabaseValue("estoque", "saidas") +
-        estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
-      : sampleData.estoque.saidaStock +
-        estoqueTransactions.filter((t) => t.tipo === "SaidaStock").reduce((sum, t) => sum + t.quantidade, 0)
-
+    const entradaStock = hasRealData ? getSupabaseValue("estoque", "entradas") : 0
+    const saidaStock = hasRealData ? getSupabaseValue("estoque", "saidas") : 0
     const totalStock = entradaStock - saidaStock
 
-    // Clientes calculations
-    const clientesPagos = hasRealData
-      ? getSupabaseValue("clientes", "ativos") + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
-      : sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
+    const clientesPagos = hasRealData ? getSupabaseValue("clientes", "ativos") : 0
+    const clientesDevedores = hasRealData ? getSupabaseValue("clientes", "inativos") : 0
+    const totalGeralClientes = hasRealData ? getSupabaseValue("clientes", "total") : 0
 
-    const clientesDevedores = hasRealData
-      ? getSupabaseValue("clientes", "inativos") +
-        clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-      : sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+    const fornecedoresPagos = hasRealData ? getSupabaseValue("fornecedores", "ativos") : 0
+    const fornecedoresNaoPagos = hasRealData ? getSupabaseValue("fornecedores", "inativos") : 0
+    const totalGeralFornecedores = hasRealData ? getSupabaseValue("fornecedores", "total") : 0
 
-    const totalGeralClientes = hasRealData
-      ? getSupabaseValue("clientes", "total") + clienteItems.length
-      : sampleData.clientes.totalGeral + clienteItems.length
+    const pagamentosDinheiro = hasRealData ? getSupabaseValue("pagamentos", "total") * 0.4 : 0
+    const pagamentosCartao = hasRealData ? getSupabaseValue("pagamentos", "total") * 0.4 : 0
+    const pagamentosDigitais = hasRealData ? getSupabaseValue("pagamentos", "total") * 0.2 : 0
 
-    // Fornecedores calculations
-    const fornecedoresPagos = hasRealData
-      ? getSupabaseValue("fornecedores", "ativos") +
-        fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
-      : sampleData.fornecedores.pagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Pago").length
-
-    const fornecedoresNaoPagos = hasRealData
-      ? getSupabaseValue("fornecedores", "inativos") +
-        fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-      : sampleData.fornecedores.naoPagos + fornecedorTransactions.filter((t) => t.statusPagamento === "Não Pago").length
-
-    const totalGeralFornecedores = hasRealData
-      ? getSupabaseValue("fornecedores", "total") + fornecedorItems.length
-      : sampleData.fornecedores.totalGeral + fornecedorItems.length
-
-    // Pagamentos calculations
-    const pagamentosDinheiro = hasRealData
-      ? getSupabaseValue("pagamentos", "total") * 0.4 +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
-      : sampleData.pagamentos.dinheiro +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Dinheiro").reduce((sum, p) => sum + p.valorTotal, 0)
-
-    const pagamentosCartao = hasRealData
-      ? getSupabaseValue("pagamentos", "total") * 0.4 +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
-      : sampleData.pagamentos.cartao +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Cartão").reduce((sum, p) => sum + p.valorTotal, 0)
-
-    const pagamentosDigitais = hasRealData
-      ? getSupabaseValue("pagamentos", "total") * 0.2 +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
-      : sampleData.pagamentos.digitais +
-        pagamentoTransactions.filter((p) => p.metodoPagamento === "Digital").reduce((sum, p) => sum + p.valorTotal, 0)
-
-    // Transferências calculations
-    const transferenciasEnviadas = hasRealData
-      ? getSupabaseValue("transferencias", "total") * 0.6 +
-        transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
-      : sampleData.transferencias.enviadas +
-        transferenciaTransactions.filter((t) => t.statusPagamento === "Pago").reduce((sum, t) => sum + t.valorTotal, 0)
-
-    const transferenciasRecebidas = hasRealData
-      ? getSupabaseValue("transferencias", "total") +
-        transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
-      : sampleData.transferencias.recebidas + transferenciaTransactions.reduce((sum, t) => sum + t.valorTotal, 0)
-
-    const saldoTransferencias = transferenciasRecebidas - transferenciasEnviadas
+    const transferenciasEnviadas = hasRealData ? getSupabaseValue("transferencias", "enviadas") : 0
+    const transferenciasRecebidas = hasRealData ? getSupabaseValue("transferencias", "recebidas") : 0
+    const saldoTransferencias = hasRealData ? getSupabaseValue("transferencias", "saldo") : 0
 
     return {
       totalReceitas,
@@ -280,18 +216,7 @@ function HomePageContent() {
       transferenciasRecebidas,
       saldoTransferencias,
     }
-  }, [
-    supabaseKPIs,
-    hasRealData,
-    caixaTransactions,
-    estoqueTransactions,
-    clienteTransactions,
-    clienteItems,
-    fornecedorTransactions,
-    fornecedorItems,
-    pagamentoTransactions,
-    transferenciaTransactions,
-  ])
+  }, [supabaseKPIs, hasRealData])
 
   const handleViewTypeSelect = useCallback((selectedType: string) => {
     setSelectedRegistryType(selectedType)
@@ -371,7 +296,6 @@ function HomePageContent() {
     [toast],
   )
 
-  // Handlers para submissão dos formulários de transações
   const handleCaixaTransactionSubmit = useCallback(
     (data: Omit<CaixaTransaction, "id" | "data">) => {
       const newTransaction: CaixaTransaction = {
@@ -647,7 +571,7 @@ function HomePageContent() {
             isAnimated: true,
           },
         ],
-        onPlusClick: null, // Sem ação no ícone +
+        onPlusClick: null,
         onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Transferências"),
       },
@@ -682,7 +606,7 @@ function HomePageContent() {
             isAnimated: true,
           },
         ],
-        onPlusClick: null, // Sem ação no ícone +
+        onPlusClick: null,
         onRegisterClick: () => setShowPagamentoTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Pagamentos"),
       },
@@ -695,12 +619,10 @@ function HomePageContent() {
       <TopHeader />
 
       <div className="flex flex-1">
-        {/* Desktop Sidebar */}
         <div className="hidden lg:block" data-tour="sidebar">
           <Sidebar activeTab="inicio" />
         </div>
 
-        {/* Main Content */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-8 overflow-y-auto bg-white dark:bg-gray-900">
           <div className="max-w-8xl mx-auto space-y-8">
             {!hasRealData && !isLoadingSupabase && (
@@ -711,19 +633,18 @@ function HomePageContent() {
               </div>
             )}
 
-            {/* Video Tutorial Section */}
             <div className="mb-8">
               <VideoTutorials />
             </div>
 
             {/* UX Testing Button Section */}
-            <div className="mb-8">
-              <UXTestingButton />
-            </div>
+            {user?.email === "edlasiogalhardo@gmail.com" && (
+              <div className="mb-8">
+                <UXTestingButton />
+              </div>
+            )}
 
-            {/* Main Content Grid */}
             <div className="grid grid-cols-1 2xl:grid-cols-5 gap-8">
-              {/* Left Column - Balance Card */}
               <div className="2xl:col-span-2">
                 <Card
                   className="h-full shadow-2xl border-0 text-white overflow-hidden relative min-h-[400px] lg:min-h-[450px]"
@@ -731,7 +652,6 @@ function HomePageContent() {
                     background: "linear-gradient(135deg, #1e40af 0%, #1d4ed8 25%, #2563eb 50%, #3b82f6 100%)",
                   }}
                 >
-                  {/* Decorative Elements */}
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
                   <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
                   <div className="absolute top-1/2 right-0 w-16 h-16 bg-white/5 rounded-full translate-x-8"></div>
@@ -792,7 +712,6 @@ function HomePageContent() {
                 </Card>
               </div>
 
-              {/* Right Column - Dashboard Cards */}
               <div className="2xl:col-span-3" data-tour="dashboard-cards">
                 <TooltipProvider>
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -803,7 +722,6 @@ function HomePageContent() {
                           key={index}
                           className={`group hover:shadow-2xl transition-all duration-500 border-[#E6E6E6] shadow-lg transform hover:-translate-y-2 hover:scale-[1.02] ${card.hoverColor} overflow-hidden relative min-h-[380px] bg-white/80 backdrop-blur-sm dark:bg-gray-800/80`}
                         >
-                          {/* Decorative Background Elements */}
                           <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/10 to-white/5 rounded-full -translate-y-12 translate-x-12 group-hover:from-white/30 group-hover:to-white/20 transition-all duration-500"></div>
                           <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-full translate-y-8 -translate-x-8 group-hover:from-white/20 group-hover:to-white/10 transition-all duration-500"></div>
 
@@ -867,7 +785,7 @@ function HomePageContent() {
                                       <AnimatedCounter
                                         value={stat.value}
                                         prefix={stat.prefix || ""}
-                                        duration={1800 + statIndex * 200} // Staggered animation
+                                        duration={1800 + statIndex * 200}
                                         formatAsUnits={stat.formatAsUnits}
                                         className={stat.color}
                                       />
@@ -929,12 +847,10 @@ function HomePageContent() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
       <div className="lg:hidden">
         <BottomNav activeTab="inicio" />
       </div>
 
-      {/* Item Dialogs */}
       <CaixaItemDialog
         open={showCaixaItemDialog}
         onOpenChange={setShowCaixaItemDialog}
@@ -956,7 +872,6 @@ function HomePageContent() {
         onSubmit={handleFornecedorItemSubmit}
       />
 
-      {/* Transaction Dialogs */}
       <CaixaTransactionDialog
         open={showCaixaTransactionDialog}
         onOpenChange={setShowCaixaTransactionDialog}
@@ -1007,7 +922,9 @@ function HomePageContent() {
       )}
     </div>
   )
-}
+})
+
+HomePageContent.displayName = "HomePageContent"
 
 export default function HomePage() {
   return (
