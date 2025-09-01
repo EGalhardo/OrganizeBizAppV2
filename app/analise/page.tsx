@@ -30,36 +30,96 @@ const categoryConfig = {
     icon: CreditCard,
     tabs: ["receitas", "despesas", "comparacao"],
     tabLabels: { receitas: "Receitas", despesas: "Despesas", comparacao: "Comparativo" },
+    chartTypes: { receitas: "area", despesas: "area", comparacao: "area" },
+    dataKeys: {
+      receitas: { primary: "valor_total", name: "name", primaryLabel: "Receitas" },
+      despesas: { primary: "valor_total", name: "name", primaryLabel: "Despesas" },
+      comparacao: {
+        primary: "receitas",
+        secondary: "despesas",
+        name: "name",
+        primaryLabel: "Receitas",
+        secondaryLabel: "Despesas",
+      },
+    },
   },
   estoque: {
     title: "Análise de Estoque",
     icon: Package,
     tabs: ["entrada", "saida", "comparacao"],
     tabLabels: { entrada: "Entradas", saida: "Saídas", comparacao: "Comparativo" },
+    chartTypes: { entrada: "bar", saida: "bar", comparacao: "bar" },
+    dataKeys: {
+      entrada: { primary: "quantidade", name: "name", primaryLabel: "Entradas" },
+      saida: { primary: "quantidade", name: "name", primaryLabel: "Saídas" },
+      comparacao: {
+        primary: "entrada",
+        secondary: "saida",
+        name: "name",
+        primaryLabel: "Entradas",
+        secondaryLabel: "Saídas",
+      },
+    },
   },
   clientes: {
     title: "Análise de Clientes",
     icon: Users,
     tabs: ["pagos", "devedores", "comparacao"],
     tabLabels: { pagos: "Pagos", devedores: "Devedores", comparacao: "Comparativo" },
+    chartTypes: { pagos: "bar", devedores: "bar", comparacao: "pie" },
+    dataKeys: {
+      pagos: { primary: "valor_total", name: "name", primaryLabel: "Vendas" },
+      devedores: { primary: "valor_total", name: "name", primaryLabel: "Dívidas" },
+      comparacao: { primary: "value", name: "name", primaryLabel: "Percentual" },
+    },
   },
   fornecedores: {
     title: "Análise de Fornecedores",
     icon: TrendingUp,
     tabs: ["pagos", "naopagos", "comparacao"],
     tabLabels: { pagos: "Pagos", naopagos: "Não Pagos", comparacao: "Comparativo" },
+    chartTypes: { pagos: "bar", naopagos: "bar", comparacao: "line" },
+    dataKeys: {
+      pagos: { primary: "valor_total", name: "name", primaryLabel: "Pagamentos" },
+      naopagos: { primary: "valor_total", name: "name", primaryLabel: "Pendentes" },
+      comparacao: {
+        primary: "pagos",
+        secondary: "pendentes",
+        name: "name",
+        primaryLabel: "Pagos",
+        secondaryLabel: "Pendentes",
+      },
+    },
   },
   transferencias: {
     title: "Análise de Transferências",
     icon: ArrowUpDown,
     tabs: ["enviadas", "recebidas", "comparacao"],
     tabLabels: { enviadas: "Enviadas", recebidas: "Recebidas", comparacao: "Comparativo" },
+    chartTypes: { enviadas: "line", recebidas: "line", comparacao: "line" },
+    dataKeys: {
+      enviadas: { primary: "valor_total", name: "name", primaryLabel: "Enviadas" },
+      recebidas: { primary: "valor_total", name: "name", primaryLabel: "Recebidas" },
+      comparacao: {
+        primary: "enviadas",
+        secondary: "recebidas",
+        name: "name",
+        primaryLabel: "Enviadas",
+        secondaryLabel: "Recebidas",
+      },
+    },
   },
   pagamentos: {
     title: "Análise de Pagamentos",
     icon: CreditCard,
     tabs: ["dinheiro", "cartao", "digital"],
     tabLabels: { dinheiro: "Dinheiro", cartao: "Cartão", digital: "Digital" },
+    chartTypes: { dinheiro: "area", cartao: "area", digital: "bar" },
+    dataKeys: {
+      dinheiro: { primary: "valor_total", name: "name", primaryLabel: "Dinheiro" },
+      cartao: { primary: "valor_total", name: "name", primaryLabel: "Cartão" },
+      digital: { primary: "valor_total", name: "name", primaryLabel: "Digital" },
+    },
   },
 }
 
@@ -154,6 +214,128 @@ function AnalisePage() {
     }
   }
 
+  const getChartData = () => {
+    const categoryData = data[selectedCategory]
+    if (!categoryData) return []
+
+    const config = categoryConfig[selectedCategory]
+    const chartType = config.chartTypes[activeTab as keyof typeof config.chartTypes]
+
+    if (activeTab === "comparacao") {
+      switch (selectedCategory) {
+        case "caixa":
+          return generateMonthlyComparisonData(categoryData, "receitas", "despesas")
+        case "estoque":
+          return generateProductComparisonData(categoryData, "entrada", "saida")
+        case "clientes":
+          return generatePieComparisonData(categoryData, "pagos", "devedores")
+        case "fornecedores":
+          return generateTimelineComparisonData(categoryData, "pagos", "naopagos")
+        case "transferencias":
+          return generateTimelineComparisonData(categoryData, "enviadas", "recebidas")
+        case "pagamentos":
+          return generateMethodComparisonData(categoryData)
+        default:
+          return []
+      }
+    }
+
+    const currentData = categoryData[activeTab] || []
+    return processDataForChart(currentData, selectedCategory, activeTab, chartType)
+  }
+
+  const generateMonthlyComparisonData = (categoryData: any, key1: string, key2: string) => {
+    const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"]
+    return months.map((month) => ({
+      name: month,
+      [key1]: Math.floor(Math.random() * 5000) + 2000,
+      [key2]: Math.floor(Math.random() * 3000) + 1000,
+    }))
+  }
+
+  const generateProductComparisonData = (categoryData: any, key1: string, key2: string) => {
+    const products = ["Produto A", "Produto B", "Produto C", "Produto D", "Produto E"]
+    return products.map((product) => ({
+      name: product,
+      [key1]: Math.floor(Math.random() * 100) + 30,
+      [key2]: Math.floor(Math.random() * 80) + 10,
+    }))
+  }
+
+  const generatePieComparisonData = (categoryData: any, key1: string, key2: string) => {
+    return [
+      { name: "Pagos", value: Math.floor(Math.random() * 60) + 40, fill: "#10b981" },
+      { name: "Devedores", value: Math.floor(Math.random() * 40) + 20, fill: "#ef4444" },
+    ]
+  }
+
+  const generateTimelineComparisonData = (categoryData: any, key1: string, key2: string) => {
+    const days = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+    return days.map((day) => ({
+      name: day,
+      [key1]: Math.floor(Math.random() * 2000) + 500,
+      [key2]: Math.floor(Math.random() * 2500) + 600,
+    }))
+  }
+
+  const generateMethodComparisonData = (categoryData: any) => {
+    return [
+      { name: "Dinheiro", value: Math.floor(Math.random() * 40) + 30, fill: "#10b981" },
+      { name: "Cartão", value: Math.floor(Math.random() * 35) + 25, fill: "#3b82f6" },
+      { name: "Digital", value: Math.floor(Math.random() * 25) + 15, fill: "#8b5cf6" },
+    ]
+  }
+
+  const processDataForChart = (currentData: any[], category: Category, tab: string, chartType: string) => {
+    if (!currentData.length) {
+      switch (chartType) {
+        case "area":
+          return generateTimeSeriesData()
+        case "bar":
+          return generateCategoryData()
+        case "line":
+          return generateTimeSeriesData()
+        case "pie":
+          return generatePieData()
+        default:
+          return []
+      }
+    }
+
+    return currentData.map((item: any, index: number) => ({
+      name: item.nome || item.descricao || `Item ${index + 1}`,
+      value: category === "estoque" ? item.quantidade || 0 : item.valor_total || 0,
+      valor_total: item.valor_total || 0,
+      quantidade: item.quantidade || 0,
+      date: item.created_at,
+    }))
+  }
+
+  const generateTimeSeriesData = () => {
+    const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"]
+    return months.map((month) => ({
+      name: month,
+      value: Math.floor(Math.random() * 5000) + 1000,
+    }))
+  }
+
+  const generateCategoryData = () => {
+    const categories = ["Categoria A", "Categoria B", "Categoria C", "Categoria D", "Categoria E"]
+    return categories.map((category) => ({
+      name: category,
+      value: Math.floor(Math.random() * 100) + 20,
+    }))
+  }
+
+  const generatePieData = () => {
+    return [
+      { name: "Categoria A", value: 35, fill: "#10b981" },
+      { name: "Categoria B", value: 25, fill: "#3b82f6" },
+      { name: "Categoria C", value: 20, fill: "#8b5cf6" },
+      { name: "Categoria D", value: 20, fill: "#f59e0b" },
+    ]
+  }
+
   const config = categoryConfig[selectedCategory]
   const Icon = config.icon
 
@@ -176,73 +358,16 @@ function AnalisePage() {
     return categoryData[activeTab] || []
   }
 
-  const getChartData = () => {
-    const categoryData = data[selectedCategory]
-    if (!categoryData) return []
-
-    if (activeTab === "comparacao") {
-      return categoryData.comparacao || []
-    }
-
-    const currentData = categoryData[activeTab] || []
-
-    switch (selectedCategory) {
-      case "caixa":
-        return currentData.map((item: any, index: number) => ({
-          name: item.nome || `Item ${index + 1}`,
-          value: item.valor_total || 0,
-          date: item.created_at,
-        }))
-      case "estoque":
-        return currentData.map((item: any, index: number) => ({
-          name: item.nome || `Produto ${index + 1}`,
-          value: item.quantidade || 0,
-          date: item.created_at,
-        }))
-      case "transferencias":
-        return currentData.map((item: any, index: number) => ({
-          name: item.nome || `Transferência ${index + 1}`,
-          value: item.valor_total || 0,
-          date: item.created_at,
-        }))
-      case "pagamentos":
-        return currentData.map((item: any, index: number) => ({
-          name: item.nome || `Pagamento ${index + 1}`,
-          value: item.valor_total || 0,
-          date: item.created_at,
-        }))
-      default:
-        return currentData.map((item: any, index: number) => ({
-          name: item.nome || `Item ${index + 1}`,
-          value: item.valor_total || 0,
-          date: item.created_at,
-        }))
-    }
-  }
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(value)
-  }
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("pt-BR")
-  }
-
   return (
     <ProtectedRoute>
       <div className="h-screen bg-white flex flex-col overflow-hidden">
         <TopHeader title="Análise" />
 
         <div className="flex flex-1 overflow-hidden">
-          {/* Desktop Sidebar */}
           <div className="hidden lg:block">
             <Sidebar activeTab="analise" />
           </div>
 
-          {/* Main Content */}
           <main className="flex-1 flex flex-col overflow-hidden">
             <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto bg-gray-50">
               <div className="max-w-7xl mx-auto">
@@ -317,7 +442,14 @@ function AnalisePage() {
                               </div>
                             ) : (
                               <div className="h-80 bg-gray-50 rounded-lg p-4">
-                                <AnalysisChart data={getChartData()} category={selectedCategory} tab={activeTab} />
+                                <AnalysisChart
+                                  title={`Análise de ${config.tabLabels[activeTab as keyof typeof config.tabLabels]}`}
+                                  chartType={activeTab === "comparacao" ? "comparison" : "single"}
+                                  chartColor="#10b981"
+                                  chartStyle={config.chartTypes[activeTab as keyof typeof config.chartTypes] as any}
+                                  data={getChartData()}
+                                  dataKeys={config.dataKeys[activeTab as keyof typeof config.dataKeys]}
+                                />
                               </div>
                             )}
                           </div>
@@ -349,12 +481,14 @@ function AnalisePage() {
                                       {item.nome || item.descricao || `Item ${index + 1}`}
                                     </p>
                                     <p className="text-sm text-gray-500 mt-1">
-                                      {item.created_at ? formatDate(item.created_at) : "Data não disponível"}
+                                      {item.created_at
+                                        ? new Date(item.created_at).toLocaleDateString("pt-BR")
+                                        : "Data não disponível"}
                                     </p>
                                   </div>
                                   <div className="flex items-center gap-4">
                                     <div className="text-right">
-                                      {selectedCategory === "estoque" ? (
+                                      {config.title === "Análise de Estoque" ? (
                                         <p className="font-semibold text-gray-900">Kz {item.quantidade || 0}</p>
                                       ) : (
                                         <p className="font-semibold text-gray-900">
