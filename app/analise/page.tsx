@@ -1,15 +1,16 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { AnalysisChart } from "@/components/analysis-chart"
-import { TrendingUp, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
+import { TrendingUp, Users, Package, CreditCard, ArrowUpDown, Calendar, ChevronDown, Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import {
   getCaixaData,
@@ -66,7 +67,7 @@ function AnalisePage() {
   const [selectedCategory, setSelectedCategory] = useState<Category>("caixa")
   const [activeTab, setActiveTab] = useState<string>("receitas")
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
-  const [data, setData] = useState<any>({}) // Simplified data state
+  const [data, setData] = useState<any>({})
   const [loading, setLoading] = useState(false)
   const [isPageVisible, setIsPageVisible] = useState(false)
 
@@ -160,6 +161,14 @@ function AnalisePage() {
     return date.toISOString().split("T")[0]
   }
 
+  const formatDateToDisplay = (date: Date) => {
+    return date.toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+  }
+
   const getCurrentData = () => {
     const categoryData = data[selectedCategory]
     if (!categoryData) return []
@@ -229,128 +238,162 @@ function AnalisePage() {
         <div className="flex-1 flex flex-col overflow-hidden">
           <TopHeader />
           <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6">
-            <div className="max-w-7xl mx-auto space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Icon className="h-5 w-5" />
-                    Análise
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Tipo de Análise</label>
-                      <Select value={selectedCategory} onValueChange={(value: Category) => setSelectedCategory(value)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o tipo de análise" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="caixa">Caixa</SelectItem>
-                          <SelectItem value="estoque">Estoque</SelectItem>
-                          <SelectItem value="clientes">Clientes</SelectItem>
-                          <SelectItem value="fornecedores">Fornecedores</SelectItem>
-                          <SelectItem value="transferencias">Transferências</SelectItem>
-                          <SelectItem value="pagamentos">Pagamentos</SelectItem>
-                        </SelectContent>
-                      </Select>
+            <div className="max-w-7xl mx-auto">
+              <Card className="bg-white shadow-sm border-0 rounded-xl">
+                <CardContent className="p-8 space-y-8">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-green-100 rounded-lg">
+                        <Icon className="h-6 w-6 text-green-600" />
+                      </div>
+                      <h1 className="text-2xl font-semibold text-gray-900">{config.title}</h1>
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Data de Referência</label>
+                    <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-lg">
+                      <Calendar className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm font-medium text-gray-700">{formatDateToDisplay(selectedDate)}</span>
                       <Input
                         type="date"
                         value={formatDateToInput(selectedDate)}
                         onChange={(e) => setSelectedDate(new Date(e.target.value))}
+                        className="absolute opacity-0 w-full h-full cursor-pointer"
                       />
                     </div>
                   </div>
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>{config.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                  <div className="space-y-2">
+                    <Select value={selectedCategory} onValueChange={(value: Category) => setSelectedCategory(value)}>
+                      <SelectTrigger className="w-full h-12 bg-gray-50 border-0 rounded-lg text-left font-medium">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="h-4 w-4 text-gray-500" />
+                          <SelectValue placeholder="Selecione o tipo de análise" />
+                        </div>
+                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="caixa">Análise de Caixa</SelectItem>
+                        <SelectItem value="estoque">Análise de Estoque</SelectItem>
+                        <SelectItem value="clientes">Análise de Clientes</SelectItem>
+                        <SelectItem value="fornecedores">Análise de Fornecedores</SelectItem>
+                        <SelectItem value="transferencias">Análise de Transferências</SelectItem>
+                        <SelectItem value="pagamentos">Análise de Pagamentos</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <Tabs value={activeTab} onValueChange={setActiveTab}>
-                    <TabsList className="grid w-full grid-cols-3">
-                      {config.tabs.map((tab) => (
-                        <TabsTrigger key={tab} value={tab}>
+                    <TabsList className="grid w-full grid-cols-3 bg-transparent p-0 h-auto gap-0">
+                      {config.tabs.map((tab, index) => (
+                        <TabsTrigger
+                          key={tab}
+                          value={tab}
+                          className={`
+                            h-12 font-medium text-sm transition-all duration-200
+                            data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm
+                            data-[state=inactive]:bg-gray-100 data-[state=inactive]:text-gray-600
+                            ${index === 0 ? "rounded-l-lg" : index === config.tabs.length - 1 ? "rounded-r-lg" : ""}
+                          `}
+                        >
                           {config.tabLabels[tab as keyof typeof config.tabLabels]}
                         </TabsTrigger>
                       ))}
                     </TabsList>
+
                     {config.tabs.map((tab) => (
-                      <TabsContent key={tab} value={tab} className="mt-6">
-                        {loading ? (
-                          <div className="flex items-center justify-center h-64">
-                            <div className="text-center">
-                              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                              <p className="text-sm text-gray-500">Carregando dados...</p>
+                      <TabsContent key={tab} value={tab} className="mt-8 space-y-6">
+                        <div className="space-y-4">
+                          <h2 className="text-lg font-medium text-gray-900">
+                            Análise de {config.tabLabels[activeTab as keyof typeof config.tabLabels]}
+                          </h2>
+                          {loading ? (
+                            <div className="flex items-center justify-center h-80 bg-gray-50 rounded-lg">
+                              <div className="text-center">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                                <p className="text-sm text-gray-500">Carregando dados...</p>
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <div className="h-64">
-                            <AnalysisChart data={getChartData()} category={selectedCategory} tab={activeTab} />
-                          </div>
-                        )}
+                          ) : (
+                            <div className="h-80 bg-gray-50 rounded-lg p-4">
+                              <AnalysisChart data={getChartData()} category={selectedCategory} tab={activeTab} />
+                            </div>
+                          )}
+                        </div>
                       </TabsContent>
                     ))}
                   </Tabs>
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    Transações Recentes - {config.tabLabels[activeTab as keyof typeof config.tabLabels]}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                        <p className="text-sm text-gray-500">Carregando transações...</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {getCurrentData().length > 0 ? (
-                        getCurrentData()
-                          .slice(0, 10)
-                          .map((item: any, index: number) => (
-                            <div
-                              key={item.id || index}
-                              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-                            >
-                              <div className="flex-1">
-                                <p className="font-medium">{item.nome || item.descricao || `Item ${index + 1}`}</p>
-                                <p className="text-sm text-gray-500">
-                                  {item.created_at ? formatDate(item.created_at) : "Data não disponível"}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                {selectedCategory === "estoque" ? (
-                                  <p className="font-medium">{item.quantidade || 0} unidades</p>
-                                ) : (
-                                  <p className="font-medium">{formatCurrency(item.valor_total || 0)}</p>
-                                )}
-                                {item.status_pagamento && (
-                                  <Badge variant={item.status_pagamento === "Pago" ? "default" : "destructive"}>
-                                    {item.status_pagamento}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                          ))
-                      ) : (
-                        <div className="text-center py-8">
-                          <p className="text-gray-500">Nenhuma transação encontrada para este período.</p>
+                  <div className="space-y-6">
+                    <h2 className="text-lg font-medium text-gray-900">Transações Recentes</h2>
+                    {loading ? (
+                      <div className="flex items-center justify-center py-12">
+                        <div className="text-center">
+                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                          <p className="text-sm text-gray-500">Carregando transações...</p>
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {getCurrentData().length > 0 ? (
+                          getCurrentData()
+                            .slice(0, 10)
+                            .map((item: any, index: number) => (
+                              <div
+                                key={item.id || index}
+                                className="flex items-center justify-between p-4 bg-white border border-gray-100 rounded-lg hover:shadow-sm transition-shadow"
+                              >
+                                <div className="flex-1">
+                                  <p className="font-medium text-gray-900">
+                                    {item.nome || item.descricao || `Item ${index + 1}`}
+                                  </p>
+                                  <p className="text-sm text-gray-500 mt-1">
+                                    {item.created_at ? formatDate(item.created_at) : "Data não disponível"}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                  <div className="text-right">
+                                    {selectedCategory === "estoque" ? (
+                                      <p className="font-semibold text-gray-900">Kz {item.quantidade || 0}</p>
+                                    ) : (
+                                      <p className="font-semibold text-gray-900">
+                                        Kz {(item.valor_total || 0).toLocaleString()}
+                                      </p>
+                                    )}
+                                    {item.status_pagamento && (
+                                      <Badge
+                                        variant={item.status_pagamento === "Pago" ? "default" : "destructive"}
+                                        className="mt-1"
+                                      >
+                                        {item.status_pagamento}
+                                      </Badge>
+                                    )}
+                                    <div className="flex items-center gap-1 mt-1">
+                                      <div
+                                        className={`w-2 h-2 rounded-full ${
+                                          activeTab === "receitas"
+                                            ? "bg-green-500"
+                                            : activeTab === "despesas"
+                                              ? "bg-red-500"
+                                              : "bg-blue-500"
+                                        }`}
+                                      ></div>
+                                      <span className="text-xs text-gray-500 capitalize">
+                                        {config.tabLabels[activeTab as keyof typeof config.tabLabels]}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <Button variant="ghost" size="sm" className="text-gray-400 hover:text-red-500">
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))
+                        ) : (
+                          <div className="text-center py-12 bg-gray-50 rounded-lg">
+                            <p className="text-gray-500">Nenhuma transação encontrada para este período.</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>
