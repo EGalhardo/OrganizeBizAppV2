@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { CaixaItem } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
-import { TrendingUp, Package, Sparkles, Hash } from "lucide-react"
+import { TrendingUp, Package, Sparkles } from "lucide-react"
 import { CaixaItemUploader } from "@/components/caixa-item-uploader"
 import { supabase } from "@/lib/supabase"
 import { useAutomation } from "@/hooks/use-automation"
@@ -24,12 +24,11 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
   const [formData, setFormData] = useState({
     nome: "",
     precoUnitario: "",
-    quantidade: "",
     foto: "",
   })
 
   const [isLoading, setIsLoading] = useState(false)
-  const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string; quantidade?: string }>({})
+  const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string }>({})
   const { toast } = useToast()
   const { triggerAutomation } = useAutomation()
 
@@ -51,7 +50,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     setErrors({})
 
     let hasErrors = false
-    const newErrors: { nome?: string; precoUnitario?: string; quantidade?: string } = {}
+    const newErrors: { nome?: string; precoUnitario?: string } = {}
 
     if (!formData.nome) {
       newErrors.nome = "O nome do item é obrigatório."
@@ -59,10 +58,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     }
     if (!formData.precoUnitario || Number.parseFloat(formData.precoUnitario) <= 0) {
       newErrors.precoUnitario = "O preço unitário deve ser um número positivo."
-      hasErrors = true
-    }
-    if (!formData.quantidade || Number.parseInt(formData.quantidade) <= 0) {
-      newErrors.quantidade = "A quantidade deve ser um número positivo."
       hasErrors = true
     }
 
@@ -78,7 +73,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     }
 
     try {
-      // Obter usuário atual
       const {
         data: { user },
         error: authError,
@@ -96,18 +90,14 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
 
       let fotoUrl = formData.foto
 
-      // Se há uma foto selecionada, fazer upload para o bucket "produto"
       if (formData.foto && formData.foto.startsWith("blob:")) {
-        // Converter blob URL para arquivo
         const response = await fetch(formData.foto)
         const blob = await response.blob()
 
-        // Gerar nome único para o arquivo
         const timestamp = Date.now()
         const randomId = Math.random().toString(36).substring(2, 15)
         const fileName = `caixa-item-${timestamp}-${randomId}.jpg`
 
-        // Upload para o bucket "produto"
         const { data: uploadData, error: uploadError } = await supabase.storage.from("produto").upload(fileName, blob, {
           cacheControl: "3600",
           upsert: false,
@@ -117,13 +107,11 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
           throw new Error(`Erro no upload da imagem: ${uploadError.message}`)
         }
 
-        // Obter URL pública da imagem
         const { data: publicUrlData } = supabase.storage.from("produto").getPublicUrl(fileName)
 
         fotoUrl = publicUrlData.publicUrl
       }
 
-      // Registrar na tabela caixa_items
       const { data, error } = await supabase
         .from("caixa_items")
         .insert([
@@ -131,7 +119,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
             usuario_id: user.id,
             nome: formData.nome,
             preco_unitario: Number.parseFloat(formData.precoUnitario),
-            quantidade: Number.parseInt(formData.quantidade),
             foto: fotoUrl || null,
             categoria: "caixa-itens",
             created_at: new Date().toISOString(),
@@ -150,7 +137,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
           id: data.id,
           nome: data.nome,
           preco_unitario: data.preco_unitario,
-          quantidade: data.quantidade,
           foto: data.foto,
           usuario_id: data.usuario_id,
           created_at: data.created_at,
@@ -160,7 +146,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         console.log("[v0] Automação disparada com sucesso para item do caixa")
       } catch (automationError) {
         console.error("[v0] Erro na automação (não afeta operação principal):", automationError)
-        // Não quebrar a operação principal se a automação falhar
       }
 
       toast({
@@ -168,19 +153,15 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         description: "Item adicionado com sucesso.",
       })
 
-      // Chamar callback original se necessário
       await onSubmit({
         nome: formData.nome,
         precoUnitario: Number.parseFloat(formData.precoUnitario),
-        quantidade: Number.parseInt(formData.quantidade),
         foto: fotoUrl || undefined,
       })
 
-      // Reset form
       setFormData({
         nome: "",
         precoUnitario: "",
-        quantidade: "",
         foto: "",
       })
       onOpenChange(false)
@@ -200,7 +181,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     setFormData({
       nome: "",
       precoUnitario: "",
-      quantidade: "",
       foto: "",
     })
     onOpenChange(false)
@@ -210,7 +190,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -228,10 +207,8 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Nome */}
               <div className="space-y-3">
                 <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Package className="w-4 h-4" />
@@ -248,7 +225,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
               </div>
 
-              {/* Preço Unitário */}
               <div className="space-y-3">
                 <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Sparkles className="w-4 h-4" />
@@ -271,31 +247,10 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 </div>
               </div>
 
-              {/* Quantidade */}
-              <div className="space-y-3">
-                <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                  <Hash className="w-4 h-4" />
-                  Quantidade
-                </Label>
-                <Input
-                  id="quantidade"
-                  type="number"
-                  min="1"
-                  value={formData.quantidade}
-                  onChange={(e) => setFormData({ ...formData, quantidade: e.target.value })}
-                  placeholder="1"
-                  required
-                  className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
-                />
-                {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
-              </div>
-
-              {/* Foto do Item - Novo Componente de Upload */}
               <CaixaItemUploader onUploadComplete={handleUploadComplete} onUploadError={handleUploadError} />
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
