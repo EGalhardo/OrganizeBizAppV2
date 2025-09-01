@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
+import { TrendingUp, CreditCard, ArrowUpDown, DollarSign, Box, UserCheck, Truck } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
@@ -15,13 +15,9 @@ import { Badge } from "@/components/ui/badge"
 import { ProtectedRoute } from "@/components/auth-guard"
 import { useAuth } from "@/hooks/use-auth"
 
-import { CaixaItemDialog } from "@/components/dialogs/caixa-item-dialog"
 import { CaixaTransactionDialog } from "@/components/dialogs/caixa-transaction-dialog"
-import { EstoqueItemDialog } from "@/components/dialogs/estoque-item-dialog"
 import { EstoqueTransactionDialog } from "@/components/dialogs/estoque-transaction-dialog"
-import { ClienteItemDialog } from "@/components/dialogs/cliente-item-dialog"
 import { ClienteTransactionDialog } from "@/components/dialogs/cliente-transaction-dialog"
-import { FornecedorItemDialog } from "@/components/dialogs/fornecedor-item-dialog"
 import { FornecedorTransactionDialog } from "@/components/dialogs/fornecedor-transaction-dialog"
 import { PagamentoTransactionDialog } from "@/components/dialogs/pagamento-transaction-dialog"
 import { TransferenciaTransactionDialog } from "@/components/dialogs/transferencia-transaction-dialog"
@@ -34,13 +30,9 @@ import { isSupabaseConfigured } from "@/lib/supabase-config"
 import { PerformanceOptimizer } from "@/lib/performance-optimizer"
 
 import type {
-  CaixaItem,
   CaixaTransaction,
-  EstoqueItem,
   EstoqueTransaction,
-  ClienteItem,
   ClienteTransaction,
-  FornecedorItem,
   FornecedorTransaction,
   PagamentoTransaction,
   TransferenciaTransaction,
@@ -53,11 +45,6 @@ const HomePageContent = React.memo(function HomePageContent() {
 
   const initializationRef = useRef(false)
   const mountedRef = useRef(true)
-
-  const [showCaixaItemDialog, setShowCaixaItemDialog] = useState(false)
-  const [showEstoqueItemDialog, setShowEstoqueItemDialog] = useState(false)
-  const [showClienteItemDialog, setShowClienteItemDialog] = useState(false)
-  const [showFornecedorItemDialog, setShowFornecedorItemDialog] = useState(false)
 
   const [showCaixaTransactionDialog, setShowCaixaTransactionDialog] = useState(false)
   const [showEstoqueTransactionDialog, setShowEstoqueTransactionDialog] = useState(false)
@@ -74,13 +61,9 @@ const HomePageContent = React.memo(function HomePageContent() {
   const [showRegistryDetailsDialog, setShowRegistryDetailsDialog] = useState(false)
   const [selectedRegistryType, setSelectedRegistryType] = useState("")
 
-  const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
   const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
-  const [estoqueItems, setEstoqueItems] = useState<EstoqueItem[]>([])
   const [estoqueTransactions, setEstoqueTransactions] = useState<EstoqueTransaction[]>([])
-  const [clienteItems, setClienteItems] = useState<ClienteItem[]>([])
   const [clienteTransactions, setClienteTransactions] = useState<ClienteTransaction[]>([])
-  const [fornecedorItems, setFornecedorItems] = useState<FornecedorItem[]>([])
   const [fornecedorTransactions, setFornecedorTransactions] = useState<FornecedorTransaction[]>([])
   const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
   const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
@@ -232,70 +215,6 @@ const HomePageContent = React.memo(function HomePageContent() {
     [],
   )
 
-  const handleCaixaItemSubmit = useCallback(
-    (data: Omit<CaixaItem, "id">) => {
-      const newItem: CaixaItem = {
-        ...data,
-        id: Date.now().toString(),
-      }
-      setCaixaItems((prev) => [...prev, newItem])
-      toast({
-        title: "Item de caixa adicionado!",
-        description: `${data.nome} foi adicionado com sucesso.`,
-        variant: "success",
-      })
-    },
-    [toast],
-  )
-
-  const handleEstoqueItemSubmit = useCallback(
-    (data: Omit<EstoqueItem, "id">) => {
-      const newItem: EstoqueItem = {
-        ...data,
-        id: Date.now().toString(),
-      }
-      setEstoqueItems((prev) => [...prev, newItem])
-      toast({
-        title: "Produto adicionado ao estoque!",
-        description: `${data.nome} foi adicionado com sucesso.`,
-        variant: "success",
-      })
-    },
-    [toast],
-  )
-
-  const handleClienteItemSubmit = useCallback(
-    (data: Omit<ClienteItem, "id">) => {
-      const newItem: ClienteItem = {
-        ...data,
-        id: Date.now().toString(),
-      }
-      setClienteItems((prev) => [...prev, newItem])
-      toast({
-        title: "Cliente cadastrado!",
-        description: `${data.nome} foi cadastrado com sucesso.`,
-        variant: "success",
-      })
-    },
-    [toast],
-  )
-
-  const handleFornecedorItemSubmit = useCallback(
-    (data: Omit<FornecedorItem, "id">) => {
-      const newItem: FornecedorItem = {
-        ...data,
-        id: Date.now().toString(),
-      }
-      setFornecedorItems((prev) => [...prev, newItem])
-      toast({
-        title: "Fornecedor cadastrado!",
-        description: `${data.nome} foi cadastrado com sucesso.`,
-        variant: "success",
-      })
-    },
-    [toast],
-  )
-
   const handleCaixaTransactionSubmit = useCallback(
     (data: Omit<CaixaTransaction, "id" | "data">) => {
       const newTransaction: CaixaTransaction = {
@@ -431,7 +350,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             formatAsUnits: true,
           },
         ],
-        onPlusClick: () => setShowCaixaItemDialog(true),
         onRegisterClick: () => setShowCaixaTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Caixa"),
       },
@@ -466,7 +384,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             formatAsUnits: true,
           },
         ],
-        onPlusClick: () => setShowEstoqueItemDialog(true),
         onRegisterClick: () => setShowEstoqueTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Estoque"),
       },
@@ -501,7 +418,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             formatAsUnits: true,
           },
         ],
-        onPlusClick: () => setShowClienteItemDialog(true),
         onRegisterClick: () => setShowClienteTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Clientes"),
       },
@@ -536,7 +452,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             formatAsUnits: true,
           },
         ],
-        onPlusClick: () => setShowFornecedorItemDialog(true),
         onRegisterClick: () => setShowFornecedorTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Fornecedores"),
       },
@@ -571,7 +486,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             isAnimated: true,
           },
         ],
-        onPlusClick: null,
         onRegisterClick: () => setShowTransferenciaTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Transferências"),
       },
@@ -606,7 +520,6 @@ const HomePageContent = React.memo(function HomePageContent() {
             isAnimated: true,
           },
         ],
-        onPlusClick: null,
         onRegisterClick: () => setShowPagamentoTransactionDialog(true),
         onViewClick: () => handleOpenViewDialog("Pagamentos"),
       },
@@ -746,25 +659,6 @@ const HomePageContent = React.memo(function HomePageContent() {
                                   {card.title}
                                 </CardTitle>
                               </div>
-                              {card.onPlusClick && (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="sm"
-                                      className={`rounded-full w-10 h-10 p-0 bg-gradient-to-br ${card.color} hover:scale-125 hover:rotate-90 transition-all duration-500 shadow-xl group-hover:shadow-2xl`}
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        card.onPlusClick?.()
-                                      }}
-                                    >
-                                      <Plus className="w-5 h-5 text-white" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>Adicionar novo item</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
                             </div>
                           </CardHeader>
 
@@ -797,30 +691,11 @@ const HomePageContent = React.memo(function HomePageContent() {
                               ))}
                             </div>
 
-                            <div className="flex gap-3 mt-4">
+                            <div className="mt-4">
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-white/50 group-hover:bg-white/95 group-hover:border-gray-300 group-hover:shadow-md"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      card.onViewClick()
-                                    }}
-                                  >
-                                    Visualizar
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>Visualizar registros</p>
-                                </TooltipContent>
-                              </Tooltip>
-
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    className={`flex-1 h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] group-hover:shadow-2xl group-hover:scale-[1.05]`}
+                                    className={`w-full h-12 bg-gradient-to-r ${card.color} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] group-hover:shadow-2xl group-hover:scale-[1.05]`}
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       card.onRegisterClick()
@@ -850,27 +725,6 @@ const HomePageContent = React.memo(function HomePageContent() {
       <div className="lg:hidden">
         <BottomNav activeTab="inicio" />
       </div>
-
-      <CaixaItemDialog
-        open={showCaixaItemDialog}
-        onOpenChange={setShowCaixaItemDialog}
-        onSubmit={handleCaixaItemSubmit}
-      />
-      <EstoqueItemDialog
-        open={showEstoqueItemDialog}
-        onOpenChange={setShowEstoqueItemDialog}
-        onSubmit={handleEstoqueItemSubmit}
-      />
-      <ClienteItemDialog
-        open={showClienteItemDialog}
-        onOpenChange={setShowClienteItemDialog}
-        onSubmit={handleClienteItemSubmit}
-      />
-      <FornecedorItemDialog
-        open={showFornecedorItemDialog}
-        onOpenChange={setShowFornecedorItemDialog}
-        onSubmit={handleFornecedorItemSubmit}
-      />
 
       <CaixaTransactionDialog
         open={showCaixaTransactionDialog}
