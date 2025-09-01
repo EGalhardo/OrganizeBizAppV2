@@ -1,8 +1,9 @@
 "use client"
 
-import type React from "react"
-import { useRef } from "react"
+import { useMemo } from "react"
 
+import type React from "react"
+import { useRef, useState, useEffect, memo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartTooltip } from "@/components/ui/chart"
 import {
@@ -20,6 +21,39 @@ import {
   CartesianGrid,
   ResponsiveContainer,
 } from "recharts"
+
+const ChartSkeleton = () => (
+  <div className="animate-pulse">
+    <div className="h-4 bg-gray-200 rounded w-1/3 mb-4"></div>
+    <div className="h-64 bg-gray-200 rounded"></div>
+  </div>
+)
+
+const useLazyLoading = (ref: React.RefObject<HTMLElement>) => {
+  const [isVisible, setIsVisible] = useState(false)
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !hasLoaded) {
+          console.log("[v0] Chart entering viewport, starting load")
+          setIsVisible(true)
+          setHasLoaded(true)
+        }
+      },
+      { threshold: 0.1, rootMargin: "50px" },
+    )
+
+    if (ref.current) {
+      observer.observe(ref.current)
+    }
+
+    return () => observer.disconnect()
+  }, [hasLoaded])
+
+  return { isVisible, hasLoaded }
+}
 
 interface AnalysisChartProps {
   title: string
@@ -153,7 +187,7 @@ const generateComparisonLineData = () => [
   },
 ]
 
-const CustomTooltip = ({ active, payload, label, chartStyle, dataKeys }: any) => {
+const CustomTooltip = memo(({ active, payload, label, chartStyle, dataKeys }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white p-3 border rounded-lg shadow-lg">
@@ -167,7 +201,22 @@ const CustomTooltip = ({ active, payload, label, chartStyle, dataKeys }: any) =>
     )
   }
   return null
-}
+})
+
+const PieTooltip = memo(({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data = payload[0]
+    return (
+      <div className="bg-white p-3 border rounded-lg shadow-lg">
+        <p className="font-medium text-gray-800">{data.name}</p>
+        <p style={{ color: data.payload.fill }} className="text-sm">
+          {`Valor: ${data.value}%`}
+        </p>
+      </div>
+    )
+  }
+  return null
+})
 
 const getDataKeyLabel = (dataKey: string, dataKeys?: any) => {
   if (dataKeys) {
@@ -204,22 +253,7 @@ const formatValue = (value: number, dataKey: string) => {
   return `Kz ${value?.toLocaleString()}`
 }
 
-const PieTooltip = ({ active, payload }: any) => {
-  if (active && payload && payload.length) {
-    const data = payload[0]
-    return (
-      <div className="bg-white p-3 border rounded-lg shadow-lg">
-        <p className="font-medium text-gray-800">{data.name}</p>
-        <p style={{ color: data.payload.fill }} className="text-sm">
-          {`Valor: ${data.value}%`}
-        </p>
-      </div>
-    )
-  }
-  return null
-}
-
-export function AnalysisChart({
+export const AnalysisChart = memo(function AnalysisChart({
   title,
   chartType,
   chartColor,
@@ -230,18 +264,69 @@ export function AnalysisChart({
   dataKeys,
 }: AnalysisChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const { isVisible, hasLoaded } = useLazyLoading(containerRef)
+  const [isLoading, setIsLoading] = useState(true)
 
-  const renderChart = () => {
-    // Usar dados específicos se fornecidos, senão usar dados mockados
-    const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
+  const areaData = useMemo(() => generateAreaData(chartColor), [chartColor])
+  const barData = useMemo(() => generateBarData(chartColor), [chartColor])
+  const pieData = useMemo(() => generatePieData(chartColor), [chartColor])
+  const lineData = useMemo(() => generateLineData(chartColor), [chartColor])
+  const comparisonAreaData = useMemo(() => generateComparisonAreaData(), [])
+  const comparisonBarData = useMemo(() => generateComparisonBarData(), [])
+  const comparisonPieData = useMemo(() => generateComparisonPieData(), [])
+  const comparisonLineData = useMemo(() => generateComparisonLineData(), [])
+
+  useEffect(() => {
+    if (isVisible) {
+      const timer = setTimeout(() => {
+        console.log("[v0] Chart data loaded")
+        setIsLoading(false)
+      }, 100) // Minimal delay for smooth UX
+      return () => clearTimeout(timer)
+    }
+  }, [isVisible])
+
+  const chartData = useMemo(() => {
+    if (data) return data
+    if (chartType === "comparison") {
+      if (chartStyle === "area") return comparisonAreaData
+      if (chartStyle === "bar") return comparisonBarData
+      if (chartStyle === "pie") return comparisonPieData
+      if (chartStyle === "line") return comparisonLineData
+    }
+    if (chartStyle === "area") return areaData
+    if (chartStyle === "bar") return barData
+    if (chartStyle === "pie") return pieData
+    if (chartStyle === "line") return lineData
+    return []
+  }, [
+    data,
+    chartType,
+    chartColor,
+    chartStyle,
+    comparisonAreaData,
+    comparisonBarData,
+    comparisonPieData,
+    comparisonLineData,
+    areaData,
+    barData,
+    pieData,
+    lineData,
+  ])
+
+  const renderChart = useMemo(() => {
+    if (!isVisible || isLoading) {
+      return <ChartSkeleton />
+    }
+
+    console.log("[v0] Rendering chart:", title)
 
     if (chartType === "comparison") {
       if (chartStyle === "area") {
-        const areaData = data || generateComparisonAreaData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <AreaChart data={areaData}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
+              <AreaChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
                 <YAxis stroke="#666" />
@@ -268,8 +353,8 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -282,20 +367,19 @@ export function AnalysisChart({
           </div>
         )
       } else if (chartStyle === "pie") {
-        const pieData = data || generateComparisonPieData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
-                  data={pieData}
+                  data={chartData}
                   cx="50%"
                   cy="50%"
                   outerRadius={120}
                   dataKey="value"
                   label={({ name, value }) => `${name}: ${value}%`}
                 >
-                  {pieData.map((entry, index) => (
+                  {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
@@ -305,11 +389,10 @@ export function AnalysisChart({
           </div>
         )
       } else if (chartStyle === "line") {
-        const lineData = data || generateComparisonLineData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <LineChart data={lineData}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
+              <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
                 <YAxis stroke="#666" />
@@ -336,13 +419,12 @@ export function AnalysisChart({
         )
       }
     } else {
-      // Single chart
+      // Single chart optimizations
       if (chartStyle === "area") {
-        const areaData = data || generateAreaData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <AreaChart data={areaData}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
+              <AreaChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
                 <YAxis stroke="#666" />
@@ -360,8 +442,8 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -373,20 +455,19 @@ export function AnalysisChart({
           </div>
         )
       } else if (chartStyle === "pie") {
-        const pieData = data || generatePieData(chartColor)
         return (
-          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
-                  data={pieData}
+                  data={chartData}
                   cx="50%"
                   cy="50%"
                   outerRadius={120}
                   dataKey="value"
                   label={({ name, value }) => `${name}: ${value}%`}
                 >
-                  {pieData.map((entry, index) => (
+                  {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
@@ -396,11 +477,10 @@ export function AnalysisChart({
           </div>
         )
       } else if (chartStyle === "line") {
-        const lineData = data || generateLineData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <LineChart data={lineData}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+            <ResponsiveContainer width="100%" height={250} minWidth={400}>
+              <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
                 <YAxis stroke="#666" />
@@ -419,14 +499,14 @@ export function AnalysisChart({
         )
       }
     }
-  }
+  }, [isVisible, isLoading, chartType, chartStyle, chartData, dataKeys, title])
 
   return (
-    <Card className={className} style={style}>
+    <Card className={className} style={style} ref={containerRef}>
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-800">{title}</CardTitle>
       </CardHeader>
-      <CardContent>{renderChart()}</CardContent>
+      <CardContent>{renderChart}</CardContent>
     </Card>
   )
-}
+})

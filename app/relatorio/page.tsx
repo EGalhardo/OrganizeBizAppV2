@@ -13,7 +13,6 @@ import { ExportDialog } from "@/components/dialogs/export-dialog"
 import { EnhancedExportDialog } from "@/components/dialogs/enhanced-export-dialog"
 import { ReportPreviewDialog } from "@/components/dialogs/report-preview-dialog"
 import { ScheduleReportDialog } from "@/components/dialogs/schedule-report-dialog"
-import { AdvancedFilters } from "@/components/advanced-filters"
 import { AnimatedCounter } from "@/components/animated-counter"
 import {
   getConsolidatedReportData,
@@ -471,31 +470,16 @@ function RelatorioPage() {
     }
   }
 
-  const handleFiltersChange = (newFilters: ReportFilters) => {
-    setFilters(newFilters)
-  }
-
-  const handleApplyFilters = () => {
-    loadReportData()
-  }
-
-  const handleClearFilters = () => {
-    const clearedFilters: ReportFilters = {
-      startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      endDate: new Date().toISOString().split("T")[0],
-      category: selectedCategory,
-    }
-    setFilters(clearedFilters)
-  }
-
   const handleReportScheduled = () => {
     loadScheduledReports()
   }
 
   const transformSupabaseDataToReportFormat = (supabaseData: any, category: Category) => {
+    console.log("[v0] Transforming data for category:", category, "Data:", supabaseData)
     const mockTemplate = mockReportData.hoje[category]
 
     if (!supabaseData || !supabaseData[category] || supabaseData[category].length === 0) {
+      console.log("[v0] No data found for category:", category, "Using empty template")
       return {
         ...mockTemplate,
         entradas: [],
@@ -517,47 +501,77 @@ function RelatorioPage() {
     }
 
     const categoryData = supabaseData[category]
+    console.log("[v0] Processing category data:", categoryData.length, "items")
+
+    const getEntradas = (data: any[], cat: Category) => {
+      switch (cat) {
+        case "caixa":
+          return data.filter((item) => item.tipo === "Receita")
+        case "estoque":
+          return data.filter((item) => item.tipo === "EntradaStock")
+        case "clientes":
+          return data.filter((item) => item.tipo_transacao === "venda" || item.tipo === "Venda")
+        case "fornecedores":
+          return data.filter((item) => item.tipo_transacao === "compra" || item.tipo === "Compra")
+        case "transferencias":
+          return data.filter((item) => item.entidade_destinataria === "Empresa")
+        case "pagamentos":
+          return data.filter((item) => item.metodo_pagamento === "dinheiro" || item.metodo_pagamento === "Dinheiro")
+        default:
+          return data
+      }
+    }
+
+    const getSaidas = (data: any[], cat: Category) => {
+      switch (cat) {
+        case "caixa":
+          return data.filter((item) => item.tipo === "Despesa")
+        case "estoque":
+          return data.filter((item) => item.tipo === "SaidaStock")
+        case "clientes":
+          return data.filter((item) => item.tipo_transacao === "devolucao" || item.tipo === "Devolução")
+        case "fornecedores":
+          return data.filter((item) => item.tipo_transacao === "pagamento" || item.tipo === "Pagamento")
+        case "transferencias":
+          return data.filter((item) => item.entidade_destinataria !== "Empresa")
+        case "pagamentos":
+          return data.filter((item) => item.metodo_pagamento === "cartao" || item.metodo_pagamento === "Cartão")
+        default:
+          return []
+      }
+    }
+
+    const entradas = getEntradas(categoryData, category)
+    const saidas = getSaidas(categoryData, category)
+
+    console.log("[v0] Filtered data - Entradas:", entradas.length, "Saidas:", saidas.length)
 
     return {
       ...mockTemplate,
-      entradas: categoryData
-        .filter(
-          (item: any) =>
-            (category === "caixa" && item.tipo === "Receita") ||
-            (category === "estoque" && item.tipo === "EntradaStock") ||
-            (category === "clientes" && item.status === "ativo") ||
-            (category === "fornecedores" && item.status === "ativo"),
-        )
-        .map((item: any, index: number) => ({
-          id: item.id || index,
-          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
-          valor: item.valor_total || item.valor || 0,
-          hora: item.created_at
-            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "00:00",
-        })),
-      saidas: categoryData
-        .filter(
-          (item: any) =>
-            (category === "caixa" && item.tipo === "Despesa") ||
-            (category === "estoque" && item.tipo === "SaidaStock") ||
-            (category === "clientes" && item.status === "inativo") ||
-            (category === "fornecedores" && item.status === "inativo"),
-        )
-        .map((item: any, index: number) => ({
-          id: item.id || index,
-          descricao: item.descricao || item.nome || `${category} ${index + 1}`,
-          valor: item.valor_total || item.valor || 0,
-          hora: item.created_at
-            ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "00:00",
-        })),
+      entradas: entradas.map((item: any, index: number) => ({
+        id: item.id || index,
+        descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+        valor: item.valor_total || item.valor || 0,
+        hora: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "00:00",
+        categoria: item.tipo || item.categoria || "Geral",
+      })),
+      saidas: saidas.map((item: any, index: number) => ({
+        id: item.id || index,
+        descricao: item.descricao || item.nome || `${category} ${index + 1}`,
+        valor: item.valor_total || item.valor || 0,
+        hora: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString("pt-BR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "00:00",
+        categoria: item.tipo || item.categoria || "Geral",
+      })),
       ultimasTransacoes: categoryData.slice(0, 10).map((item: any, index: number) => ({
         id: item.id || index,
         descricao: item.descricao || item.nome || `Transação ${index + 1}`,
@@ -570,6 +584,17 @@ function RelatorioPage() {
             })
           : "00:00",
       })),
+      pagamentos: {
+        dinheiro: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Dinheiro")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+        cartao: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Cartão")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+        transferencia: categoryData
+          .filter((item: any) => item.metodo_pagamento === "Digital" || item.metodo_pagamento === "Transferência")
+          .reduce((sum: number, item: any) => sum + (item.valor_total || 0), 0),
+      },
     }
   }
 
@@ -753,7 +778,7 @@ function RelatorioPage() {
           {/* Main Content */}
           <main className="flex-1 flex flex-col overflow-hidden">
             <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto">
-              <div className="max-w-7xl mx-auto space-y-6">
+              <div className="max-w-7xl mx-auto space-y-8">
                 {/* Header com Filtros - Mobile Responsive */}
                 <Card
                   className="bg-white shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300"
@@ -822,15 +847,6 @@ function RelatorioPage() {
                     </Select>
                   </CardHeader>
                 </Card>
-
-                <div className="bg-white rounded-lg shadow-sm border p-4">
-                  <AdvancedFilters
-                    filters={filters}
-                    onFiltersChange={handleFiltersChange}
-                    onApplyFilters={handleApplyFilters}
-                    onClearFilters={handleClearFilters}
-                  />
-                </div>
 
                 {isLoading && (
                   <Card className="shadow-lg border" style={{ borderColor: "#D1D5DB" }}>
@@ -1122,39 +1138,48 @@ function RelatorioPage() {
               </div>
             </div>
           </main>
-
-          {/* Mobile Bottom Navigation */}
-          <div className="lg:hidden">
-            <BottomNav activeTab="relatorio" />
-          </div>
         </div>
 
-        {/* Export Dialog */}
-        <ExportDialog open={exportDialogOpen} onOpenChange={setExportDialogOpen} onExport={handleExport} />
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="relatorio" />
+        </div>
 
-        {/* Enhanced Export Dialog */}
+        {/* Dialogs */}
+        <ExportDialog
+          open={exportDialogOpen}
+          onOpenChange={setExportDialogOpen}
+          onExport={handleExport}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
+        />
+
         <EnhancedExportDialog
           open={enhancedExportDialogOpen}
           onOpenChange={setEnhancedExportDialogOpen}
-          reportData={reportData}
-          category={selectedCategory}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
+          filters={filters}
         />
 
         <ReportPreviewDialog
           open={previewDialogOpen}
           onOpenChange={setPreviewDialogOpen}
-          category={selectedCategory}
+          onConfirm={handleConfirmExport}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
           format={selectedFormat}
-          onConfirmExport={handleConfirmExport}
-          reportData={data}
-          reportDate={selectedDate}
         />
 
         <ScheduleReportDialog
           open={scheduleDialogOpen}
           onOpenChange={setScheduleDialogOpen}
-          filters={filters}
           onScheduled={handleReportScheduled}
+          selectedCategory={selectedCategory}
+          filters={filters}
         />
       </div>
     </ProtectedRoute>

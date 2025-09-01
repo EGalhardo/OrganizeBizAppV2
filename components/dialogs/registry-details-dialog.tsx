@@ -175,6 +175,7 @@ export function RegistryDetailsDialog({ open, onOpenChange, category, selectedTy
           break
 
         case "transferencias":
+        case "transferências":
           const transferenciasData = await getTransferenciasData()
           if (transferenciasData) {
             if (selectedType === "Enviadas") {

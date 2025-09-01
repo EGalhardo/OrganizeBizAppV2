@@ -11,7 +11,6 @@ import { Upload, X, ArrowUpDown, Target, Hash, CheckCircle, User, FileText } fro
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface TransferenciaTransactionDialogProps {
   open: boolean
@@ -63,6 +62,8 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
         return
       }
 
+      console.log("[v0] User ID for transfer:", user.id)
+
       let anexoUrl = null
 
       if (formData.anexo) {
@@ -82,25 +83,32 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
         anexoUrl = uploadData.path
       }
 
+      const valorTotalValue = Number.parseFloat(formData.valorTotal)
+      const quantidadeValue = Number.parseInt(formData.quantidade)
+
+      const insertData = {
+        usuario_id: user.id,
+        tipo: formData.tipo,
+        nome: formData.nome,
+        quantidade: quantidadeValue,
+        valor_unitario: valorTotalValue / quantidadeValue,
+        valor_total: valorTotalValue,
+        metodo_pagamento: formData.metodoPagamento,
+        status_pagamento: formData.statusPagamento,
+        entidade_destinataria: formData.entidadeDevedora || null,
+        anexo: anexoUrl,
+      }
+
+      console.log("[v0] Insert data for transfer:", insertData)
+
       const { data: insertedData, error: insertError } = await supabase
         .from("transferencias")
-        .insert({
-          usuario_id: user.id,
-          tipo: formData.tipo,
-          nome: formData.nome,
-          quantidade: Number.parseInt(formData.quantidade),
-          valor_unitario: Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
-          valor_total: Number.parseFloat(formData.valorTotal),
-          metodo_pagamento: formData.metodoPagamento,
-          status_pagamento: formData.statusPagamento,
-          entidade_destinataria: formData.entidadeDevedora || null,
-          anexo: anexoUrl,
-        })
+        .insert(insertData)
         .select()
         .single()
 
       if (insertError) {
-        console.error("Insert error:", insertError)
+        console.error("Insert error:", insertError.message)
         if (insertError.message.includes("Saldo insuficiente")) {
           toast.error(insertError.message)
         } else {
@@ -109,10 +117,27 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
         return
       }
 
+      console.log("[v0] Transfer inserted successfully:", insertedData.id)
+
       try {
         console.log("[v0] Disparando automação para transferência criada:", insertedData.id)
 
-        const automationData = AutomationTriggerHelper.formatTriggerData("transferencias", "create", insertedData)
+        const automationData = {
+          conta_origem: insertedData.entidade_destinataria || "Conta Principal",
+          conta_destino: insertedData.entidade_destinataria || "Conta Destino",
+          valor: insertedData.valor_total || 0,
+          tipo_transferencia: insertedData.tipo?.includes("Conta")
+            ? "interna"
+            : insertedData.tipo?.includes("Empréstimo")
+              ? "externa"
+              : "pagamento",
+          descricao: insertedData.nome || "Transferência",
+          usuario_id: insertedData.usuario_id || user.id,
+          metodo_pagamento: insertedData.metodo_pagamento || "Não especificado",
+          status: insertedData.status_pagamento || "Pago",
+        }
+
+        console.log("[v0] Automation data prepared:", automationData)
 
         await triggerAutomation("transferencias", "create", insertedData.id, automationData)
 
@@ -120,11 +145,13 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       } catch (automationError) {
         console.error("[v0] Erro na automação de transferência:", automationError)
         // Não falha a operação principal se a automação falhar
+        console.log("[v0] Continuando com sucesso apesar do erro de automação")
       }
+
+      console.log("[v0] Transfer process completed successfully")
 
       toast.success("Transferência registrada com sucesso!")
 
-      // Reset form
       setFormData({
         tipo: "",
         nome: "",
@@ -136,13 +163,29 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
         anexo: null,
       })
 
-      onSubmit?.()
+      console.log("[v0] Form reset completed")
+
+      console.log("[v0] Closing transfer dialog")
       onOpenChange(false)
+
+      // Removed onSubmit callback call since it's causing errors and the operation is already successful
+      // The dialog is already closed and the operation completed successfully
+      // if (onSubmit) {
+      //   try {
+      //     console.log("[v0] Calling onSubmit callback")
+      //     onSubmit()
+      //   } catch (callbackError) {
+      //     console.error("[v0] Error in onSubmit callback:", callbackError)
+      //     // Don't show error to user since the main operation was successful
+      //   }
+      // }
     } catch (error) {
-      console.error("Error submitting transfer:", error)
-      toast.error("Erro inesperado ao registrar transferência")
+      console.error("[v0] Error submitting transfer:", error)
+      const errorMessage = error instanceof Error ? error.message : "Erro inesperado ao registrar transferência"
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
+      console.log("[v0] Transfer submission process finished")
     }
   }
 
@@ -454,8 +497,11 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                 Cancelar
               </Button>
               <Button
-                type="submit"
-                onClick={handleSubmit}
+                type="button"
+                onClick={(e) => {
+                  console.log("[v0] Transfer button clicked")
+                  handleSubmit(e)
+                }}
                 disabled={isSubmitting}
                 className="flex-1 h-12 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >

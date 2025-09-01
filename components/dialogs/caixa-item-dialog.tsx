@@ -24,7 +24,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
   const [formData, setFormData] = useState({
     nome: "",
     precoUnitario: "",
-    quantidade: "",
+    quantidade: "", // Added quantidade field
     foto: "",
   })
 
@@ -78,7 +78,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     }
 
     try {
-      // Obter usuário atual
       const {
         data: { user },
         error: authError,
@@ -96,45 +95,43 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
 
       let fotoUrl = formData.foto
 
-      // Se há uma foto selecionada, fazer upload para o bucket "produto"
       if (formData.foto && formData.foto.startsWith("blob:")) {
-        // Converter blob URL para arquivo
         const response = await fetch(formData.foto)
         const blob = await response.blob()
 
-        // Gerar nome único para o arquivo
         const timestamp = Date.now()
         const randomId = Math.random().toString(36).substring(2, 15)
         const fileName = `caixa-item-${timestamp}-${randomId}.jpg`
 
-        // Upload para o bucket "produto"
-        const { data: uploadData, error: uploadError } = await supabase.storage.from("produto").upload(fileName, blob, {
-          cacheControl: "3600",
-          upsert: false,
-        })
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produtos")
+          .upload(fileName, blob, {
+            cacheControl: "3600",
+            upsert: false,
+          })
 
         if (uploadError) {
           throw new Error(`Erro no upload da imagem: ${uploadError.message}`)
         }
 
-        // Obter URL pública da imagem
-        const { data: publicUrlData } = supabase.storage.from("produto").getPublicUrl(fileName)
+        const { data: publicUrlData } = supabase.storage.from("produtos").getPublicUrl(fileName)
 
         fotoUrl = publicUrlData.publicUrl
       }
 
-      // Registrar na tabela caixa-itens
       const { data, error } = await supabase
-        .from("caixa-itens")
+        .from("caixa_transactions")
         .insert([
           {
-            user_id: user.id,
-            nome: formData.nome,
-            preco_unitario: Number.parseFloat(formData.precoUnitario),
+            usuario_id: user.id,
+            tipo: "Receita", // Changed from "entrada" to match schema constraint
+            nome: formData.nome, // Added required nome field
+            descricao: `Adição de ${formData.quantidade} unidade(s) de ${formData.nome}`,
             quantidade: Number.parseInt(formData.quantidade),
-            foto_url: fotoUrl || null,
-            categoria: "caixa-itens",
-            created_at: new Date().toISOString(),
+            valor_unitario: Number.parseFloat(formData.precoUnitario), // Changed from preco_unitario
+            valor_total: Number.parseFloat(formData.precoUnitario) * Number.parseInt(formData.quantidade), // Changed from valor
+            metodo_pagamento: "Dinheiro", // Added required field with default value
+            // anexo: fotoUrl || null, // Temporarily removed anexo field due to schema cache error
           },
         ])
         .select()
@@ -145,22 +142,23 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
       }
 
       try {
-        console.log("[v0] Disparando automação para novo item do caixa:", data)
+        console.log("[v0] Disparando automação para nova transação do caixa:", data)
         const triggerData = AutomationTriggerHelper.formatTriggerData("caixa", "create", {
           id: data.id,
           nome: data.nome,
-          preco_unitario: data.preco_unitario,
+          descricao: data.descricao,
+          valor_total: data.valor_total,
           quantidade: data.quantidade,
-          foto_url: data.foto_url,
-          user_id: data.user_id,
+          valor_unitario: data.valor_unitario,
+          // anexo: data.anexo, // Temporarily removed anexo from automation trigger
+          usuario_id: data.usuario_id,
           created_at: data.created_at,
         })
 
         await triggerAutomation(triggerData)
-        console.log("[v0] Automação disparada com sucesso para item do caixa")
+        console.log("[v0] Automação disparada com sucesso para transação do caixa")
       } catch (automationError) {
         console.error("[v0] Erro na automação (não afeta operação principal):", automationError)
-        // Não quebrar a operação principal se a automação falhar
       }
 
       toast({
@@ -168,15 +166,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         description: "Item adicionado com sucesso.",
       })
 
-      // Chamar callback original se necessário
       await onSubmit({
         nome: formData.nome,
         precoUnitario: Number.parseFloat(formData.precoUnitario),
-        quantidade: Number.parseInt(formData.quantidade),
         foto: fotoUrl || undefined,
       })
 
-      // Reset form
       setFormData({
         nome: "",
         precoUnitario: "",
@@ -210,7 +205,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -228,10 +222,8 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Nome */}
               <div className="space-y-3">
                 <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Package className="w-4 h-4" />
@@ -248,7 +240,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
               </div>
 
-              {/* Preço Unitário */}
               <div className="space-y-3">
                 <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Sparkles className="w-4 h-4" />
@@ -271,7 +262,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 </div>
               </div>
 
-              {/* Quantidade */}
               <div className="space-y-3">
                 <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                   <Hash className="w-4 h-4" />
@@ -290,12 +280,10 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                 {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
               </div>
 
-              {/* Foto do Item - Novo Componente de Upload */}
               <CaixaItemUploader onUploadComplete={handleUploadComplete} onUploadError={handleUploadError} />
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button

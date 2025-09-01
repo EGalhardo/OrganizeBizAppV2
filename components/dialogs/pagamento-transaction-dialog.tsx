@@ -11,7 +11,6 @@ import { Upload, X, CreditCard, Target, Hash, CheckCircle, User, FileText } from
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface PagamentoTransactionDialogProps {
   open: boolean
@@ -46,6 +45,19 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       !formData.statusPagamento
     ) {
       toast.error("Por favor, preencha todos os campos obrigatórios")
+      return
+    }
+
+    const quantidade = Number.parseInt(formData.quantidade)
+    const valorTotal = Number.parseFloat(formData.valorTotal)
+
+    if (isNaN(quantidade) || quantidade <= 0) {
+      toast.error("Quantidade deve ser um número válido maior que zero")
+      return
+    }
+
+    if (isNaN(valorTotal) || valorTotal <= 0) {
+      toast.error("Valor total deve ser um número válido maior que zero")
       return
     }
 
@@ -88,9 +100,9 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
           usuario_id: user.id,
           tipo: formData.tipo,
           nome: formData.nome,
-          quantidade: Number.parseInt(formData.quantidade),
-          valor_unitario: Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
-          valor_total: Number.parseFloat(formData.valorTotal),
+          quantidade: quantidade,
+          valor_unitario: valorTotal / quantidade,
+          valor_total: valorTotal,
           metodo_pagamento: formData.metodoPagamento,
           status_pagamento: formData.statusPagamento,
           entidade_devedora: formData.entidadeDevedora || null,
@@ -108,14 +120,34 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       try {
         console.log("[v0] Disparando automação para pagamento criado:", insertedData.id)
 
-        const automationData = AutomationTriggerHelper.formatTriggerData("pagamentos", "create", insertedData)
+        const mapMetodoPagamento = (metodo: string): string => {
+          const mapping: Record<string, string> = {
+            dinheiro: "dinheiro",
+            cartao_credito: "cartao_credito",
+            cartao_debito: "cartao_debito",
+            transferencia: "transferencia",
+            pix: "transferencia", // Map PIX to transferencia
+            boleto: "transferencia", // Map Boleto to transferencia
+          }
+          return mapping[metodo] || "dinheiro"
+        }
+
+        const automationData = {
+          tipo_pagamento: mapMetodoPagamento(insertedData.metodo_pagamento || "dinheiro"),
+          valor: insertedData.valor_total || 0,
+          descricao: insertedData.nome || "",
+          entidade: insertedData.entidade_devedora || "",
+          status: insertedData.status_pagamento || "Pago",
+          quantidade: insertedData.quantidade || 1,
+          tipo_entidade: insertedData.tipo || "Cliente",
+        }
 
         await triggerAutomation("pagamentos", "create", insertedData.id, automationData)
 
         console.log("[v0] Automação de pagamento executada com sucesso")
       } catch (automationError) {
         console.error("[v0] Erro na automação de pagamento:", automationError)
-        // Não falha a operação principal se a automação falhar
+        // Automation errors don't affect the core payment functionality
       }
 
       toast.success("Pagamento registrado com sucesso!")
@@ -132,7 +164,6 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
         anexo: null,
       })
 
-      onSubmit?.()
       onOpenChange(false)
     } catch (error) {
       console.error("Error submitting payment:", error)
@@ -283,22 +314,49 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                       <SelectValue placeholder="Selecione o método" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      <SelectItem value="Dinheiro" className="hover:bg-yellow-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem value="dinheiro" className="hover:bg-yellow-50 rounded-lg mx-1 my-0.5 cursor-pointer">
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
                           Dinheiro
                         </div>
                       </SelectItem>
-                      <SelectItem value="Cartão" className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="cartao_credito"
+                        className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                          Cartão
+                          Cartão de Crédito
                         </div>
                       </SelectItem>
-                      <SelectItem value="Digital" className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                      <SelectItem
+                        value="cartao_debito"
+                        className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          Cartão de Débito
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="transferencia"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          Digital
+                          Transferência
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="pix" className="hover:bg-green-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                          PIX
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="boleto" className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          Boleto
                         </div>
                       </SelectItem>
                     </SelectContent>

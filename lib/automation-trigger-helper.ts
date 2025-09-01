@@ -20,6 +20,44 @@ export class AutomationTriggerHelper {
     }
   }
 
+  static formatTriggerData(
+    moduleType: string,
+    action: "create" | "update" | "delete",
+    transactionData: any,
+  ): AutomationTriggerData {
+    let formattedData: any
+
+    switch (moduleType) {
+      case "caixa":
+        formattedData = this.formatCaixaData(transactionData, action)
+        break
+      case "estoque":
+        formattedData = this.formatEstoqueData(transactionData, action)
+        break
+      case "clientes":
+        formattedData = this.formatClienteData(transactionData, action)
+        break
+      case "fornecedores":
+        formattedData = this.formatFornecedorData(transactionData, action)
+        break
+      case "pagamentos":
+        formattedData = this.formatPagamentoData(transactionData, action)
+        break
+      case "transferencias":
+        formattedData = this.formatTransferenciaData(transactionData, action)
+        break
+      default:
+        formattedData = transactionData
+    }
+
+    return {
+      moduleType: moduleType as "caixa" | "estoque" | "clientes" | "fornecedores" | "pagamentos" | "transferencias",
+      action,
+      recordId: transactionData.id || "",
+      data: formattedData,
+    }
+  }
+
   // Standardize data format for caixa module
   static formatCaixaData(transactionData: any, action: "create" | "update" | "delete"): any {
     return {

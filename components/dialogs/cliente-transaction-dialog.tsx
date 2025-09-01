@@ -12,7 +12,6 @@ import { Upload, X, Users, Target, Hash, CreditCard, CheckCircle, User, FileText
 import { createClient } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface ClienteTransactionDialogProps {
   open: boolean
@@ -32,7 +31,6 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
     observacoes: "",
     anexo: null as File | null,
   })
-  const [clientes, setClientes] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(false)
 
   const { triggerAutomation } = useAutomation()
@@ -67,7 +65,6 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
       }
 
       console.log("[v0] Clientes carregados com sucesso:", data?.length || 0)
-      setClientes(data || [])
     } catch (error) {
       console.error("[v0] Erro inesperado ao carregar clientes:", error)
       toast.error("Erro inesperado ao carregar clientes")
@@ -129,7 +126,7 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
         .from("cliente_transactions")
         .insert({
           usuario_id: user.id,
-          cliente_id: formData.cliente_id,
+          cliente_nome: formData.cliente_id,
           tipo: formData.tipo,
           nome: formData.nome,
           quantidade: Number.parseInt(formData.quantidade),
@@ -144,14 +141,29 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
         .single()
 
       if (insertError) {
-        toast.error("Erro ao registrar transação")
-        console.error("Erro ao inserir transação:", insertError)
+        console.error("[v0] Erro ao inserir transação:", insertError)
+        console.error("[v0] User ID being inserted:", user.id)
+        toast.error("Erro ao inserir transação: " + insertError.message)
         return
       }
 
       try {
         console.log("[v0] Disparando automação para transação cliente criada:", insertData)
-        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("clientes", "create", insertData))
+
+        const automationData = {
+          cliente_id: insertData.cliente_nome || formData.cliente_id, // Use cliente_nome from DB or form data
+          tipo_transacao:
+            insertData.tipo === "Venda" ? "venda" : insertData.tipo === "Pagamento" ? "receita" : "despesa", // Map to expected values
+          valor: insertData.valor_total, // Map valor_total to valor
+          nome: insertData.nome,
+          quantidade: insertData.quantidade,
+          metodo_pagamento: insertData.metodo_pagamento,
+          status_pagamento: insertData.status_pagamento,
+          entidade_devedora: insertData.entidade_devedora,
+          data: insertData.created_at,
+        }
+
+        await triggerAutomation("clientes", "create", insertData.id, automationData)
         console.log("[v0] Automação de transação cliente executada com sucesso")
       } catch (automationError) {
         console.error("[v0] Erro na automação de transação cliente:", automationError)
@@ -223,32 +235,19 @@ export function ClienteTransactionDialog({ open, onOpenChange }: ClienteTransact
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2 space-y-3">
-                  <Label htmlFor="cliente" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Label htmlFor="cliente_nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <User className="w-4 h-4" />
-                    Cliente
+                    Nome do Cliente
                   </Label>
-                  <Select
+                  <Input
+                    id="cliente_nome"
                     value={formData.cliente_id}
-                    onValueChange={(value) => setFormData({ ...formData, cliente_id: value })}
-                  >
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o cliente" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {clientes.map((cliente) => (
-                        <SelectItem
-                          key={cliente.id}
-                          value={cliente.id}
-                          className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                            {cliente.nome} - {cliente.email}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(e) => setFormData({ ...formData, cliente_id: e.target.value })}
+                    placeholder="Digite o nome do cliente"
+                    required
+                    disabled={isLoading}
+                    className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
                 </div>
 
                 <div className="space-y-3">

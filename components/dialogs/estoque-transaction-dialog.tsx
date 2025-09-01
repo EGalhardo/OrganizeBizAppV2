@@ -12,7 +12,6 @@ import type { EstoqueTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 import { supabase } from "@/lib/supabase"
 import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
@@ -120,7 +119,15 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
 
       try {
         console.log("[v0] Disparando automação para transação estoque criada:", insertData)
-        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("estoque", "create", insertData))
+        await triggerAutomation("estoque", "create", insertData.id, {
+          produto: insertData.nome,
+          quantidade: insertData.quantidade,
+          tipo_movimentacao: insertData.tipo === "EntradaStock" ? "entrada" : "saida",
+          valor_unitario: insertData.valor_total / insertData.quantidade,
+          valor_total: insertData.valor_total,
+          observacoes: insertData.observacoes || "create de estoque",
+          data_transacao: new Date().toISOString(),
+        })
         console.log("[v0] Automação de transação estoque executada com sucesso")
       } catch (automationError) {
         console.error("[v0] Erro na automação de transação estoque:", automationError)

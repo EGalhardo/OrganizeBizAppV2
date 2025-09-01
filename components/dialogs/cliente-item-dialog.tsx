@@ -84,14 +84,14 @@ export function ClienteItemDialog({ open, onOpenChange, onSubmit }: ClienteItemD
       }
 
       const { data: insertData, error: insertError } = await supabase
-        .from("cliente")
+        .from("clientes")
         .insert({
-          user_id: user.id,
+          usuario_id: user.id,
           nome: formData.nome,
-          contacto: formData.contacto,
+          telefone: formData.contacto,
           email: formData.email,
           nif: formData.nif || null,
-          foto_url: foto_url || null,
+          foto: foto_url || null,
           created_at: new Date().toISOString(),
         })
         .select()
