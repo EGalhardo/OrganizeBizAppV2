@@ -48,7 +48,7 @@ const categoryConfig = {
     icon: Package,
     tabs: ["entrada", "saida", "comparacao"],
     tabLabels: { entrada: "Entradas", saida: "Saídas", comparacao: "Comparativo" },
-    chartTypes: { entrada: "bar", saida: "bar", comparacao: "bar" },
+    chartTypes: { entrada: "bar", saida: "bar", comparacao: "area" },
     dataKeys: {
       entrada: { primary: "quantidade", name: "name", primaryLabel: "Entradas" },
       saida: { primary: "quantidade", name: "name", primaryLabel: "Saídas" },
@@ -66,10 +66,10 @@ const categoryConfig = {
     icon: Users,
     tabs: ["pagos", "devedores", "comparacao"],
     tabLabels: { pagos: "Pagos", devedores: "Devedores", comparacao: "Comparativo" },
-    chartTypes: { pagos: "bar", devedores: "bar", comparacao: "pie" },
+    chartTypes: { pagos: "pie", devedores: "pie", comparacao: "pie" },
     dataKeys: {
-      pagos: { primary: "valor_total", name: "name", primaryLabel: "Vendas" },
-      devedores: { primary: "valor_total", name: "name", primaryLabel: "Dívidas" },
+      pagos: { primary: "value", name: "name", primaryLabel: "Pagos" },
+      devedores: { primary: "value", name: "name", primaryLabel: "Devedores" },
       comparacao: { primary: "value", name: "name", primaryLabel: "Percentual" },
     },
   },
@@ -78,17 +78,11 @@ const categoryConfig = {
     icon: TrendingUp,
     tabs: ["pagos", "naopagos", "comparacao"],
     tabLabels: { pagos: "Pagos", naopagos: "Não Pagos", comparacao: "Comparativo" },
-    chartTypes: { pagos: "bar", naopagos: "bar", comparacao: "line" },
+    chartTypes: { pagos: "pie", naopagos: "pie", comparacao: "pie" },
     dataKeys: {
-      pagos: { primary: "valor_total", name: "name", primaryLabel: "Pagamentos" },
-      naopagos: { primary: "valor_total", name: "name", primaryLabel: "Pendentes" },
-      comparacao: {
-        primary: "pagos",
-        secondary: "pendentes",
-        name: "name",
-        primaryLabel: "Pagos",
-        secondaryLabel: "Pendentes",
-      },
+      pagos: { primary: "value", name: "name", primaryLabel: "Pagos" },
+      naopagos: { primary: "value", name: "name", primaryLabel: "Não Pagos" },
+      comparacao: { primary: "value", name: "name", primaryLabel: "Percentual" },
     },
   },
   transferencias: {
@@ -222,84 +216,135 @@ function AnalisePage() {
     const chartType = config.chartTypes[activeTab as keyof typeof config.chartTypes]
 
     if (activeTab === "comparacao") {
-      switch (selectedCategory) {
-        case "caixa":
-          return generateMonthlyComparisonData(categoryData, "receitas", "despesas")
-        case "estoque":
-          return generateProductComparisonData(categoryData, "entrada", "saida")
-        case "clientes":
-          return generatePieComparisonData(categoryData, "pagos", "devedores")
-        case "fornecedores":
-          return generateTimelineComparisonData(categoryData, "pagos", "naopagos")
-        case "transferencias":
-          return generateTimelineComparisonData(categoryData, "enviadas", "recebidas")
-        case "pagamentos":
-          return generateMethodComparisonData(categoryData)
-        default:
-          return []
-      }
+      return processComparisonData(categoryData, selectedCategory)
     }
 
     const currentData = categoryData[activeTab] || []
     return processDataForChart(currentData, selectedCategory, activeTab, chartType)
   }
 
-  const generateMonthlyComparisonData = (categoryData: any, key1: string, key2: string) => {
-    const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"]
-    return months.map((month) => ({
+  const processComparisonData = (categoryData: any, category: Category) => {
+    switch (category) {
+      case "caixa":
+        return processTimeSeriesComparison(categoryData, "receitas", "despesas")
+      case "estoque":
+        return processTimeSeriesComparison(categoryData, "entrada", "saida")
+      case "clientes":
+        return processStatusPieData(categoryData, ["Pagos", "Devedores"])
+      case "fornecedores":
+        return processStatusPieData(categoryData, ["Pagos", "Não Pagos", "Devedores"])
+      case "transferencias":
+        return processTimeSeriesComparison(categoryData, "enviadas", "recebidas")
+      case "pagamentos":
+        return processPaymentMethodData(categoryData)
+      default:
+        return []
+    }
+  }
+
+  const processTimeSeriesComparison = (categoryData: any, key1: string, key2: string) => {
+    const data1 = categoryData[key1] || []
+    const data2 = categoryData[key2] || []
+
+    if (data1.length === 0 && data2.length === 0) {
+      return []
+    }
+
+    const monthlyData: { [key: string]: { [key: string]: number } } = {}
+
+    data1.forEach((item: any) => {
+      const month = new Date(item.created_at || new Date()).toLocaleDateString("pt-BR", { month: "short" })
+      if (!monthlyData[month]) monthlyData[month] = {}
+      monthlyData[month][key1] = (monthlyData[month][key1] || 0) + (item.valor_total || 0)
+    })
+
+    data2.forEach((item: any) => {
+      const month = new Date(item.created_at || new Date()).toLocaleDateString("pt-BR", { month: "short" })
+      if (!monthlyData[month]) monthlyData[month] = {}
+      monthlyData[month][key2] = (monthlyData[month][key2] || 0) + (item.valor_total || 0)
+    })
+
+    return Object.entries(monthlyData).map(([month, values]) => ({
       name: month,
-      [key1]: Math.floor(Math.random() * 5000) + 2000,
-      [key2]: Math.floor(Math.random() * 3000) + 1000,
+      [key1]: values[key1] || 0,
+      [key2]: values[key2] || 0,
     }))
   }
 
-  const generateProductComparisonData = (categoryData: any, key1: string, key2: string) => {
-    const products = ["Produto A", "Produto B", "Produto C", "Produto D", "Produto E"]
-    return products.map((product) => ({
-      name: product,
-      [key1]: Math.floor(Math.random() * 100) + 30,
-      [key2]: Math.floor(Math.random() * 80) + 10,
+  const processStatusPieData = (categoryData: any, statuses: string[]) => {
+    const allData = Object.values(categoryData).flat() as any[]
+
+    if (allData.length === 0) {
+      return statuses.map((status, index) => ({
+        name: status,
+        value: 0,
+        fill: index === 0 ? "#10b981" : index === 1 ? "#ef4444" : "#f59e0b",
+      }))
+    }
+
+    const statusCounts = statuses.reduce(
+      (acc, status) => {
+        acc[status] = allData.filter(
+          (item) =>
+            item.status_pagamento === status ||
+            (status === "Pagos" && item.status_pagamento === "Pago") ||
+            (status === "Não Pagos" && item.status_pagamento === "Pendente") ||
+            (status === "Devedores" && item.status_pagamento === "Devedor"),
+        ).length
+        return acc
+      },
+      {} as { [key: string]: number },
+    )
+
+    return statuses.map((status, index) => ({
+      name: status,
+      value: statusCounts[status] || 0,
+      fill: index === 0 ? "#10b981" : index === 1 ? "#ef4444" : "#f59e0b",
     }))
   }
 
-  const generatePieComparisonData = (categoryData: any, key1: string, key2: string) => {
+  const processPaymentMethodData = (categoryData: any) => {
+    const allData = Object.values(categoryData).flat() as any[]
+
+    if (allData.length === 0) {
+      return [
+        { name: "Dinheiro", value: 0, fill: "#10b981" },
+        { name: "Cartão", value: 0, fill: "#3b82f6" },
+        { name: "Digital", value: 0, fill: "#8b5cf6" },
+      ]
+    }
+
+    const methodCounts = {
+      Dinheiro: allData.filter((item) => item.metodo_pagamento === "Dinheiro").length,
+      Cartão: allData.filter((item) => item.metodo_pagamento === "Cartão").length,
+      Digital: allData.filter((item) => item.metodo_pagamento === "Digital").length,
+    }
+
     return [
-      { name: "Pagos", value: Math.floor(Math.random() * 60) + 40, fill: "#10b981" },
-      { name: "Devedores", value: Math.floor(Math.random() * 40) + 20, fill: "#ef4444" },
-    ]
-  }
-
-  const generateTimelineComparisonData = (categoryData: any, key1: string, key2: string) => {
-    const days = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
-    return days.map((day) => ({
-      name: day,
-      [key1]: Math.floor(Math.random() * 2000) + 500,
-      [key2]: Math.floor(Math.random() * 2500) + 600,
-    }))
-  }
-
-  const generateMethodComparisonData = (categoryData: any) => {
-    return [
-      { name: "Dinheiro", value: Math.floor(Math.random() * 40) + 30, fill: "#10b981" },
-      { name: "Cartão", value: Math.floor(Math.random() * 35) + 25, fill: "#3b82f6" },
-      { name: "Digital", value: Math.floor(Math.random() * 25) + 15, fill: "#8b5cf6" },
+      { name: "Dinheiro", value: methodCounts.Dinheiro, fill: "#10b981" },
+      { name: "Cartão", value: methodCounts.Cartão, fill: "#3b82f6" },
+      { name: "Digital", value: methodCounts.Digital, fill: "#8b5cf6" },
     ]
   }
 
   const processDataForChart = (currentData: any[], category: Category, tab: string, chartType: string) => {
     if (!currentData.length) {
-      switch (chartType) {
-        case "area":
-          return generateTimeSeriesData()
-        case "bar":
-          return generateCategoryData()
-        case "line":
-          return generateTimeSeriesData()
-        case "pie":
-          return generatePieData()
-        default:
-          return []
-      }
+      return []
+    }
+
+    if (chartType === "pie") {
+      const aggregated: { [key: string]: number } = {}
+
+      currentData.forEach((item: any) => {
+        const key = item.status_pagamento || item.categoria || "Outros"
+        aggregated[key] = (aggregated[key] || 0) + (item.valor_total || 1)
+      })
+
+      return Object.entries(aggregated).map(([name, value], index) => ({
+        name,
+        value,
+        fill: index === 0 ? "#10b981" : index === 1 ? "#3b82f6" : "#8b5cf6",
+      }))
     }
 
     return currentData.map((item: any, index: number) => ({
@@ -309,31 +354,6 @@ function AnalisePage() {
       quantidade: item.quantidade || 0,
       date: item.created_at,
     }))
-  }
-
-  const generateTimeSeriesData = () => {
-    const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"]
-    return months.map((month) => ({
-      name: month,
-      value: Math.floor(Math.random() * 5000) + 1000,
-    }))
-  }
-
-  const generateCategoryData = () => {
-    const categories = ["Categoria A", "Categoria B", "Categoria C", "Categoria D", "Categoria E"]
-    return categories.map((category) => ({
-      name: category,
-      value: Math.floor(Math.random() * 100) + 20,
-    }))
-  }
-
-  const generatePieData = () => {
-    return [
-      { name: "Categoria A", value: 35, fill: "#10b981" },
-      { name: "Categoria B", value: 25, fill: "#3b82f6" },
-      { name: "Categoria C", value: 20, fill: "#8b5cf6" },
-      { name: "Categoria D", value: 20, fill: "#f59e0b" },
-    ]
   }
 
   const config = categoryConfig[selectedCategory]
@@ -444,7 +464,13 @@ function AnalisePage() {
                               <div className="h-80 bg-gray-50 rounded-lg p-4">
                                 <AnalysisChart
                                   title={`Análise de ${config.tabLabels[activeTab as keyof typeof config.tabLabels]}`}
-                                  chartType={activeTab === "comparacao" ? "comparison" : "single"}
+                                  chartType={
+                                    config.chartTypes[activeTab as keyof typeof config.chartTypes] === "pie"
+                                      ? "pie"
+                                      : activeTab === "comparacao"
+                                        ? "comparison"
+                                        : "single"
+                                  }
                                   chartColor="#10b981"
                                   chartStyle={config.chartTypes[activeTab as keyof typeof config.chartTypes] as any}
                                   data={getChartData()}
@@ -488,8 +514,8 @@ function AnalisePage() {
                                   </div>
                                   <div className="flex items-center gap-4">
                                     <div className="text-right">
-                                      {config.title === "Análise de Estoque" ? (
-                                        <p className="font-semibold text-gray-900">Kz {item.quantidade || 0}</p>
+                                      {selectedCategory === "estoque" ? (
+                                        <p className="font-semibold text-gray-900">Qtd: {item.quantidade || 0}</p>
                                       ) : (
                                         <p className="font-semibold text-gray-900">
                                           Kz {(item.valor_total || 0).toLocaleString()}
@@ -506,9 +532,11 @@ function AnalisePage() {
                                       <div className="flex items-center gap-1 mt-1">
                                         <div
                                           className={`w-2 h-2 rounded-full ${
-                                            activeTab === "receitas"
+                                            activeTab === "receitas" || activeTab === "pagos" || activeTab === "entrada"
                                               ? "bg-green-500"
-                                              : activeTab === "despesas"
+                                              : activeTab === "despesas" ||
+                                                  activeTab === "devedores" ||
+                                                  activeTab === "saida"
                                                 ? "bg-red-500"
                                                 : "bg-blue-500"
                                           }`}
