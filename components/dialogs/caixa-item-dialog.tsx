@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { CaixaItem } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
-import { TrendingUp, Package, Sparkles } from "lucide-react"
+import { TrendingUp, Package, Sparkles, Hash } from "lucide-react"
 import { CaixaItemUploader } from "@/components/caixa-item-uploader"
 import { supabase } from "@/lib/supabase"
 import { useAutomation } from "@/hooks/use-automation"
@@ -24,11 +24,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
   const [formData, setFormData] = useState({
     nome: "",
     precoUnitario: "",
+    quantidade: "", // Added quantidade field
     foto: "",
   })
 
   const [isLoading, setIsLoading] = useState(false)
-  const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string }>({})
+  const [errors, setErrors] = useState<{ nome?: string; precoUnitario?: string; quantidade?: string }>({})
   const { toast } = useToast()
   const { triggerAutomation } = useAutomation()
 
@@ -50,7 +51,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     setErrors({})
 
     let hasErrors = false
-    const newErrors: { nome?: string; precoUnitario?: string } = {}
+    const newErrors: { nome?: string; precoUnitario?: string; quantidade?: string } = {}
 
     if (!formData.nome) {
       newErrors.nome = "O nome do item é obrigatório."
@@ -58,6 +59,10 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     }
     if (!formData.precoUnitario || Number.parseFloat(formData.precoUnitario) <= 0) {
       newErrors.precoUnitario = "O preço unitário deve ser um número positivo."
+      hasErrors = true
+    }
+    if (!formData.quantidade || Number.parseInt(formData.quantidade) <= 0) {
+      newErrors.quantidade = "A quantidade deve ser um número positivo."
       hasErrors = true
     }
 
@@ -98,29 +103,33 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         const randomId = Math.random().toString(36).substring(2, 15)
         const fileName = `caixa-item-${timestamp}-${randomId}.jpg`
 
-        const { data: uploadData, error: uploadError } = await supabase.storage.from("produto").upload(fileName, blob, {
-          cacheControl: "3600",
-          upsert: false,
-        })
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produtos")
+          .upload(fileName, blob, {
+            cacheControl: "3600",
+            upsert: false,
+          })
 
         if (uploadError) {
           throw new Error(`Erro no upload da imagem: ${uploadError.message}`)
         }
 
-        const { data: publicUrlData } = supabase.storage.from("produto").getPublicUrl(fileName)
+        const { data: publicUrlData } = supabase.storage.from("produtos").getPublicUrl(fileName)
 
         fotoUrl = publicUrlData.publicUrl
       }
 
       const { data, error } = await supabase
-        .from("caixa_items")
+        .from("caixa_transactions")
         .insert([
           {
             usuario_id: user.id,
-            nome: formData.nome,
+            tipo: "entrada",
+            descricao: formData.nome,
+            valor: Number.parseFloat(formData.precoUnitario) * Number.parseInt(formData.quantidade),
+            quantidade: Number.parseInt(formData.quantidade),
             preco_unitario: Number.parseFloat(formData.precoUnitario),
             foto: fotoUrl || null,
-            categoria: "caixa-itens",
             created_at: new Date().toISOString(),
           },
         ])
@@ -132,10 +141,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
       }
 
       try {
-        console.log("[v0] Disparando automação para novo item do caixa:", data)
+        console.log("[v0] Disparando automação para nova transação do caixa:", data)
         const triggerData = AutomationTriggerHelper.formatTriggerData("caixa", "create", {
           id: data.id,
-          nome: data.nome,
+          descricao: data.descricao,
+          valor: data.valor,
+          quantidade: data.quantidade,
           preco_unitario: data.preco_unitario,
           foto: data.foto,
           usuario_id: data.usuario_id,
@@ -143,7 +154,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         })
 
         await triggerAutomation(triggerData)
-        console.log("[v0] Automação disparada com sucesso para item do caixa")
+        console.log("[v0] Automação disparada com sucesso para transação do caixa")
       } catch (automationError) {
         console.error("[v0] Erro na automação (não afeta operação principal):", automationError)
       }
@@ -162,6 +173,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
       setFormData({
         nome: "",
         precoUnitario: "",
+        quantidade: "",
         foto: "",
       })
       onOpenChange(false)
@@ -181,6 +193,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
     setFormData({
       nome: "",
       precoUnitario: "",
+      quantidade: "",
       foto: "",
     })
     onOpenChange(false)
@@ -245,6 +258,24 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
                   {errors.precoUnitario && <p className="text-red-500 text-sm mt-1">{errors.precoUnitario}</p>}
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">Kz</div>
                 </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Hash className="w-4 h-4" />
+                  Quantidade
+                </Label>
+                <Input
+                  id="quantidade"
+                  type="number"
+                  min="1"
+                  value={formData.quantidade}
+                  onChange={(e) => setFormData({ ...formData, quantidade: e.target.value })}
+                  placeholder="1"
+                  required
+                  className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
+                />
+                {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
               </div>
 
               <CaixaItemUploader onUploadComplete={handleUploadComplete} onUploadError={handleUploadError} />
