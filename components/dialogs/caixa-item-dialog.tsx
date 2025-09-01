@@ -132,7 +132,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
             nome: formData.nome,
             preco_unitario: Number.parseFloat(formData.precoUnitario),
             quantidade: Number.parseInt(formData.quantidade),
-            foto_url: fotoUrl || null,
+            foto: fotoUrl || null,
             categoria: "caixa-itens",
             created_at: new Date().toISOString(),
           },
@@ -151,7 +151,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
           nome: data.nome,
           preco_unitario: data.preco_unitario,
           quantidade: data.quantidade,
-          foto_url: data.foto_url,
+          foto: data.foto,
           usuario_id: data.usuario_id,
           created_at: data.created_at,
         })
