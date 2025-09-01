@@ -109,15 +109,15 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
         fotoUrl = publicUrl
       }
 
-      // Registrar na tabela estoque-itens
+      // Registrar na tabela estoque_items
       const { data: insertData, error: insertError } = await supabase
-        .from("estoque-itens")
+        .from("estoque_items")
         .insert({
-          user_id: user.id,
+          usuario_id: user.id,
           nome: formData.nome,
           preco_unitario: Number.parseFloat(formData.precoUnitario),
-          quantidade: Number.parseInt(formData.quantidade),
-          foto_url: fotoUrl || null,
+          quantidade_atual: Number.parseInt(formData.quantidade),
+          foto: fotoUrl || null,
           categoria: "estoque-itens",
           created_at: new Date().toISOString(),
         })

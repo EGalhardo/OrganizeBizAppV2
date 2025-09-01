@@ -123,12 +123,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         fotoUrl = publicUrlData.publicUrl
       }
 
-      // Registrar na tabela caixa-itens
+      // Registrar na tabela caixa_items
       const { data, error } = await supabase
-        .from("caixa-itens")
+        .from("caixa_items")
         .insert([
           {
-            user_id: user.id,
+            usuario_id: user.id,
             nome: formData.nome,
             preco_unitario: Number.parseFloat(formData.precoUnitario),
             quantidade: Number.parseInt(formData.quantidade),
@@ -152,7 +152,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
           preco_unitario: data.preco_unitario,
           quantidade: data.quantidade,
           foto_url: data.foto_url,
-          user_id: data.user_id,
+          usuario_id: data.usuario_id,
           created_at: data.created_at,
         })
 
