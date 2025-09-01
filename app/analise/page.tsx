@@ -1335,7 +1335,7 @@ function AnalisePage() {
                                               <span className="text-sm text-gray-600">Total:</span>
                                               <span className="font-medium text-emerald-600">
                                                 <AnimatedCounter
-                                                  value={data.clientes.comparacao[0].totalPagos}
+                                                  value={data.clientes.comparacao?.[0]?.totalPagos || 0}
                                                   suffix=" clientes"
                                                   formatAsUnits
                                                 />
@@ -1345,7 +1345,7 @@ function AnalisePage() {
                                               <span className="text-sm text-gray-600">Valor:</span>
                                               <span className="font-medium text-emerald-600">
                                                 <AnimatedCounter
-                                                  value={data.clientes.comparacao[0].valorPagos}
+                                                  value={data.clientes.comparacao?.[0]?.valorPagos || 0}
                                                   prefix="Kz "
                                                 />
                                               </span>
@@ -1355,10 +1355,10 @@ function AnalisePage() {
                                               <span className="font-bold text-emerald-600">
                                                 <AnimatedCounter
                                                   value={
-                                                    (data.clientes.comparacao[0].totalPagos /
-                                                      (data.clientes.comparacao[0].totalPagos +
-                                                        data.clientes.comparacao[0].totalDevedores)) *
-                                                    100
+                                                    ((data.clientes.comparacao?.[0]?.totalPagos || 0) /
+                                                      ((data.clientes.comparacao?.[0]?.totalPagos || 0) +
+                                                        (data.clientes.comparacao?.[0]?.totalDevedores || 0))) *
+                                                      100 || 0
                                                   }
                                                   suffix="%"
                                                   formatAsUnits
@@ -1399,10 +1399,10 @@ function AnalisePage() {
                                               <span className="font-bold text-red-600">
                                                 <AnimatedCounter
                                                   value={
-                                                    (data.clientes.comparacao[0].totalDevedores /
-                                                      (data.clientes.comparacao[0].totalPagos +
-                                                        data.clientes.comparacao[0].totalDevedores)) *
-                                                    100
+                                                    ((data.clientes.comparacao?.[0]?.totalDevedores || 0) /
+                                                      ((data.clientes.comparacao?.[0]?.totalPagos || 0) +
+                                                        (data.clientes.comparacao?.[0]?.totalDevedores || 0))) *
+                                                      100 || 0
                                                   }
                                                   suffix="%"
                                                   formatAsUnits
@@ -1598,7 +1598,7 @@ function AnalisePage() {
                                               <span className="text-sm text-gray-600">Total:</span>
                                               <span className="font-medium text-emerald-600">
                                                 <AnimatedCounter
-                                                  value={data.fornecedores.comparacao[0].totalPagos}
+                                                  value={data.fornecedores.comparacao?.[0]?.totalPagos || 0}
                                                   suffix=" fornecedores"
                                                   formatAsUnits
                                                 />
@@ -1608,7 +1608,7 @@ function AnalisePage() {
                                               <span className="text-sm text-gray-600">Valor:</span>
                                               <span className="font-medium text-emerald-600">
                                                 <AnimatedCounter
-                                                  value={data.fornecedores.comparacao[0].valorPagos}
+                                                  value={data.fornecedores.comparacao?.[0]?.valorPagos || 0}
                                                   prefix="Kz "
                                                 />
                                               </span>
@@ -1618,10 +1618,10 @@ function AnalisePage() {
                                               <span className="font-bold text-emerald-600">
                                                 <AnimatedCounter
                                                   value={
-                                                    (data.fornecedores.comparacao[0].totalPagos /
-                                                      (data.fornecedores.comparacao[0].totalPagos +
-                                                        data.fornecedores.comparacao[0].totalNaoPagos)) *
-                                                    100
+                                                    ((data.fornecedores.comparacao?.[0]?.totalPagos || 0) /
+                                                      ((data.fornecedores.comparacao?.[0]?.totalPagos || 0) +
+                                                        (data.fornecedores.comparacao?.[0]?.totalNaoPagos || 0))) *
+                                                      100 || 0
                                                   }
                                                   suffix="%"
                                                   formatAsUnits
@@ -1652,7 +1652,7 @@ function AnalisePage() {
                                               <span className="text-sm text-gray-600">Valor:</span>
                                               <span className="font-medium text-red-600">
                                                 <AnimatedCounter
-                                                  value={data.fornecedores.comparacao[0].valorNaoPagos}
+                                                  value={data.fornecedores.comparacao?.[0]?.valorNaoPagos || 0}
                                                   prefix="Kz "
                                                 />
                                               </span>
@@ -1662,10 +1662,10 @@ function AnalisePage() {
                                               <span className="font-bold text-red-600">
                                                 <AnimatedCounter
                                                   value={
-                                                    (data.fornecedores.comparacao[0].totalNaoPagos /
-                                                      (data.fornecedores.comparacao[0].totalPagos +
-                                                        data.fornecedores.comparacao[0].totalNaoPagos)) *
-                                                    100
+                                                    ((data.fornecedores.comparacao?.[0]?.totalNaoPagos || 0) /
+                                                      ((data.fornecedores.comparacao?.[0]?.totalPagos || 0) +
+                                                        (data.fornecedores.comparacao?.[0]?.totalNaoPagos || 0))) *
+                                                      100 || 0
                                                   }
                                                   suffix="%"
                                                   formatAsUnits
