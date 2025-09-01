@@ -131,7 +131,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
             valor_unitario: Number.parseFloat(formData.precoUnitario), // Changed from preco_unitario
             valor_total: Number.parseFloat(formData.precoUnitario) * Number.parseInt(formData.quantidade), // Changed from valor
             metodo_pagamento: "Dinheiro", // Added required field with default value
-            anexo: fotoUrl || null, // Changed from foto to anexo
+            // anexo: fotoUrl || null, // Temporarily removed anexo field due to schema cache error
           },
         ])
         .select()
@@ -150,7 +150,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
           valor_total: data.valor_total,
           quantidade: data.quantidade,
           valor_unitario: data.valor_unitario,
-          anexo: data.anexo,
+          // anexo: data.anexo, // Temporarily removed anexo from automation trigger
           usuario_id: data.usuario_id,
           created_at: data.created_at,
         })
