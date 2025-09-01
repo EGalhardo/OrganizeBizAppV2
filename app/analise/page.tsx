@@ -95,100 +95,139 @@ const categoryConfig = {
   },
 }
 
-// Dados simulados para demonstração
-const initialMockData = {
+const fallbackMockData = {
   caixa: {
     receitas: [
-      { id: 1, descricao: "Venda de Produtos", valor: 15000, data: "2024-01-15", categoria: "Vendas" },
-      { id: 2, descricao: "Prestação de Serviços", valor: 8500, data: "2024-01-14", categoria: "Serviços" },
-      { id: 3, descricao: "Comissões", valor: 2300, data: "2024-01-13", categoria: "Comissões" },
+      {
+        id: 1,
+        descricao: "Dados não disponíveis",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+        categoria: "Sistema",
+      },
     ],
     despesas: [
-      { id: 1, descricao: "Aluguel", valor: 5000, data: "2024-01-15", categoria: "Fixas" },
-      { id: 2, descricao: "Energia Elétrica", valor: 800, data: "2024-01-14", categoria: "Utilidades" },
-      { id: 3, descricao: "Material de Escritório", valor: 450, data: "2024-01-13", categoria: "Suprimentos" },
+      {
+        id: 1,
+        descricao: "Dados não disponíveis",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+        categoria: "Sistema",
+      },
     ],
-    comparacao: [
-      { periodo: "Janeiro", receitas: 25800, despesas: 6250, saldo: 19550 },
-      { periodo: "Dezembro", receitas: 22400, despesas: 5800, saldo: 16600 },
-      { periodo: "Novembro", receitas: 28100, despesas: 6100, saldo: 22000 },
-    ],
+    comparacao: [{ periodo: "Atual", receitas: 0, despesas: 0, saldo: 0 }],
   },
   estoque: {
     entrada: [
-      { id: 1, produto: "Produto A", quantidade: 100, valor: 5000, data: "2024-01-15" },
-      { id: 2, produto: "Produto B", quantidade: 50, valor: 2500, data: "2024-01-14" },
-      { id: 3, produto: "Produto C", quantidade: 75, valor: 3750, data: "2024-01-13" },
+      {
+        id: 1,
+        produto: "Dados não disponíveis",
+        quantidade: 0,
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
     saida: [
-      { id: 1, produto: "Produto A", quantidade: 30, valor: 1500, data: "2024-01-15" },
-      { id: 2, produto: "Produto B", quantidade: 20, valor: 1000, data: "2024-01-14" },
-      { id: 3, produto: "Produto C", quantidade: 25, valor: 1250, data: "2024-01-13" },
+      {
+        id: 1,
+        produto: "Dados não disponíveis",
+        quantidade: 0,
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
-    comparacao: [
-      { produto: "Produto A", estoque: 70, valorUnitario: 50, valorTotal: 3500 },
-      { produto: "Produto B", estoque: 30, valorUnitario: 50, valorTotal: 1500 },
-      { produto: "Produto C", estoque: 50, valorUnitario: 50, valorTotal: 2500 },
-    ],
+    comparacao: [{ produto: "Sistema", estoque: 0, valorUnitario: 0, valorTotal: 0 }],
   },
   clientes: {
     pagos: [
-      { id: 1, nome: "João Silva", valor: 15000, status: "Pago", data: "2024-01-15" },
-      { id: 2, nome: "Maria Santos", valor: 8500, status: "Pago", data: "2024-01-14" },
-      { id: 3, nome: "Pedro Costa", valor: 12300, status: "Pago", data: "2024-01-13" },
+      {
+        id: 1,
+        nome: "Dados não disponíveis",
+        valor: 0,
+        status: "Sistema",
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
     devedores: [
-      { id: 4, nome: "Ana Oliveira", valor: 5000, status: "Devedor", data: "2024-01-10" },
-      { id: 5, nome: "Carlos Lima", valor: 3200, status: "Devedor", data: "2024-01-08" },
-      { id: 6, nome: "Lucia Ferreira", valor: 7800, status: "Devedor", data: "2024-01-05" },
+      {
+        id: 1,
+        nome: "Dados não disponíveis",
+        valor: 0,
+        status: "Sistema",
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
-    comparacao: [{ totalPagos: 3, totalDevedores: 3, valorPagos: 35800, valorDevedores: 16000 }],
+    comparacao: [{ totalPagos: 0, totalDevedores: 0, valorPagos: 0, valorDevedores: 0 }],
   },
   fornecedores: {
     pagos: [
-      { id: 1, nome: "Fornecedor A", valor: 15000, status: "Pago", data: "2024-01-15" },
-      { id: 2, nome: "Fornecedor B", valor: 8500, status: "Pago", data: "2024-01-14" },
-      { id: 3, nome: "Fornecedor C", valor: 12300, status: "Pago", data: "2024-01-13" },
+      {
+        id: 1,
+        nome: "Dados não disponíveis",
+        valor: 0,
+        status: "Sistema",
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
     naopagos: [
-      { id: 4, nome: "Fornecedor D", valor: 5000, status: "Não Pago", data: "2024-01-10" },
-      { id: 5, nome: "Fornecedor E", valor: 3200, status: "Não Pago", data: "2024-01-08" },
-      { id: 6, nome: "Fornecedor F", valor: 7800, status: "Não Pago", data: "2024-01-05" },
+      {
+        id: 1,
+        nome: "Dados não disponíveis",
+        valor: 0,
+        status: "Sistema",
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
-    comparacao: [{ totalPagos: 28, totalNaoPagos: 11, valorPagos: 285400, valorNaoPagos: 112800 }],
+    comparacao: [{ totalPagos: 0, totalNaoPagos: 0, valorPagos: 0, valorNaoPagos: 0 }],
   },
   transferencias: {
     enviadas: [
-      { id: 1, destino: "Conta Poupança", valor: 5000, data: "2024-01-15", tipo: "Transferência Interna" },
-      { id: 2, destino: "João Silva", valor: 2500, data: "2024-01-14", tipo: "PIX" },
-      { id: 3, destino: "Fornecedor ABC", valor: 8000, data: "2024-01-13", tipo: "TED" },
+      {
+        id: 1,
+        destino: "Dados não disponíveis",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+        tipo: "Sistema",
+      },
     ],
     recebidas: [
-      { id: 1, origem: "Cliente Premium", valor: 12000, data: "2024-01-15", tipo: "PIX" },
-      { id: 2, origem: "Conta Investimento", valor: 3500, data: "2024-01-14", tipo: "Transferência Interna" },
-      { id: 3, origem: "Maria Santos", valor: 1800, data: "2024-01-13", tipo: "TED" },
+      {
+        id: 1,
+        origem: "Dados não disponíveis",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+        tipo: "Sistema",
+      },
     ],
-    comparacao: [
-      { periodo: "Janeiro", enviadas: 15500, recebidas: 17300, saldo: 1800 },
-      { periodo: "Dezembro", enviadas: 12400, recebidas: 15800, saldo: 3400 },
-      { periodo: "Novembro", enviadas: 18100, recebidas: 16200, saldo: -1900 },
-    ],
+    comparacao: [{ periodo: "Atual", enviadas: 0, recebidas: 0, saldo: 0 }],
   },
   pagamentos: {
     dinheiro: [
-      { id: 1, descricao: "Venda à Vista", tipo: "Receita", valor: 2500, data: "2024-01-15" },
-      { id: 2, descricao: "Compra de Material", tipo: "Despesa", valor: 800, data: "2024-01-14" },
-      { id: 3, descricao: "Serviço Prestado", tipo: "Receita", valor: 1200, data: "2024-01-13" },
+      {
+        id: 1,
+        descricao: "Dados não disponíveis",
+        tipo: "Sistema",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
     cartao: [
-      { id: 1, descricao: "Venda Cartão", tipo: "Receita", valor: 8500, data: "2024-01-15" },
-      { id: 2, descricao: "Compra Equipamento", tipo: "Despesa", valor: 3200, data: "2024-01-14" },
-      { id: 3, descricao: "Assinatura Software", tipo: "Despesa", valor: 450, data: "2024-01-13" },
+      {
+        id: 1,
+        descricao: "Dados não disponíveis",
+        tipo: "Sistema",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
     digital: [
-      { id: 1, descricao: "PIX Recebido", tipo: "Receita", valor: 5500, data: "2024-01-15" },
-      { id: 2, descricao: "Pagamento Online", tipo: "Despesa", valor: 1200, data: "2024-01-14" },
-      { id: 3, descricao: "Transferência Digital", tipo: "Receita", valor: 3800, data: "2024-01-13" },
+      {
+        id: 1,
+        descricao: "Dados não disponíveis",
+        tipo: "Sistema",
+        valor: 0,
+        data: new Date().toISOString().split("T")[0],
+      },
     ],
   },
 }
@@ -202,11 +241,25 @@ function AnalisePage() {
   const [selectedCategory, setSelectedCategory] = useState<Category>("caixa")
   const [activeTab, setActiveTab] = useState<string>("receitas")
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
-  const [data, setData] = useState(initialMockData) // Use state for mutable data
+  const [data, setData] = useState<any>({
+    caixa: { receitas: [], despesas: [], comparacao: [] },
+    estoque: { entrada: [], saida: [], comparacao: [] },
+    clientes: { pagos: [], devedores: [], comparacao: [] },
+    fornecedores: { pagos: [], naopagos: [], comparacao: [] },
+    transferencias: { enviadas: [], recebidas: [], comparacao: [] },
+    pagamentos: { dinheiro: [], cartao: [], digital: [] },
+  })
   const [itemToDelete, setItemToDelete] = useState<{ category: Category; tab: string; id: number } | null>(null)
   const [realTimeData, setRealTimeData] = useState<any>(null)
   const [kpis, setKPIs] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState<Record<Category, boolean>>({
+    caixa: false,
+    estoque: false,
+    clientes: false,
+    fornecedores: false,
+    transferencias: false,
+    pagamentos: false,
+  })
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -247,54 +300,246 @@ function AnalisePage() {
     setActiveTab(config.tabs[0])
   }, [selectedCategory])
 
+  const transformSupabaseData = (supabaseData: any, category: Category) => {
+    if (!supabaseData) return null
+
+    console.log(`[v0] Transforming data for ${category}:`, supabaseData)
+
+    switch (category) {
+      case "caixa":
+        return {
+          receitas: (supabaseData.receitas || []).map((item: any) => ({
+            id: item.id,
+            descricao: item.nome || item.descricao || "Transação",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+            categoria: item.categoria || "Receita",
+          })),
+          despesas: (supabaseData.despesas || []).map((item: any) => ({
+            id: item.id,
+            descricao: item.nome || item.descricao || "Transação",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+            categoria: item.categoria || "Despesa",
+          })),
+          comparacao: (supabaseData.comparacao || []).map((item: any) => ({
+            periodo: item.mes || "Atual",
+            receitas: item.receitas || 0,
+            despesas: item.despesas || 0,
+            saldo: (item.receitas || 0) - (item.despesas || 0),
+          })),
+        }
+
+      case "estoque":
+        return {
+          entrada: (supabaseData.entrada || []).map((item: any) => ({
+            id: item.id,
+            produto: item.nome || "Produto",
+            quantidade: item.quantidade || 0,
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          saida: (supabaseData.saida || []).map((item: any) => ({
+            id: item.id,
+            produto: item.nome || "Produto",
+            quantidade: item.quantidade || 0,
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          comparacao: (supabaseData.comparacao || []).map((item: any) => ({
+            produto: item.produto || "Total",
+            estoque: (item.entradas || 0) - (item.saidas || 0),
+            valorUnitario: 50, // Default value
+            valorTotal: ((item.entradas || 0) - (item.saidas || 0)) * 50,
+          })),
+        }
+
+      case "clientes":
+        return {
+          pagos: (supabaseData.pagos || []).map((item: any) => ({
+            id: item.id,
+            nome: item.clientes?.nome || item.nome || "Cliente",
+            valor: item.valor_total || 0,
+            status: "Pago",
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          devedores: (supabaseData.devedores || []).map((item: any) => ({
+            id: item.id,
+            nome: item.clientes?.nome || item.nome || "Cliente",
+            valor: item.valor_total || 0,
+            status: "Devedor",
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          comparacao: (supabaseData.comparacao || []).map((item: any) => ({
+            totalPagos: item.pagos || 0,
+            totalDevedores: item.devedores || 0,
+            valorPagos: item.total_valor || 0,
+            valorDevedores: item.total_valor || 0,
+          })),
+        }
+
+      case "fornecedores":
+        return {
+          pagos: (supabaseData.pagos || []).map((item: any) => ({
+            id: item.id,
+            nome: item.fornecedores?.nome || item.nome || "Fornecedor",
+            valor: item.valor_total || 0,
+            status: "Pago",
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          naopagos: (supabaseData.naopagos || []).map((item: any) => ({
+            id: item.id,
+            nome: item.fornecedores?.nome || item.nome || "Fornecedor",
+            valor: item.valor_total || 0,
+            status: "Não Pago",
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          comparacao: (supabaseData.comparacao || []).map((item: any) => ({
+            totalPagos: item.pagos || 0,
+            totalNaoPagos: item.nao_pagos || 0,
+            valorPagos: item.total_devido || 0,
+            valorNaoPagos: item.total_devido || 0,
+          })),
+        }
+
+      case "transferencias":
+        return {
+          enviadas: (supabaseData.enviadas || []).map((item: any) => ({
+            id: item.id,
+            destino: item.entidade_destinataria || item.nome || "Destino",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+            tipo: item.tipo || "Transferência",
+          })),
+          recebidas: (supabaseData.recebidas || []).map((item: any) => ({
+            id: item.id,
+            origem: item.entidade_destinataria || item.nome || "Origem",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+            tipo: item.tipo || "Transferência",
+          })),
+          comparacao: (supabaseData.comparacao || []).map((item: any) => ({
+            periodo: item.mes || "Atual",
+            enviadas: item.enviadas || 0,
+            recebidas: item.recebidas || 0,
+            saldo: (item.recebidas || 0) - (item.enviadas || 0),
+          })),
+        }
+
+      case "pagamentos":
+        return {
+          dinheiro: (supabaseData.dinheiro || []).map((item: any) => ({
+            id: item.id,
+            descricao: item.nome || "Pagamento",
+            tipo: item.tipo || "Receita",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          cartao: (supabaseData.cartao || []).map((item: any) => ({
+            id: item.id,
+            descricao: item.nome || "Pagamento",
+            tipo: item.tipo || "Receita",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+          digital: (supabaseData.digital || []).map((item: any) => ({
+            id: item.id,
+            descricao: item.nome || "Pagamento",
+            tipo: item.tipo || "Receita",
+            valor: item.valor_total || 0,
+            data: item.created_at
+              ? new Date(item.created_at).toISOString().split("T")[0]
+              : new Date().toISOString().split("T")[0],
+          })),
+        }
+
+      default:
+        return null
+    }
+  }
+
   const loadCategoryData = async (category: Category) => {
     console.log(`[v0] Loading data for category: ${category}`)
-    setLoading(true)
+    setLoading((prev) => ({ ...prev, [category]: true }))
 
     try {
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Data loading timeout")), 10000),
       )
 
-      let categoryData
+      let supabaseData
 
       console.log("[v0] Fetching data for category:", category)
       switch (category) {
         case "caixa":
           console.log("[v0] Calling getCaixaData()")
-          categoryData = await Promise.race([getCaixaData(), timeoutPromise])
+          supabaseData = await Promise.race([getCaixaData(), timeoutPromise])
           break
         case "estoque":
           console.log("[v0] Calling getEstoqueData()")
-          categoryData = await Promise.race([getEstoqueData(), timeoutPromise])
+          supabaseData = await Promise.race([getEstoqueData(), timeoutPromise])
           break
         case "clientes":
           console.log("[v0] Calling getClientesData()")
-          categoryData = await Promise.race([getClientesData(), timeoutPromise])
+          supabaseData = await Promise.race([getClientesData(), timeoutPromise])
           break
         case "fornecedores":
           console.log("[v0] Calling getFornecedoresData()")
-          categoryData = await Promise.race([getFornecedoresData(), timeoutPromise])
+          supabaseData = await Promise.race([getFornecedoresData(), timeoutPromise])
           break
         case "transferencias":
           console.log("[v0] Calling getTransferenciasData()")
-          categoryData = await Promise.race([getTransferenciasData(), timeoutPromise])
+          supabaseData = await Promise.race([getTransferenciasData(), timeoutPromise])
           break
         case "pagamentos":
           console.log("[v0] Calling getPagamentosData()")
-          categoryData = await Promise.race([getPagamentosData(), timeoutPromise])
+          supabaseData = await Promise.race([getPagamentosData(), timeoutPromise])
           break
         default:
           console.log("[v0] Unknown category:", category)
       }
 
-      console.log(`[v0] Data loaded for ${category}:`, categoryData)
-      setData((prev) => ({ ...prev, [category]: categoryData }))
+      console.log(`[v0] Raw Supabase data for ${category}:`, supabaseData)
+
+      const transformedData = transformSupabaseData(supabaseData, category)
+
+      if (transformedData && Object.values(transformedData).some((arr: any) => Array.isArray(arr) && arr.length > 0)) {
+        console.log(`[v0] Using real Supabase data for ${category}`)
+        setData((prev) => ({ ...prev, [category]: transformedData }))
+      } else {
+        console.log(`[v0] No valid data from Supabase for ${category}, using fallback`)
+        setData((prev) => ({ ...prev, [category]: fallbackMockData[category] }))
+      }
     } catch (error) {
       console.error(`[v0] Error loading ${category} data:`, error)
-      setData((prev) => ({ ...prev, [category]: { receitas: [], despesas: [], comparacao: [] } }))
+      console.log(`[v0] Using fallback data for ${category} due to error`)
+      setData((prev) => ({ ...prev, [category]: fallbackMockData[category] }))
     } finally {
-      setLoading(false)
+      setLoading((prev) => ({ ...prev, [category]: false }))
     }
   }
 
@@ -316,12 +561,23 @@ function AnalisePage() {
 
   const applyFilters = async () => {
     console.log("[v0] Applying filters:", filters)
-    setLoading(true)
+    setLoading((prev) => ({ ...prev, [selectedCategory]: true }))
     try {
       const filteredData = await getFilteredData(filters)
       console.log("[v0] Filtered data received:", filteredData)
-      if (filteredData) {
-        setRealTimeData(filteredData)
+      if (filteredData && filteredData.length > 0) {
+        const transformedFilteredData = transformSupabaseData(
+          {
+            receitas: filteredData.filter((item: any) => item.tipo === "Receita"),
+            despesas: filteredData.filter((item: any) => item.tipo === "Despesa"),
+            comparacao: [],
+          },
+          "caixa",
+        )
+
+        if (transformedFilteredData) {
+          setData((prev) => ({ ...prev, [selectedCategory]: transformedFilteredData }))
+        }
         console.log("[v0] Filtered data applied successfully")
       } else {
         console.log("[v0] No filtered data received")
@@ -329,7 +585,7 @@ function AnalisePage() {
     } catch (error) {
       console.error("[v0] Error applying filters:", error)
     } finally {
-      setLoading(false)
+      setLoading((prev) => ({ ...prev, [selectedCategory]: false }))
     }
   }
 
@@ -416,10 +672,10 @@ function AnalisePage() {
                           <Icon className={`w-5 h-5 ${config.color}`} />
                         </div>
                         <CardTitle className={`text-xl ${config.color}`}>{config.title}</CardTitle>
-                        {loading && (
+                        {loading[selectedCategory] && (
                           <div className="flex items-center gap-2 text-sm text-gray-500">
                             <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
-                            Carregando dados...
+                            Carregando dados do Supabase...
                           </div>
                         )}
                       </div>
@@ -492,7 +748,15 @@ function AnalisePage() {
                         ))}
                       </TabsList>
 
-                      {isPageVisible &&
+                      {loading[selectedCategory] ? (
+                        <div className="flex items-center justify-center py-12">
+                          <div className="flex flex-col items-center gap-4">
+                            <div className="w-8 h-8 border-4 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
+                            <p className="text-gray-500">Carregando dados do Supabase...</p>
+                          </div>
+                        </div>
+                      ) : (
+                        isPageVisible &&
                         config.tabs.map((tab) => (
                           <TabsContent key={tab} value={tab} className="space-y-4">
                             {selectedCategory === "caixa" && (
@@ -504,6 +768,8 @@ function AnalisePage() {
                                       title="Análise de Receitas"
                                       className="border bg-white"
                                       style={{ borderColor: "#D1D5DB" }}
+                                      data={data.caixa.receitas}
+                                      dataKeys={["valor"]}
                                     />
                                     <div className="space-y-2">
                                       <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
@@ -576,6 +842,8 @@ function AnalisePage() {
                                       title="Análise de Despesas"
                                       className="border bg-white"
                                       style={{ borderColor: "#D1D5DB" }}
+                                      data={data.caixa.despesas}
+                                      dataKeys={["valor"]}
                                     />
                                     <div className="space-y-2">
                                       <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
@@ -646,6 +914,8 @@ function AnalisePage() {
                                       title="Comparação Receitas vs Despesas"
                                       className="border bg-white"
                                       style={{ borderColor: "#D1D5DB" }}
+                                      data={data.caixa.comparacao}
+                                      dataKeys={["receitas", "despesas"]}
                                     />
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                       {data.caixa.comparacao.map((item, index) => (
@@ -1880,18 +2150,19 @@ function AnalisePage() {
                               </>
                             )}
                           </TabsContent>
-                        ))}
+                        ))
+                      )}
                     </Tabs>
                   </CardContent>
                 </Card>
               </div>
             </div>
           </main>
+        </div>
 
-          {/* Mobile Bottom Navigation */}
-          <div className="lg:hidden">
-            <BottomNav activeTab="analise" />
-          </div>
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="analise" />
         </div>
       </div>
     </ProtectedRoute>
