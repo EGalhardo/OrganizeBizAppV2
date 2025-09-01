@@ -13,7 +13,6 @@ import { ExportDialog } from "@/components/dialogs/export-dialog"
 import { EnhancedExportDialog } from "@/components/dialogs/enhanced-export-dialog"
 import { ReportPreviewDialog } from "@/components/dialogs/report-preview-dialog"
 import { ScheduleReportDialog } from "@/components/dialogs/schedule-report-dialog"
-import { AdvancedFilters } from "@/components/advanced-filters"
 import { AnimatedCounter } from "@/components/animated-counter"
 import {
   getConsolidatedReportData,
@@ -471,23 +470,6 @@ function RelatorioPage() {
     }
   }
 
-  const handleFiltersChange = (newFilters: ReportFilters) => {
-    setFilters(newFilters)
-  }
-
-  const handleApplyFilters = () => {
-    loadReportData()
-  }
-
-  const handleClearFilters = () => {
-    const clearedFilters: ReportFilters = {
-      startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      endDate: new Date().toISOString().split("T")[0],
-      category: selectedCategory,
-    }
-    setFilters(clearedFilters)
-  }
-
   const handleReportScheduled = () => {
     loadScheduledReports()
   }
@@ -796,7 +778,7 @@ function RelatorioPage() {
           {/* Main Content */}
           <main className="flex-1 flex flex-col overflow-hidden">
             <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto">
-              <div className="max-w-7xl mx-auto space-y-6">
+              <div className="max-w-7xl mx-auto space-y-8">
                 {/* Header com Filtros - Mobile Responsive */}
                 <Card
                   className="bg-white shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300"
@@ -865,15 +847,6 @@ function RelatorioPage() {
                     </Select>
                   </CardHeader>
                 </Card>
-
-                <div className="bg-white rounded-lg shadow-sm border p-4">
-                  <AdvancedFilters
-                    filters={filters}
-                    onFiltersChange={handleFiltersChange}
-                    onApplyFilters={handleApplyFilters}
-                    onClearFilters={handleClearFilters}
-                  />
-                </div>
 
                 {isLoading && (
                   <Card className="shadow-lg border" style={{ borderColor: "#D1D5DB" }}>
@@ -1165,39 +1138,48 @@ function RelatorioPage() {
               </div>
             </div>
           </main>
-
-          {/* Mobile Bottom Navigation */}
-          <div className="lg:hidden">
-            <BottomNav activeTab="relatorio" />
-          </div>
         </div>
 
-        {/* Export Dialog */}
-        <ExportDialog open={exportDialogOpen} onOpenChange={setExportDialogOpen} onExport={handleExport} />
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="relatorio" />
+        </div>
 
-        {/* Enhanced Export Dialog */}
+        {/* Dialogs */}
+        <ExportDialog
+          open={exportDialogOpen}
+          onOpenChange={setExportDialogOpen}
+          onExport={handleExport}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
+        />
+
         <EnhancedExportDialog
           open={enhancedExportDialogOpen}
           onOpenChange={setEnhancedExportDialogOpen}
-          reportData={reportData}
-          category={selectedCategory}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
+          filters={filters}
         />
 
         <ReportPreviewDialog
           open={previewDialogOpen}
           onOpenChange={setPreviewDialogOpen}
-          category={selectedCategory}
+          onConfirm={handleConfirmExport}
+          reportData={safeData}
+          selectedDate={selectedDate}
+          selectedCategory={selectedCategory}
           format={selectedFormat}
-          onConfirmExport={handleConfirmExport}
-          reportData={data}
-          reportDate={selectedDate}
         />
 
         <ScheduleReportDialog
           open={scheduleDialogOpen}
           onOpenChange={setScheduleDialogOpen}
-          filters={filters}
           onScheduled={handleReportScheduled}
+          selectedCategory={selectedCategory}
+          filters={filters}
         />
       </div>
     </ProtectedRoute>
