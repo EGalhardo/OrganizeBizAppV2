@@ -124,13 +124,14 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         .insert([
           {
             usuario_id: user.id,
-            tipo: "entrada",
-            descricao: formData.nome,
-            valor: Number.parseFloat(formData.precoUnitario) * Number.parseInt(formData.quantidade),
+            tipo: "Receita", // Changed from "entrada" to match schema constraint
+            nome: formData.nome, // Added required nome field
+            descricao: `Adição de ${formData.quantidade} unidade(s) de ${formData.nome}`,
             quantidade: Number.parseInt(formData.quantidade),
-            preco_unitario: Number.parseFloat(formData.precoUnitario),
-            foto: fotoUrl || null,
-            created_at: new Date().toISOString(),
+            valor_unitario: Number.parseFloat(formData.precoUnitario), // Changed from preco_unitario
+            valor_total: Number.parseFloat(formData.precoUnitario) * Number.parseInt(formData.quantidade), // Changed from valor
+            metodo_pagamento: "Dinheiro", // Added required field with default value
+            anexo: fotoUrl || null, // Changed from foto to anexo
           },
         ])
         .select()
@@ -144,11 +145,12 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         console.log("[v0] Disparando automação para nova transação do caixa:", data)
         const triggerData = AutomationTriggerHelper.formatTriggerData("caixa", "create", {
           id: data.id,
+          nome: data.nome,
           descricao: data.descricao,
-          valor: data.valor,
+          valor_total: data.valor_total,
           quantidade: data.quantidade,
-          preco_unitario: data.preco_unitario,
-          foto: data.foto,
+          valor_unitario: data.valor_unitario,
+          anexo: data.anexo,
           usuario_id: data.usuario_id,
           created_at: data.created_at,
         })
