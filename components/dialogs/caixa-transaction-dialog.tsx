@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -102,22 +102,6 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
         entidadeDevedora: formData.entidadeDevedora,
         anexo: formData.anexo || undefined,
       })
-      toast({
-        title: "Sucesso!",
-        description: "Transação registrada com sucesso.",
-      })
-      // Reset form
-      setFormData({
-        tipo: "",
-        nome: "",
-        quantidade: "",
-        valorTotal: "",
-        metodoPagamento: "",
-        statusPagamento: "",
-        entidadeDevedora: "",
-        anexo: "",
-      })
-      onOpenChange(false)
     } catch (error) {
       console.error("Erro ao registrar transação:", error)
       toast({
@@ -144,8 +128,42 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     onOpenChange(false)
   }
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      // Reset form quando o diálogo fecha
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "",
+        valorTotal: "",
+        metodoPagamento: "",
+        statusPagamento: "",
+        entidadeDevedora: "",
+        anexo: "",
+      })
+      setErrors({})
+    }
+    onOpenChange(open)
+  }
+
+  useEffect(() => {
+    if (!open) {
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "",
+        valorTotal: "",
+        metodoPagamento: "",
+        statusPagamento: "",
+        entidadeDevedora: "",
+        anexo: "",
+      })
+      setErrors({})
+    }
+  }, [open])
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}

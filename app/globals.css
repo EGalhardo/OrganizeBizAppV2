@@ -170,3 +170,24 @@
 .animate-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Suppress ResizeObserver loop completed errors */
+.resize-observer-safe {
+  contain: layout style paint;
+}
+
+/* Improved hover animations to prevent ResizeObserver issues */
+.hover-scale {
+  transition: transform 0.2s ease-in-out;
+  will-change: transform;
+}
+
+.hover-scale:hover {
+  transform: scale(1.02);
+}
+
+/* Smooth progress bar animations */
+.progress-bar-smooth {
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: width;
+}

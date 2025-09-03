@@ -9,15 +9,18 @@ export function PageTransitionLoader() {
   const pathname = usePathname()
 
   useEffect(() => {
+    if (pathname === "/") {
+      return
+    }
+
     const handleStart = () => setLoading(true)
     const handleComplete = () => setLoading(false)
 
     handleStart()
 
-    // O loader será exibido por 3 segundos
     const timer = setTimeout(() => {
       handleComplete()
-    }, 3000) // Duração fixa de 3 segundos
+    }, 1000)
 
     return () => {
       clearTimeout(timer)

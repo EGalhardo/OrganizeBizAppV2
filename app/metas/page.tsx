@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state"
 import { EnhancedSearch } from "@/components/enhanced-search"
 import { useToast } from "@/hooks/use-toast"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { createClient } from "@/lib/supabase/client"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,138 +92,255 @@ const moduleConfig = {
   },
 }
 
-// Função para formatar data sem date-fns
-const formatDate = (date: Date): string => {
-  return date.toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
-}
-
-// Dados simulados para demonstração
-const mockMetas: Record<Module, Meta[]> = {
-  Caixa: [
-    {
-      id: "1",
-      modulo: "Caixa",
-      tipo: "Receita",
-      periodo: "Mensal",
-      titulo: "Receita Mensal",
-      descricao: "Atingir Kz 50.000 em receitas mensais",
-      valorMeta: 50000,
-      valorAtual: 35000,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-    {
-      id: "2",
-      modulo: "Caixa",
-      tipo: "Despesa",
-      periodo: "Mensal",
-      titulo: "Redução de Despesas",
-      descricao: "Manter despesas abaixo de Kz 15.000",
-      valorMeta: 15000,
-      valorAtual: 12500,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Estoque: [
-    {
-      id: "3",
-      modulo: "Estoque",
-      tipo: "TotalStock",
-      periodo: "Mensal",
-      titulo: "Rotatividade de Estoque",
-      descricao: "Aumentar rotatividade para 85%",
-      valorMeta: 85,
-      valorAtual: 72,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-02-15"),
-      status: "Ativa",
-    },
-  ],
-  Clientes: [
-    {
-      id: "4",
-      modulo: "Clientes",
-      tipo: "Total",
-      periodo: "Mensal",
-      titulo: "Novos Clientes",
-      descricao: "Cadastrar 50 novos clientes",
-      valorMeta: 50,
-      valorAtual: 32,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Fornecedores: [],
-  Transferencias: [],
-  Pagamentos: [],
-}
-
 export default function MetasPage() {
   const { toast } = useToast()
   const [selectedModule, setSelectedModule] = useState<Module>("Caixa")
   const [showMetaDialog, setShowMetaDialog] = useState(false)
-  const [metas, setMetas] = useState<Record<Module, Meta[]>>(mockMetas)
+  const [metas, setMetas] = useState<Record<Module, Meta[]>>({
+    Caixa: [],
+    Estoque: [],
+    Clientes: [],
+    Fornecedores: [],
+    Transferencias: [],
+    Pagamentos: [],
+  })
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
   const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const fetchMetas = async (module: Module) => {
+    try {
+      setIsLoading(true)
+      console.log("[v0] Buscando metas do módulo:", module)
+
+      const supabase = createClient()
+
+      const tableNames = {
+        Caixa: "metas_caixa",
+        Estoque: "metas_estoque",
+        Clientes: "metas_clientes",
+        Fornecedores: "metas_fornecedores",
+        Transferencias: "metas_transferencias",
+        Pagamentos: "metas_pagamentos",
+      }
+
+      const tableName = tableNames[module]
+      console.log("[v0] Buscando na tabela:", tableName)
+
+      const { data, error } = await supabase.from(tableName).select("*").order("created_at", { ascending: false })
+
+      if (error) {
+        console.error("[v0] Erro ao buscar metas:", error)
+        throw error
+      }
+
+      console.log("[v0] Metas encontradas:", data?.length || 0)
+
+      const convertedMetas: Meta[] = (data || []).map((item: any) => ({
+        id: item.id,
+        modulo: item.modulo,
+        tipo: item.tipo,
+        periodo: item.periodo,
+        titulo: item.titulo,
+        descricao: item.descricao || "",
+        valorMeta: item.valor_meta,
+        valorAtual: item.valor_atual,
+        dataInicio: new Date(item.data_inicio),
+        dataFim: new Date(item.data_fim),
+        status: item.status as "Em Progresso" | "Concluída" | "Atrasada",
+      }))
+
+      setMetas((prev) => ({
+        ...prev,
+        [module]: convertedMetas,
+      }))
+    } catch (error) {
+      console.error("[v0] Erro ao carregar metas:", error)
+      toast({
+        title: "Erro ao carregar metas",
+        description: "Não foi possível carregar as metas do Supabase.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
+
+    const handleResizeObserverError = (e: ErrorEvent) => {
+      if (e.message.includes("ResizeObserver loop completed")) {
+        e.preventDefault()
+        e.stopPropagation()
+        return false
+      }
+    }
+
+    const handleUnhandledRejection = (e: PromiseRejectionEvent) => {
+      if (e.reason && e.reason.message && e.reason.message.includes("ResizeObserver")) {
+        e.preventDefault()
+        return false
+      }
+    }
+
+    window.addEventListener("error", handleResizeObserverError)
+    window.addEventListener("unhandledrejection", handleUnhandledRejection)
+
+    return () => {
+      window.removeEventListener("error", handleResizeObserverError)
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection)
+    }
   }, [])
+
+  useEffect(() => {
+    fetchMetas(selectedModule)
+  }, [selectedModule])
 
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
-  const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
-    const newMeta: Meta = {
-      ...data,
-      id: Date.now().toString(),
-      valorAtual: 0, // Always start at 0 for new metas
-      dataInicio: new Date(), // Set current date as start date
-      status: "Ativa", // Default status for new metas
-      valorMeta: data.valorMeta, // Ensure valorMeta is correctly assigned
-      dataFim: data.dataFim, // Ensure dataFim is correctly assigned
+  const handleMetaSubmit = async (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+    try {
+      console.log("[v0] Iniciando salvamento da meta no Supabase:", data)
+
+      const maxValue = 9999999999999.99 // Máximo para DECIMAL(15,2)
+      const valorMeta = Number(data.valorMeta)
+
+      if (isNaN(valorMeta) || valorMeta <= 0) {
+        toast({
+          title: "Valor inválido",
+          description: "O valor da meta deve ser um número positivo.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      if (valorMeta > maxValue) {
+        toast({
+          title: "Valor muito alto",
+          description: `O valor máximo permitido é Kz ${maxValue.toLocaleString()}.`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      const supabase = createClient()
+
+      const tableNames = {
+        Caixa: "metas_caixa",
+        Estoque: "metas_estoque",
+        Clientes: "metas_clientes",
+        Fornecedores: "metas_fornecedores",
+        Transferencias: "metas_transferencias",
+        Pagamentos: "metas_pagamentos",
+      }
+
+      const tableName = tableNames[selectedModule]
+      console.log("[v0] Salvando na tabela:", tableName)
+
+      const metaData = {
+        modulo: data.modulo,
+        tipo: data.tipo,
+        periodo: data.periodo,
+        titulo: data.titulo,
+        descricao: data.descricao || "",
+        valor_meta: Math.round(valorMeta * 100) / 100,
+        valor_atual: 0, // Always start at 0 for new metas
+        data_inicio: new Date().toISOString(),
+        data_fim: data.dataFim.toISOString(),
+        status: "Em Progresso",
+      }
+
+      console.log("[v0] Dados a serem salvos:", metaData)
+
+      const { data: savedData, error } = await supabase.from(tableName).insert([metaData]).select().single()
+
+      if (error) {
+        console.error("[v0] Erro ao salvar no Supabase:", error)
+
+        if (error.message.includes("numeric field overflow")) {
+          toast({
+            title: "Valor muito alto",
+            description: "O valor inserido excede o limite permitido. Use um valor menor.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        throw error
+      }
+
+      console.log("[v0] Meta salva com sucesso:", savedData)
+
+      toast({
+        title: "Meta criada com sucesso! 🎯",
+        description: `A meta "${data.titulo}" foi salva no Supabase.`,
+        variant: "default",
+      })
+
+      await fetchMetas(selectedModule)
+
+      setShowMetaDialog(false)
+    } catch (error) {
+      console.error("[v0] Erro ao salvar meta:", error)
+      toast({
+        title: "Erro ao salvar meta",
+        description: "Ocorreu um erro ao salvar a meta no Supabase. Tente novamente.",
+        variant: "destructive",
+      })
     }
-
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
-
-    toast({
-      title: "Meta criada com sucesso! 🎯",
-      description: `A meta "${data.titulo}" foi adicionada ao módulo ${selectedModule}.`,
-      variant: "success",
-    })
   }
 
-  const handleDeleteMeta = () => {
-    if (metaToDeleteId) {
-      setMetas((prev) => ({
-        ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
-      }))
+  const handleDeleteMeta = async () => {
+    if (!metaToDeleteId) return
+
+    try {
+      console.log("[v0] Deletando meta:", metaToDeleteId)
+
+      const supabase = createClient()
+
+      const tableNames = {
+        Caixa: "metas_caixa",
+        Estoque: "metas_estoque",
+        Clientes: "metas_clientes",
+        Fornecedores: "metas_fornecedores",
+        Transferencias: "metas_transferencias",
+        Pagamentos: "metas_pagamentos",
+      }
+
+      const tableName = tableNames[selectedModule]
+
+      const { error } = await supabase.from(tableName).delete().eq("id", metaToDeleteId)
+
+      if (error) {
+        console.error("[v0] Erro ao deletar meta:", error)
+        throw error
+      }
+
       toast({
         title: "Meta eliminada! ✅",
         description: "A meta foi removida com sucesso.",
-        variant: "success",
+        variant: "default",
       })
-      setMetaToDeleteId(null) // Reset the ID after deletion
+
+      await fetchMetas(selectedModule)
+    } catch (error) {
+      console.error("[v0] Erro ao deletar meta:", error)
+      toast({
+        title: "Erro ao eliminar meta",
+        description: "Ocorreu um erro ao eliminar a meta. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setMetaToDeleteId(null)
     }
   }
 
   const handleSearch = (query: string, filters: any[]) => {
     setSearchQuery(query)
-    // Implementar lógica de busca aqui
     const filtered = currentMetas.filter(
       (meta) =>
         meta.titulo.toLowerCase().includes(query.toLowerCase()) ||
@@ -286,8 +404,8 @@ export default function MetasPage() {
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Module Selector */}
               <Card
-                className="shadow-lg border hover:shadow-xl hover:scale-105 transition-all duration-300 dark:bg-gray-800"
-                style={{ borderColor: "#D1D5DB" }}
+                className="shadow-lg border hover:shadow-xl transition-all duration-300 dark:bg-gray-800"
+                style={{ borderColor: "#D1D5DB", contain: "layout style" }}
               >
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between mb-4">
@@ -314,6 +432,7 @@ export default function MetasPage() {
                           <Button
                             onClick={() => setShowMetaDialog(true)}
                             className="bg-blue-600 hover:bg-blue-700 hover:scale-105 transition-all duration-200"
+                            disabled={isLoading}
                           >
                             <Plus className="w-4 h-4 mr-2" />
                             Nova Meta
@@ -329,6 +448,7 @@ export default function MetasPage() {
                     <SelectTrigger
                       className="w-full hover:bg-blue-50/30 dark:hover:bg-gray-700 transition-colors duration-200 border"
                       style={{ borderColor: "#D1D5DB" }}
+                      disabled={isLoading}
                     >
                       <SelectValue placeholder="Selecione um módulo" />
                     </SelectTrigger>
@@ -377,7 +497,7 @@ export default function MetasPage() {
               {/* Metas List */}
               <Card
                 className="shadow-lg border hover:shadow-xl transition-shadow duration-300 dark:bg-gray-800"
-                style={{ borderColor: "#D1D5DB" }}
+                style={{ borderColor: "#D1D5DB", contain: "layout style" }}
               >
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
@@ -388,10 +508,18 @@ export default function MetasPage() {
                         {displayMetas.length}
                       </Badge>
                     )}
+                    {isLoading && (
+                      <div className="ml-2 w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {displayMetas.length > 0 ? (
+                  {isLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                      <span className="ml-3 text-gray-600">Carregando metas...</span>
+                    </div>
+                  ) : displayMetas.length > 0 ? (
                     <div className="space-y-4">
                       {displayMetas.map((meta) => {
                         const progress = calculateProgress(meta.valorAtual, meta.valorMeta)
@@ -402,7 +530,7 @@ export default function MetasPage() {
                           <Card
                             key={meta.id}
                             className="border shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer dark:bg-gray-700"
-                            style={{ borderColor: "#D1D5DB" }}
+                            style={{ borderColor: "#D1D5DB", contain: "layout style" }}
                           >
                             <CardContent className="p-6">
                               <div className="flex justify-between items-start mb-4">
@@ -425,7 +553,7 @@ export default function MetasPage() {
                                   </p>
                                   <div className="flex items-center gap-2 text-xs text-gray-500">
                                     <Calendar className="w-3 h-3" />
-                                    <span>Prazo: {formatDate(meta.dataFim)}</span>
+                                    <span>Prazo: {meta.dataFim.toLocaleDateString()}</span>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -490,11 +618,10 @@ export default function MetasPage() {
                                   </span>
                                 </div>
 
-                                {/* Enhanced Progress Bar */}
                                 <div className="relative">
                                   <Progress value={progress} className="h-3 bg-gray-200 dark:bg-gray-600" />
                                   <div
-                                    className={`absolute top-0 left-0 h-3 rounded-full transition-all duration-1000 ease-out ${progressColor}`}
+                                    className={`absolute top-0 left-0 h-3 rounded-full progress-bar-smooth ${progressColor}`}
                                     style={{ width: `${progress}%` }}
                                   />
                                   {progress >= 25 && (
@@ -544,9 +671,12 @@ export default function MetasPage() {
                       icon={Icon}
                       title="Nenhuma meta definida"
                       description={`Crie sua primeira meta para ${config.title.replace("Metas de ", "").toLowerCase()} e comece a acompanhar seu progresso de forma visual e organizada.`}
-                      actionLabel="Criar Meta"
-                      onAction={() => setShowMetaDialog(true)}
-                    />
+                    >
+                      <Button onClick={() => setShowMetaDialog(true)} className="bg-blue-600 hover:bg-blue-700">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Criar Meta
+                      </Button>
+                    </EmptyState>
                   )}
                 </CardContent>
               </Card>

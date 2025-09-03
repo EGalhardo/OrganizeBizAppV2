@@ -1,4 +1,6 @@
-export default function Page() {
+import React from "react";
+
+export default function Page() {{
   return (
     <main className="p-6">
       <h1 className="text-2xl font-semibold mb-4">Página de Envio de Orçamento</h1>
@@ -7,5 +9,5 @@ export default function Page() {
         <p>Esta é a página de envio de orçamento do Organize Biz.</p>
       </div>
     </main>
-  )
-}
+  );
+}}

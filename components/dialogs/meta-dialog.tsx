@@ -417,7 +417,8 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                 Cancelar
               </Button>
               <Button
-                type="submit"
+                type="button"
+                onClick={handleSubmit}
                 className={`flex-1 h-12 bg-gradient-to-r ${config.gradient} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
                 disabled={
                   isLoading ||

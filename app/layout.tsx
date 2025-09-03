@@ -12,6 +12,17 @@ export const metadata: Metadata = {
   generator: "v0.dev",
 }
 
+if (typeof window !== "undefined") {
+  const resizeObserverErrorHandler = (e: ErrorEvent) => {
+    if (e.message === "ResizeObserver loop completed with undelivered notifications.") {
+      e.stopImmediatePropagation()
+      return false
+    }
+  }
+
+  window.addEventListener("error", resizeObserverErrorHandler)
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -20,81 +31,6 @@ export default function RootLayout({
   return (
     <html lang="pt" suppressHydrationWarning>
       <body>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                
-                // Wrap the original ResizeObserver to catch errors at the source
-                if (typeof ResizeObserver !== 'undefined') {
-                  const OriginalResizeObserver = ResizeObserver;
-                  window.ResizeObserver = class extends OriginalResizeObserver {
-                    constructor(callback) {
-                      const wrappedCallback = (entries, observer) => {
-                        try {
-                          callback(entries, observer);
-                        } catch (error) {
-                          if (error.message && error.message.includes('ResizeObserver loop')) {
-                            // Silently ignore ResizeObserver loop errors
-                            return;
-                          }
-                          throw error;
-                        }
-                      };
-                      super(wrappedCallback);
-                    }
-                  };
-                }
-
-                // Global error handlers
-                const suppressResizeObserverError = (error) => {
-                  const errorMessage = error.message || error.reason?.message || String(error);
-                  return errorMessage.includes('ResizeObserver loop') || 
-                         errorMessage.includes('ResizeObserver loop completed with undelivered notifications');
-                };
-
-                // Handle window errors
-                window.addEventListener('error', function(e) {
-                  if (suppressResizeObserverError(e)) {
-                    e.stopImmediatePropagation();
-                    e.preventDefault();
-                    return false;
-                  }
-                });
-
-                // Handle unhandled promise rejections
-                window.addEventListener('unhandledrejection', function(e) {
-                  if (suppressResizeObserverError(e)) {
-                    e.preventDefault();
-                    return false;
-                  }
-                });
-
-                // Override console.error
-                const originalConsoleError = console.error;
-                console.error = function(...args) {
-                  const errorString = args.join(' ');
-                  if (errorString.includes('ResizeObserver loop') || 
-                      errorString.includes('ResizeObserver loop completed with undelivered notifications')) {
-                    return;
-                  }
-                  originalConsoleError.apply(console, args);
-                };
-
-                // Also override console.warn for completeness
-                const originalConsoleWarn = console.warn;
-                console.warn = function(...args) {
-                  const warnString = args.join(' ');
-                  if (warnString.includes('ResizeObserver loop') || 
-                      warnString.includes('ResizeObserver loop completed with undelivered notifications')) {
-                    return;
-                  }
-                  originalConsoleWarn.apply(console, args);
-                };
-              })();
-            `,
-          }}
-        />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <TooltipProvider>
             <PageTransitionLoader />
