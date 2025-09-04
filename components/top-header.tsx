@@ -860,9 +860,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   height={36}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                  5
-                </div>
               </div>
             </Link>
           </div>
