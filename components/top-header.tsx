@@ -41,8 +41,8 @@ import { cn } from "@/lib/utils" // Import cn for conditional class names
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
-import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
-import Image from "next/image" // Import the Image component
+import { EncerrarDialog } from "./dialogs/encerrar-dialog"
+import Image from "next/image"
 
 interface TopHeaderProps {
   title?: string
@@ -56,7 +56,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   const { toast } = useToast()
   const isMobile = useIsMobile()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
+  const [isEncerrarDialogOpen, setIsEncerrarDialogOpen] = useState(false)
   const router = useRouter()
   const pathname = usePathname() // Get the current pathname
 
@@ -87,7 +87,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   // Função para lidar com o clique no botão de logout no menu mobile
   const handleMobileLogoutClick = () => {
     setIsSheetOpen(false) // Fecha o menu lateral primeiro
-    setIsLogoutDialogOpen(true) // Em seguida, abre o diálogo de logout
+    setIsEncerrarDialogOpen(true) // Em seguida, abre o diálogo de logout
   }
 
   return (
@@ -794,7 +794,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   <DropdownMenuItem
                     className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
                     onSelect={(e) => e.preventDefault()} // Previne que o DropdownMenu feche imediatamente
-                    onClick={() => setIsLogoutDialogOpen(true)} // Abre o diálogo de logout
+                    onClick={() => setIsEncerrarDialogOpen(true)} // Abre o diálogo de logout
                   >
                     <LogOut className="mr-3 h-4 w-4" />
                     <span>Sair</span>
@@ -863,8 +863,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
             </Link>
           </div>
         </header>
-        {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
-        <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
+        {/* Renderiza o EncerrarDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
+        <EncerrarDialog open={isEncerrarDialogOpen} onOpenChange={setIsEncerrarDialogOpen} />
       </>
     </TooltipProvider>
   )

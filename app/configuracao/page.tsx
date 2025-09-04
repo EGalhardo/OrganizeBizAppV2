@@ -34,7 +34,7 @@ import {
 } from "lucide-react"
 // ThemeToggle is no longer needed if "Configurações Gerais" is removed
 // import { ThemeToggle } from "@/components/theme-toggle"
-import { LogoutDialog } from "@/components/dialogs/logout-dialog"
+import { EncerrarDialog } from "@/components/dialogs/encerrar-dialog"
 
 export default function ConfiguracaoPage() {
   const router = useRouter()
@@ -49,7 +49,7 @@ export default function ConfiguracaoPage() {
     horarioInicio: "22:00",
     horarioFim: "07:00",
   })
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
+  const [isEncerrarDialogOpen, setIsEncerrarDialogOpen] = useState(false)
 
   const handleToggle = (key: string) => {
     setSettings((prev) => ({
@@ -73,13 +73,13 @@ export default function ConfiguracaoPage() {
   }
 
   const handleLogout = () => {
-    setIsLogoutDialogOpen(true)
+    setIsEncerrarDialogOpen(true)
   }
 
   const confirmLogout = () => {
     // Implementar a lógica de logout aqui (ex: limpar token, redirecionar)
     console.log("Usuário deslogado.")
-    setIsLogoutDialogOpen(false)
+    setIsEncerrarDialogOpen(false)
     router.push("/login") // Redireciona para a página de login após o logout
   }
 
@@ -428,11 +428,7 @@ export default function ConfiguracaoPage() {
         <BottomNav />
       </div>
 
-      <LogoutDialog
-        isOpen={isLogoutDialogOpen}
-        onClose={() => setIsLogoutDialogOpen(false)}
-        onConfirm={confirmLogout}
-      />
+      <EncerrarDialog open={isEncerrarDialogOpen} onOpenChange={setIsEncerrarDialogOpen} />
     </div>
   )
 }

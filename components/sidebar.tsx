@@ -1,7 +1,7 @@
 import { Home, BarChart3, FileText, Target, LogOut } from "lucide-react"
 import Link from "next/link"
-import { LogoutDialog } from "@/components/dialogs/logout-dialog" // Import the LogoutDialog
-import { Button } from "@/components/ui/button" // Ensure Button is imported if used within LogoutDialog's trigger
+import { EncerrarDialog } from "@/components/dialogs/encerrar-dialog" // Import the EncerrarDialog
+import { Button } from "@/components/ui/button" // Ensure Button is imported if used within EncerrarDialog's trigger
 
 interface SidebarProps {
   activeTab: string
@@ -63,8 +63,8 @@ export function Sidebar({ activeTab }: SidebarProps) {
             <p className="text-xs text-gray-500 truncate">Offline</p>
           </div>
         </div>
-        {/* Logout Dialog Trigger */}
-        <LogoutDialog>
+        {/* Encerrar Dialog Trigger */}
+        <EncerrarDialog>
           <Button
             variant="ghost"
             className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
@@ -72,7 +72,7 @@ export function Sidebar({ activeTab }: SidebarProps) {
             <LogOut className="mr-3 h-4 w-4" />
             <span>Sair</span>
           </Button>
-        </LogoutDialog>
+        </EncerrarDialog>
       </div>
     </aside>
   )
