@@ -26,7 +26,11 @@ export function EncerrarDialog({ children, open, onOpenChange = () => {} }: Ence
 
   const handleEncerrar = () => {
     onOpenChange(false) // Close the dialog first
-    router.push("/") // Navigate to home page
+
+    // Wait for dialog animation and overlay removal to complete
+    setTimeout(() => {
+      router.push("/")
+    }, 150) // Small delay to ensure modal is fully closed
   }
 
   const handleCancelar = () => {
