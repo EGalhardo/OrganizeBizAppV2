@@ -445,7 +445,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   </div>
 
                   {showNomeSuggestions && filteredCaixaItems.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-[60] bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
                       {filteredCaixaItems.map((item) => (
                         <div
                           key={item.id}
@@ -458,6 +458,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       ))}
                     </div>
                   )}
+
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
 
@@ -627,7 +628,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   </div>
 
                   {showEntidadeSuggestions && filteredEntidades.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-[50] bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-40 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
                       {filteredEntidades.map((entidade, index) => (
                         <div
                           key={index}

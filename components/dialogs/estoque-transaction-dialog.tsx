@@ -290,7 +290,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                     <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                     {showItemSuggestions && (
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto">
+                      <div className="absolute top-full left-0 right-0 bg-white border-2 border-gray-200 rounded-xl shadow-lg z-40 max-h-48 overflow-y-auto">
                         {filteredItems.length > 0 ? (
                           filteredItems.map((item) => (
                             <button
