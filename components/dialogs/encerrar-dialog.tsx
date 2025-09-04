@@ -2,8 +2,6 @@
 
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -25,16 +23,15 @@ export function EncerrarDialog({ children, open, onOpenChange = () => {} }: Ence
   const router = useRouter()
 
   const handleEncerrar = () => {
-    onOpenChange(false) // Close the dialog first
+    onOpenChange(false)
 
-    // Wait for dialog animation and overlay removal to complete
     setTimeout(() => {
       router.push("/")
-    }, 150) // Small delay to ensure modal is fully closed
+    }, 200) // Increased delay to ensure complete cleanup
   }
 
   const handleCancelar = () => {
-    onOpenChange(false) // Just close the dialog
+    onOpenChange(false)
   }
 
   return (
@@ -48,24 +45,20 @@ export function EncerrarDialog({ children, open, onOpenChange = () => {} }: Ence
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="flex flex-col sm:flex-row justify-center gap-3 mt-6">
-          <AlertDialogCancel asChild>
-            <Button
-              variant="outline"
-              onClick={handleCancelar}
-              className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
-            >
-              Cancelar
-            </Button>
-          </AlertDialogCancel>
-          <AlertDialogAction asChild>
-            <Button
-              variant="destructive"
-              onClick={handleEncerrar}
-              className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
-            >
-              Encerrar
-            </Button>
-          </AlertDialogAction>
+          <Button
+            variant="outline"
+            onClick={handleCancelar}
+            className="w-full sm:w-auto px-6 py-3 rounded-md text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 bg-transparent"
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={handleEncerrar}
+            className="w-full sm:w-auto px-6 py-3 rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors duration-200"
+          >
+            Encerrar
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
