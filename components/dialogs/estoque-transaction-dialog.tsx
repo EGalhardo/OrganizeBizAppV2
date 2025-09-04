@@ -99,9 +99,19 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       setFilteredItems(filtered)
       setShowItemSuggestions(filtered.length > 0)
     } else {
-      setFilteredItems([])
-      setShowItemSuggestions(false)
+      // Mostrar todos os itens quando campo está vazio
+      setFilteredItems(estoqueItems)
+      setShowItemSuggestions(false) // Só mostra quando focado
     }
+
+    console.log(
+      "[v0] Filtro aplicado - Total de itens:",
+      estoqueItems.length,
+      "Filtrados:",
+      formData.nome
+        ? estoqueItems.filter((item) => item.nome.toLowerCase().includes(formData.nome.toLowerCase())).length
+        : estoqueItems.length,
+    )
   }, [formData.nome, estoqueItems])
 
   useEffect(() => {
@@ -264,23 +274,40 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       placeholder="Digite para buscar produto..."
                       required
                       className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
-                      onFocus={() => setShowItemSuggestions(filteredItems.length > 0)}
+                      onFocus={() => {
+                        if (formData.nome.trim()) {
+                          setShowItemSuggestions(filteredItems.length > 0)
+                        } else {
+                          setFilteredItems(estoqueItems)
+                          setShowItemSuggestions(estoqueItems.length > 0)
+                        }
+                        console.log("[v0] Campo Nome focado - Itens disponíveis:", estoqueItems.length)
+                      }}
+                      onBlur={() => {
+                        setTimeout(() => setShowItemSuggestions(false), 200)
+                      }}
                     />
                     <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                     {showItemSuggestions && (
                       <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-lg z-50 max-h-48 overflow-y-auto">
-                        {filteredItems.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => handleSelectItem(item)}
-                            className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
-                          >
-                            <div className="font-medium text-gray-900">{item.nome}</div>
-                            <div className="text-sm text-gray-500">Kz {item.preco_unitario.toFixed(2)}</div>
-                          </button>
-                        ))}
+                        {filteredItems.length > 0 ? (
+                          filteredItems.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectItem(item)}
+                              className="w-full px-4 py-3 text-left hover:bg-blue-50 border-b border-gray-100 last:border-b-0 transition-colors"
+                            >
+                              <div className="font-medium text-gray-900">{item.nome}</div>
+                              <div className="text-sm text-gray-500">Kz {item.preco_unitario.toFixed(2)}</div>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-gray-500 text-sm">
+                            {estoqueItems.length === 0 ? "Nenhum produto cadastrado" : "Nenhum produto encontrado"}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
