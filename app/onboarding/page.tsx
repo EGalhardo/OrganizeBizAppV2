@@ -23,8 +23,8 @@ const onboardingSteps = [
     alt: "Frustração com crescimento limitado",
   },
   {
-    title: "Conquiste o Sucesso!",
-    description: "Organize Biz: Organize seu negócio, conquiste o sucesso.",
+    title: "Sucesso ao seu alcance!",
+    description: "Com o OrganizeBiz, você controla seu negócio e alcança resultados.",
     image: "/images/passo3.jpg",
     alt: "Sucesso com OrganizeBiz",
   },
@@ -62,6 +62,10 @@ export default function OnboardingPage() {
     <div className="flex min-h-screen items-start justify-center bg-white p-4 md:items-center">
       <Card className={cn("w-full max-w-sm md:max-w-xl lg:max-w-2xl", "border-0 shadow-none")}>
         <CardContent className="flex flex-col items-center justify-center py-4 px-6 md:p-8 space-y-6">
+          <h1 className="text-2xl font-bold text-primary text-center">{currentStepData.title}</h1>
+
+          <p className="text-base text-muted-foreground text-center">{currentStepData.description}</p>
+
           {currentStepData.image && (
             <div className="w-full h-48 flex items-center justify-center">
               <Image
@@ -74,10 +78,6 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          <h1 className="text-2xl font-bold text-primary text-center">{currentStepData.title}</h1>
-
-          <p className="text-base text-muted-foreground text-center">{currentStepData.description}</p>
-
           {currentStep === 3 && (
             <div className="space-y-4 text-center">
               <h3 className="text-xl font-bold">Clique em 'Iniciar'</h3>
@@ -86,10 +86,10 @@ export default function OnboardingPage() {
           )}
 
           <div className="w-full space-y-2">
-            <Progress value={progressValue} className="h-2 w-full" />
             <p className="text-sm text-muted-foreground text-center">
               Passo {currentStep + 1} de {onboardingSteps.length}
             </p>
+            <Progress value={progressValue} className="h-2 w-full" />
           </div>
         </CardContent>
 
