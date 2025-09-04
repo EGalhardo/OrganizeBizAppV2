@@ -1,15 +1,16 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
+import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText, Search } from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
 
 interface CaixaTransactionDialogProps {
   open: boolean
@@ -17,17 +18,50 @@ interface CaixaTransactionDialogProps {
   onSubmit: (data: Omit<CaixaTransaction, "id" | "data">) => void
 }
 
+interface CaixaItem {
+  id: string
+  nome: string
+  preco_unitario: number
+}
+
+interface Cliente {
+  id: string
+  nome: string
+}
+
+interface Fornecedor {
+  id: string
+  nome: string
+}
+
+interface EntidadeDevedora {
+  nome: string
+  tipo: "cliente" | "fornecedor" | "transacao"
+  frequencia: number
+}
+
 export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTransactionDialogProps) {
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "",
+    precoUnitario: "",
+    quantidade: "1",
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
     entidadeDevedora: "",
     anexo: "",
   })
+
+  const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
+  const [clientes, setClientes] = useState<Cliente[]>([])
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
+  const [entidadesDevedoras, setEntidadesDevedoras] = useState<EntidadeDevedora[]>([])
+  const [nomeSearch, setNomeSearch] = useState("")
+  const [entidadeSearch, setEntidadeSearch] = useState("")
+  const [showNomeSuggestions, setShowNomeSuggestions] = useState(false)
+  const [showEntidadeSuggestions, setShowEntidadeSuggestions] = useState(false)
+  const [isLoadingData, setIsLoadingData] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<{
@@ -39,6 +73,129 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     statusPagamento?: string
   }>({})
   const { toast } = useToast()
+
+  const fetchData = async () => {
+    setIsLoadingData(true)
+    try {
+      const supabase = createClient()
+
+      // Buscar itens do caixa
+      const { data: itemsData } = await supabase.from("caixa_items").select("id, nome, preco_unitario").order("nome")
+
+      // Buscar clientes
+      const { data: clientesData } = await supabase.from("clientes").select("id, nome").order("nome")
+
+      // Buscar fornecedores
+      const { data: fornecedoresData } = await supabase.from("fornecedores").select("id, nome").order("nome")
+
+      // Buscar entidades devedoras das transações (com frequência)
+      const { data: transacoesData } = await supabase
+        .from("caixa_transactions")
+        .select("entidade_devedora")
+        .not("entidade_devedora", "is", null)
+        .not("entidade_devedora", "eq", "")
+
+      setCaixaItems(itemsData || [])
+      setClientes(clientesData || [])
+      setFornecedores(fornecedoresData || [])
+
+      // Calcular frequência das entidades devedoras
+      const entidadeFrequency: { [key: string]: number } = {}
+      transacoesData?.forEach((t) => {
+        if (t.entidade_devedora) {
+          entidadeFrequency[t.entidade_devedora] = (entidadeFrequency[t.entidade_devedora] || 0) + 1
+        }
+      })
+
+      const entidadesList: EntidadeDevedora[] = [
+        ...(clientesData?.map((c) => ({
+          nome: c.nome,
+          tipo: "cliente" as const,
+          frequencia: entidadeFrequency[c.nome] || 0,
+        })) || []),
+        ...(fornecedoresData?.map((f) => ({
+          nome: f.nome,
+          tipo: "fornecedor" as const,
+          frequencia: entidadeFrequency[f.nome] || 0,
+        })) || []),
+        ...Object.entries(entidadeFrequency).map(([nome, freq]) => ({
+          nome,
+          tipo: "transacao" as const,
+          frequencia: freq,
+        })),
+      ]
+
+      // Remover duplicatas e ordenar por frequência
+      const uniqueEntidades = entidadesList.reduce((acc, curr) => {
+        const existing = acc.find((e) => e.nome === curr.nome)
+        if (!existing) {
+          acc.push(curr)
+        } else if (curr.frequencia > existing.frequencia) {
+          existing.frequencia = curr.frequencia
+          existing.tipo = curr.tipo
+        }
+        return acc
+      }, [] as EntidadeDevedora[])
+
+      setEntidadesDevedoras(uniqueEntidades.sort((a, b) => b.frequencia - a.frequencia))
+    } catch (error) {
+      console.error("Erro ao buscar dados:", error)
+    } finally {
+      setIsLoadingData(false)
+    }
+  }
+
+  const filteredCaixaItems = useMemo(() => {
+    if (!nomeSearch) return caixaItems.slice(0, 10)
+    return caixaItems.filter((item) => item.nome.toLowerCase().includes(nomeSearch.toLowerCase())).slice(0, 10)
+  }, [caixaItems, nomeSearch])
+
+  const filteredEntidades = useMemo(() => {
+    if (!entidadeSearch) return entidadesDevedoras.slice(0, 10)
+    return entidadesDevedoras
+      .filter((entidade) => entidade.nome.toLowerCase().includes(entidadeSearch.toLowerCase()))
+      .slice(0, 10)
+  }, [entidadesDevedoras, entidadeSearch])
+
+  useEffect(() => {
+    const preco = Number.parseFloat(formData.precoUnitario) || 0
+    const quantidade = Number.parseInt(formData.quantidade) || 0
+    const total = preco * quantidade
+
+    if (total > 0) {
+      setFormData((prev) => ({ ...prev, valorTotal: total.toFixed(2) }))
+    }
+  }, [formData.precoUnitario, formData.quantidade])
+
+  useEffect(() => {
+    if (open) {
+      fetchData()
+      // Pré-selecionar valores mais usados
+      setFormData((prev) => ({
+        ...prev,
+        tipo: "Receita", // Valor mais comum
+        metodoPagamento: "Dinheiro", // Valor mais comum
+        statusPagamento: "Pago", // Valor mais comum
+        quantidade: "1",
+      }))
+    }
+  }, [open])
+
+  const handleSelectCaixaItem = (item: CaixaItem) => {
+    setFormData((prev) => ({
+      ...prev,
+      nome: item.nome,
+      precoUnitario: item.preco_unitario.toString(),
+    }))
+    setNomeSearch(item.nome)
+    setShowNomeSuggestions(false)
+  }
+
+  const handleSelectEntidade = (entidade: EntidadeDevedora) => {
+    setFormData((prev) => ({ ...prev, entidadeDevedora: entidade.nome }))
+    setEntidadeSearch(entidade.nome)
+    setShowEntidadeSuggestions(false)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -118,13 +275,18 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "",
       anexo: "",
     })
+    setNomeSearch("")
+    setEntidadeSearch("")
+    setShowNomeSuggestions(false)
+    setShowEntidadeSuggestions(false)
     onOpenChange(false)
   }
 
@@ -134,13 +296,18 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       setFormData({
         tipo: "",
         nome: "",
-        quantidade: "",
+        precoUnitario: "",
+        quantidade: "1",
         valorTotal: "",
         metodoPagamento: "",
         statusPagamento: "",
         entidadeDevedora: "",
         anexo: "",
       })
+      setNomeSearch("")
+      setEntidadeSearch("")
+      setShowNomeSuggestions(false)
+      setShowEntidadeSuggestions(false)
       setErrors({})
     }
     onOpenChange(open)
@@ -151,13 +318,18 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       setFormData({
         tipo: "",
         nome: "",
-        quantidade: "",
+        precoUnitario: "",
+        quantidade: "1",
         valorTotal: "",
         metodoPagamento: "",
         statusPagamento: "",
         entidadeDevedora: "",
         anexo: "",
       })
+      setNomeSearch("")
+      setEntidadeSearch("")
+      setShowNomeSuggestions(false)
+      setShowEntidadeSuggestions(false)
       setErrors({})
     }
   }, [open])
@@ -216,21 +388,64 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
                 </div>
 
-                {/* Nome */}
-                <div className="space-y-3">
+                <div className="space-y-3 relative">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="nome"
+                      value={nomeSearch}
+                      onChange={(e) => {
+                        setNomeSearch(e.target.value)
+                        setFormData({ ...formData, nome: e.target.value, precoUnitario: "" })
+                        setShowNomeSuggestions(true)
+                      }}
+                      onFocus={() => setShowNomeSuggestions(true)}
+                      placeholder="Digite para buscar itens..."
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
+                    />
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  </div>
+
+                  {showNomeSuggestions && filteredCaixaItems.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                      {filteredCaixaItems.map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => handleSelectCaixaItem(item)}
+                          className="p-3 hover:bg-emerald-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                        >
+                          <div className="font-medium text-gray-800">{item.nome}</div>
+                          <div className="text-sm text-gray-500">Kz {item.preco_unitario.toFixed(2)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800">
+                    Preço Unitário
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="precoUnitario"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.precoUnitario}
+                      onChange={(e) => setFormData({ ...formData, precoUnitario: e.target.value })}
+                      placeholder="0.00"
+                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
                 </div>
 
                 {/* Quantidade */}
@@ -252,10 +467,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
-                    Valor Total
+                    Valor Total (Automático)
                   </Label>
                   <div className="relative">
                     <Input
@@ -264,12 +478,12 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       step="0.01"
                       min="0"
                       value={formData.valorTotal}
-                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
+                      readOnly
                       placeholder="0.00"
                       required
-                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      className="h-12 border-2 border-emerald-200 bg-emerald-50/50 rounded-xl pl-4 pr-12 text-emerald-700 font-semibold"
                     />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600 text-sm font-medium">
                       Kz
                     </div>
                   </div>
@@ -350,8 +564,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
                 </div>
 
-                {/* Entidade Devedora */}
-                <div className="md:col-span-2 space-y-3">
+                <div className="md:col-span-2 space-y-3 relative">
                   <Label
                     htmlFor="entidadeDevedora"
                     className="text-sm font-semibold text-gray-800 flex items-center gap-2"
@@ -359,13 +572,57 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     <User className="w-4 h-4" />
                     Entidade Devedora
                   </Label>
-                  <Input
-                    id="entidadeDevedora"
-                    value={formData.entidadeDevedora}
-                    onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Digite a entidade devedora"
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="entidadeDevedora"
+                      value={entidadeSearch}
+                      onChange={(e) => {
+                        setEntidadeSearch(e.target.value)
+                        setFormData({ ...formData, entidadeDevedora: e.target.value })
+                        setShowEntidadeSuggestions(true)
+                      }}
+                      onFocus={() => setShowEntidadeSuggestions(true)}
+                      placeholder="Digite para buscar clientes, fornecedores..."
+                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
+                    />
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  </div>
+
+                  {showEntidadeSuggestions && filteredEntidades.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                      {filteredEntidades.map((entidade, index) => (
+                        <div
+                          key={index}
+                          onClick={() => handleSelectEntidade(entidade)}
+                          className="p-3 hover:bg-emerald-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="font-medium text-gray-800">{entidade.nome}</div>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-xs px-2 py-1 rounded-full ${
+                                  entidade.tipo === "cliente"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : entidade.tipo === "fornecedor"
+                                      ? "bg-purple-100 text-purple-700"
+                                      : "bg-gray-100 text-gray-700"
+                                }`}
+                              >
+                                {entidade.tipo === "cliente"
+                                  ? "Cliente"
+                                  : entidade.tipo === "fornecedor"
+                                    ? "Fornecedor"
+                                    : "Histórico"}
+                              </span>
+                              {entidade.frequencia > 0 && (
+                                <span className="text-xs text-gray-500">({entidade.frequencia}x)</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Anexo */}
