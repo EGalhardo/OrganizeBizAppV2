@@ -1,13 +1,14 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, Users, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
+import { Upload, X, Users, Target, Hash, CreditCard, CheckCircle, User, FileText, ChevronDown } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import type { ClienteTransaction } from "@/lib/types"
 
 interface ClienteTransactionDialogProps {
@@ -16,17 +17,80 @@ interface ClienteTransactionDialogProps {
   onSubmit: (data: Omit<ClienteTransaction, "id" | "data">) => void
 }
 
+interface Cliente {
+  id: string
+  nome: string
+  contacto: string
+  nif: string
+  created_at: string
+}
+
 export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: ClienteTransactionDialogProps) {
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "",
+    precoUnitario: "",
+    quantidade: "1",
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
     entidadeDevedora: "",
     anexo: "",
+    observacoes: "",
   })
+
+  const [clientes, setClientes] = useState<Cliente[]>([])
+  const [showClienteDropdown, setShowClienteDropdown] = useState(false)
+  const [clienteSearch, setClienteSearch] = useState("")
+  const [selectedCliente, setSelectedCliente] = useState<Cliente | null>(null)
+
+  useEffect(() => {
+    if (open) {
+      fetchClientes()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const preco = Number.parseFloat(formData.precoUnitario) || 0
+    const quantidade = Number.parseInt(formData.quantidade) || 0
+    const total = preco * quantidade
+
+    if (total > 0) {
+      setFormData((prev) => ({ ...prev, valorTotal: total.toFixed(2) }))
+    }
+  }, [formData.precoUnitario, formData.quantidade])
+
+  const fetchClientes = async () => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from("clientes").select("*").order("created_at", { ascending: false })
+
+      if (error) {
+        console.error("[v0] Erro ao buscar clientes:", error)
+        return
+      }
+
+      console.log("[v0] Clientes carregados:", data?.length || 0)
+      setClientes(data || [])
+    } catch (error) {
+      console.error("[v0] Erro ao conectar com Supabase:", error)
+    }
+  }
+
+  const handleClienteSelect = (cliente: Cliente) => {
+    setSelectedCliente(cliente)
+    setFormData((prev) => ({
+      ...prev,
+      entidadeDevedora: cliente.nome,
+      observacoes: `NIF: ${cliente.nif} | Contacto: ${cliente.contacto}`,
+    }))
+    setClienteSearch(cliente.nome)
+    setShowClienteDropdown(false)
+  }
+
+  const filteredClientes = clientes.filter((cliente) =>
+    cliente.nome.toLowerCase().includes(clienteSearch.toLowerCase()),
+  )
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -57,13 +121,17 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "",
       anexo: "",
+      observacoes: "",
     })
+    setSelectedCliente(null)
+    setClienteSearch("")
 
     onOpenChange(false)
   }
@@ -72,13 +140,17 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "",
       anexo: "",
+      observacoes: "",
     })
+    setSelectedCliente(null)
+    setClienteSearch("")
     onOpenChange(false)
   }
 
@@ -163,6 +235,27 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                   />
                 </div>
 
+                <div className="space-y-3">
+                  <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800">
+                    Preço Unitário
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="precoUnitario"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.precoUnitario}
+                      onChange={(e) => setFormData({ ...formData, precoUnitario: e.target.value })}
+                      placeholder="0.00"
+                      className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
+                </div>
+
                 {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
@@ -181,22 +274,17 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                   />
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
-                    Valor Total
+                    Valor Total (Automático)
                   </Label>
                   <div className="relative">
                     <Input
                       id="valorTotal"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formData.valorTotal}
-                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
-                      placeholder="0.00"
-                      required
-                      className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      type="text"
+                      value={formData.valorTotal ? `${formData.valorTotal}` : "0.00"}
+                      readOnly
+                      className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 text-gray-700 font-medium"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
@@ -276,23 +364,62 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                   </Select>
                 </div>
 
-                {/* Entidade Devedora */}
                 <div className="md:col-span-2 space-y-3">
                   <Label
                     htmlFor="entidadeDevedora"
                     className="text-sm font-semibold text-gray-800 flex items-center gap-2"
                   >
                     <User className="w-4 h-4" />
-                    Entidade Devedora
+                    Entidade Devedora (Cliente)
                   </Label>
-                  <Input
-                    id="entidadeDevedora"
-                    value={formData.entidadeDevedora}
-                    onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Digite a entidade devedora"
-                    className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="relative">
+                    <div className="relative">
+                      <Input
+                        value={clienteSearch}
+                        onChange={(e) => {
+                          setClienteSearch(e.target.value)
+                          setShowClienteDropdown(true)
+                        }}
+                        onFocus={() => setShowClienteDropdown(true)}
+                        placeholder="Digite para buscar cliente..."
+                        className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
+                      />
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    </div>
+
+                    {showClienteDropdown && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
+                        {filteredClientes.length > 0 ? (
+                          filteredClientes.map((cliente) => (
+                            <div
+                              key={cliente.id}
+                              onClick={() => handleClienteSelect(cliente)}
+                              className="p-3 hover:bg-purple-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                            >
+                              <div className="font-medium text-gray-900">{cliente.nome}</div>
+                              <div className="text-sm text-gray-500">
+                                NIF: {cliente.nif} | {cliente.contacto}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-3 text-gray-500 text-center">
+                            {clientes.length === 0 ? "Nenhum cliente cadastrado" : "Nenhum cliente encontrado"}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {formData.observacoes && (
+                  <div className="md:col-span-2 space-y-3">
+                    <Label className="text-sm font-semibold text-gray-800">Observações do Cliente</Label>
+                    <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl">
+                      <p className="text-sm text-purple-700">{formData.observacoes}</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
