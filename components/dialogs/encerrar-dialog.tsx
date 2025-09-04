@@ -23,15 +23,21 @@ export function EncerrarDialog({ children, open, onOpenChange = () => {} }: Ence
   const router = useRouter()
 
   const handleEncerrar = () => {
+    console.log("[v0] Botão Encerrar clicado - iniciando processo de fechamento")
+
     onOpenChange(false)
+    console.log("[v0] Diálogo fechado - estado definido como false")
 
     setTimeout(() => {
+      console.log("[v0] Navegando para página inicial")
       router.push("/")
-    }, 200) // Increased delay to ensure complete cleanup
+    }, 300) // Increased delay to ensure complete cleanup
   }
 
   const handleCancelar = () => {
+    console.log("[v0] Botão Cancelar clicado - fechando diálogo")
     onOpenChange(false)
+    console.log("[v0] Diálogo cancelado e fechado corretamente")
   }
 
   return (

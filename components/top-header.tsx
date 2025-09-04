@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils" // Import cn for conditional class names
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
-import { EncerrarDialog } from "./dialogs/encerrar-dialog"
+import { EncerrarDialog } from "@/components/dialogs/encerrar-dialog"
 import Image from "next/image"
 
 interface TopHeaderProps {
@@ -84,10 +84,18 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
     }
   }
 
-  // Função para lidar com o clique no botão de logout no menu mobile
   const handleMobileLogoutClick = () => {
+    console.log("[v0] Logout clicado no menu mobile")
     setIsSheetOpen(false) // Fecha o menu lateral primeiro
-    setIsEncerrarDialogOpen(true) // Em seguida, abre o diálogo de logout
+    setTimeout(() => {
+      console.log("[v0] Abrindo diálogo Encerrar após fechamento do menu")
+      setIsEncerrarDialogOpen(true)
+    }, 100)
+  }
+
+  const handleDesktopLogoutClick = () => {
+    console.log("[v0] Logout clicado no menu desktop")
+    setIsEncerrarDialogOpen(true)
   }
 
   return (
@@ -411,13 +419,10 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                         </div>
                       </div>
                     </div>
-                    {/* Seção de Logout */}
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full mt-4" /> {/* Separator */}
-                    {/* Botão de Logout modificado para controlar o diálogo */}
                     <Button
                       variant="ghost"
                       className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                      onClick={handleMobileLogoutClick} // Chama a nova função para lidar com o clique
+                      onClick={handleMobileLogoutClick}
                     >
                       <LogOut className="mr-3 h-4 w-4" />
                       <span>Sair</span>
@@ -788,13 +793,10 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     </div>
                   </div>
 
-                  {/* Seção de Logout */}
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700 mt-4" />
-                  {/* Botão de Logout modificado para controlar o diálogo */}
                   <DropdownMenuItem
                     className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                    onSelect={(e) => e.preventDefault()} // Previne que o DropdownMenu feche imediatamente
-                    onClick={() => setIsEncerrarDialogOpen(true)} // Abre o diálogo de logout
+                    onSelect={(e) => e.preventDefault()}
+                    onClick={handleDesktopLogoutClick}
                   >
                     <LogOut className="mr-3 h-4 w-4" />
                     <span>Sair</span>
@@ -827,7 +829,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
 
           {/* Right side - Actions */}
           <div className="flex items-center gap-2">
-            {/* Ícone de Comando de Voz IA com animação condicional */}
             <div>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -837,7 +838,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     onClick={handleVoiceCommandClick}
                     className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
                   >
-                    <Mic className="h-6 w-6" /> {/* Changed from BarChart2 to Mic */}
+                    <Mic className="h-6 w-6" />
                     <span className="sr-only">Comando de Voz IA</span>
                   </Button>
                 </TooltipTrigger>
@@ -847,23 +848,18 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               </Tooltip>
             </div>
 
-            {/* User Info */}
             <Link
               href="/mensagens"
               className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
-              {" "}
-              {/* Adicione 'relative' aqui */}
               <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
-                {/* Sinal de notificação */}
                 <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                  5 {/* Número de notificações */}
+                  5
                 </div>
               </div>
             </Link>
           </div>
         </header>
-        {/* Renderiza o EncerrarDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
         <EncerrarDialog open={isEncerrarDialogOpen} onOpenChange={setIsEncerrarDialogOpen} />
       </>
     </TooltipProvider>

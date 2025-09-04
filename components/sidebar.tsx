@@ -1,21 +1,29 @@
+"use client"
+
 import { Home, BarChart3, FileText, Target, LogOut } from "lucide-react"
 import Link from "next/link"
-import { EncerrarDialog } from "@/components/dialogs/encerrar-dialog" // Import the EncerrarDialog
-import { Button } from "@/components/ui/button" // Ensure Button is imported if used within EncerrarDialog's trigger
+import { EncerrarDialog } from "@/components/dialogs/encerrar-dialog"
+import { Button } from "@/components/ui/button"
+import { useState } from "react"
 
 interface SidebarProps {
   activeTab: string
 }
 
 export function Sidebar({ activeTab }: SidebarProps) {
+  const [isEncerrarDialogOpen, setIsEncerrarDialogOpen] = useState(false)
+
   const tabs = [
-    { id: "inicio", label: "Início", icon: Home, href: "/inicio" }, // Alterado de "/" para "/inicio"
+    { id: "inicio", label: "Início", icon: Home, href: "/inicio" },
     { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
     { id: "relatorio", label: "Relatório", icon: FileText, href: "/relatorio" },
     { id: "metas", label: "Metas", icon: Target, href: "/metas" },
-    // Removed "Total Ganho" from the sidebar
-    // { id: "total-ganho", label: "Total Ganho", icon: DollarSign, href: "/total-ganho" },
   ]
+
+  const handleSairClick = () => {
+    console.log("[v0] Botão Sair clicado na sidebar")
+    setIsEncerrarDialogOpen(true)
+  }
 
   return (
     <aside className="hidden sm:flex w-64 md:w-64 lg:w-72 xl:w-72 bg-white border-r min-h-screen sticky top-0 flex-col">
@@ -63,17 +71,17 @@ export function Sidebar({ activeTab }: SidebarProps) {
             <p className="text-xs text-gray-500 truncate">Offline</p>
           </div>
         </div>
-        {/* Encerrar Dialog Trigger */}
-        <EncerrarDialog>
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-          >
-            <LogOut className="mr-3 h-4 w-4" />
-            <span>Sair</span>
-          </Button>
-        </EncerrarDialog>
+        <Button
+          variant="ghost"
+          onClick={handleSairClick}
+          className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+        >
+          <LogOut className="mr-3 h-4 w-4" />
+          <span>Sair</span>
+        </Button>
       </div>
+
+      <EncerrarDialog open={isEncerrarDialogOpen} onOpenChange={setIsEncerrarDialogOpen} />
     </aside>
   )
 }
