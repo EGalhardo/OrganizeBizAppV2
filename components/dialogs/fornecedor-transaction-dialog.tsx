@@ -1,13 +1,26 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, Building2, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
+import {
+  Upload,
+  X,
+  Building2,
+  Target,
+  Hash,
+  CreditCard,
+  CheckCircle,
+  User,
+  FileText,
+  AlertTriangle,
+} from "lucide-react"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { createClient } from "@/lib/supabase/client"
 import type { FornecedorTransaction } from "@/lib/types"
 
 interface FornecedorTransactionDialogProps {
@@ -16,11 +29,19 @@ interface FornecedorTransactionDialogProps {
   onSubmit: (data: Omit<FornecedorTransaction, "id" | "data">) => void
 }
 
+interface Fornecedor {
+  id: string
+  nome: string
+  contacto: string
+  nif: string
+}
+
 export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: FornecedorTransactionDialogProps) {
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "",
+    precoUnitario: "",
+    quantidade: "1",
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
@@ -28,12 +49,104 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
     anexo: "",
   })
 
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
+  const [fornecedorSelecionado, setFornecedorSelecionado] = useState<Fornecedor | null>(null)
+  const [showDropdown, setShowDropdown] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [alertaAtraso, setAlertaAtraso] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (open) {
+      fetchFornecedores()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const precoUnitario = Number.parseFloat(formData.precoUnitario) || 0
+    const quantidade = Number.parseInt(formData.quantidade) || 0
+    const valorTotal = precoUnitario * quantidade
+
+    if (valorTotal > 0) {
+      setFormData((prev) => ({ ...prev, valorTotal: valorTotal.toFixed(2) }))
+    }
+  }, [formData.precoUnitario, formData.quantidade])
+
+  const fetchFornecedores = async () => {
+    try {
+      setLoading(true)
+      const supabase = createClient()
+      const { data, error } = await supabase.from("fornecedores").select("*").order("created_at", { ascending: false })
+
+      if (error) {
+        console.error("[v0] Erro ao buscar fornecedores:", error)
+        return
+      }
+
+      console.log("[v0] Fornecedores carregados:", data?.length || 0)
+      setFornecedores(data || [])
+    } catch (error) {
+      console.error("[v0] Erro ao buscar fornecedores:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const verificarAtrasosPagamento = async (fornecedorNome: string) => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from("fornecedor_transactions")
+        .select("*")
+        .eq("nome", fornecedorNome)
+        .eq("statusPagamento", "Não Pago")
+        .order("created_at", { ascending: false })
+
+      if (error) {
+        console.error("[v0] Erro ao verificar atrasos:", error)
+        return
+      }
+
+      const transacoesEmAtraso =
+        data?.filter((transacao) => {
+          const dataTransacao = new Date(transacao.created_at)
+          const hoje = new Date()
+          const diasAtraso = Math.floor((hoje.getTime() - dataTransacao.getTime()) / (1000 * 60 * 60 * 24))
+          return diasAtraso > 30 // Considera atraso após 30 dias
+        }) || []
+
+      if (transacoesEmAtraso.length > 0) {
+        const valorTotal = transacoesEmAtraso.reduce((sum, t) => sum + t.valor_total, 0)
+        setAlertaAtraso(
+          `Este fornecedor possui ${transacoesEmAtraso.length} transação(ões) em atraso, totalizando Kz ${valorTotal.toLocaleString()}`,
+        )
+      } else {
+        setAlertaAtraso(null)
+      }
+    } catch (error) {
+      console.error("[v0] Erro ao verificar atrasos:", error)
+    }
+  }
+
+  const handleFornecedorSelect = (fornecedor: Fornecedor) => {
+    setFornecedorSelecionado(fornecedor)
+    setFormData((prev) => ({ ...prev, nome: fornecedor.nome }))
+    setSearchTerm(fornecedor.nome)
+    setShowDropdown(false)
+    verificarAtrasosPagamento(fornecedor.nome)
+  }
+
+  const filteredFornecedores = fornecedores.filter((fornecedor) =>
+    fornecedor.nome.toLowerCase().includes(searchTerm.toLowerCase()),
+  )
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
     if (
       !formData.tipo ||
       !formData.nome ||
+      !formData.precoUnitario ||
       !formData.quantidade ||
       !formData.valorTotal ||
       !formData.metodoPagamento ||
@@ -57,13 +170,17 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "Empresa",
       anexo: "",
     })
+    setFornecedorSelecionado(null)
+    setSearchTerm("")
+    setAlertaAtraso(null)
 
     onOpenChange(false)
   }
@@ -72,13 +189,17 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "Empresa",
       anexo: "",
     })
+    setFornecedorSelecionado(null)
+    setSearchTerm("")
+    setAlertaAtraso(null)
     onOpenChange(false)
   }
 
@@ -107,6 +228,13 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
+              {alertaAtraso && (
+                <Alert className="border-amber-200 bg-amber-50">
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  <AlertDescription className="text-amber-800">{alertaAtraso}</AlertDescription>
+                </Alert>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Tipo */}
                 <div className="space-y-3">
@@ -138,20 +266,68 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                   </Select>
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
-                    Nome
+                    Nome do Fornecedor
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="nome"
+                      value={searchTerm}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value)
+                        setShowDropdown(true)
+                      }}
+                      onFocus={() => setShowDropdown(true)}
+                      placeholder={loading ? "Carregando fornecedores..." : "Digite para buscar fornecedor"}
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    />
+
+                    {showDropdown && (
+                      <div className="absolute top-full left-0 right-0 bg-white border-2 border-gray-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto mt-1">
+                        {filteredFornecedores.length > 0 ? (
+                          filteredFornecedores.map((fornecedor) => (
+                            <div
+                              key={fornecedor.id}
+                              className="p-3 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                              onClick={() => handleFornecedorSelect(fornecedor)}
+                            >
+                              <div className="font-medium text-gray-900">{fornecedor.nome}</div>
+                              <div className="text-sm text-gray-500">{fornecedor.contacto}</div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-3 text-gray-500 text-center">
+                            {loading ? "Carregando..." : "Nenhum fornecedor encontrado"}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800">
+                    Preço Unitário
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="precoUnitario"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.precoUnitario}
+                      onChange={(e) => setFormData({ ...formData, precoUnitario: e.target.value })}
+                      placeholder="0.00"
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
                 </div>
 
                 {/* Quantidade */}
@@ -170,6 +346,29 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     required
                     className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                   />
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
+                    Valor Total (Calculado)
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="valorTotal"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.valorTotal}
+                      placeholder="0.00"
+                      required
+                      readOnly
+                      className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-100 pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-500">Calculado automaticamente: Preço Unitário × Quantidade</p>
                 </div>
 
                 {/* Valor Total */}
