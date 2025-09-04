@@ -852,7 +852,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               href="/mensagens"
               className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
-              <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center relative">
+                <Image
+                  src="/images/edlasio-profile.jpg"
+                  alt="Foto de perfil"
+                  width={36}
+                  height={36}
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
                   5
                 </div>
