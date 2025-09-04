@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -181,6 +181,33 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     }
   }, [open])
 
+  const nomeDropdownRef = useRef<HTMLDivElement>(null)
+  const entidadeDropdownRef = useRef<HTMLDivElement>(null)
+
+  const closeAllDropdowns = () => {
+    setShowNomeSuggestions(false)
+    setShowEntidadeSuggestions(false)
+  }
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node
+
+      if (nomeDropdownRef.current && !nomeDropdownRef.current.contains(target)) {
+        setShowNomeSuggestions(false)
+      }
+
+      if (entidadeDropdownRef.current && !entidadeDropdownRef.current.contains(target)) {
+        setShowEntidadeSuggestions(false)
+      }
+    }
+
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside)
+      return () => document.removeEventListener("mousedown", handleClickOutside)
+    }
+  }, [open])
+
   const handleSelectCaixaItem = (item: CaixaItem) => {
     setFormData((prev) => ({
       ...prev,
@@ -287,6 +314,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     setEntidadeSearch("")
     setShowNomeSuggestions(false)
     setShowEntidadeSuggestions(false)
+    closeAllDropdowns()
     onOpenChange(false)
   }
 
@@ -309,6 +337,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       setShowNomeSuggestions(false)
       setShowEntidadeSuggestions(false)
       setErrors({})
+      closeAllDropdowns()
     }
     onOpenChange(open)
   }
@@ -331,6 +360,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       setShowNomeSuggestions(false)
       setShowEntidadeSuggestions(false)
       setErrors({})
+      closeAllDropdowns()
     }
   }, [open])
 
@@ -388,7 +418,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
                 </div>
 
-                <div className="space-y-3 relative">
+                <div className="space-y-3 relative" ref={nomeDropdownRef}>
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
                     Nome
@@ -401,8 +431,12 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                         setNomeSearch(e.target.value)
                         setFormData({ ...formData, nome: e.target.value, precoUnitario: "" })
                         setShowNomeSuggestions(true)
+                        setShowEntidadeSuggestions(false)
                       }}
-                      onFocus={() => setShowNomeSuggestions(true)}
+                      onFocus={() => {
+                        setShowNomeSuggestions(true)
+                        setShowEntidadeSuggestions(false)
+                      }}
                       placeholder="Digite para buscar itens..."
                       required
                       className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
@@ -411,7 +445,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   </div>
 
                   {showNomeSuggestions && filteredCaixaItems.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-[60] bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
                       {filteredCaixaItems.map((item) => (
                         <div
                           key={item.id}
@@ -564,7 +598,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
                 </div>
 
-                <div className="md:col-span-2 space-y-3 relative">
+                <div className="md:col-span-2 space-y-3 relative" ref={entidadeDropdownRef}>
                   <Label
                     htmlFor="entidadeDevedora"
                     className="text-sm font-semibold text-gray-800 flex items-center gap-2"
@@ -580,8 +614,12 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                         setEntidadeSearch(e.target.value)
                         setFormData({ ...formData, entidadeDevedora: e.target.value })
                         setShowEntidadeSuggestions(true)
+                        setShowNomeSuggestions(false)
                       }}
-                      onFocus={() => setShowEntidadeSuggestions(true)}
+                      onFocus={() => {
+                        setShowEntidadeSuggestions(true)
+                        setShowNomeSuggestions(false)
+                      }}
                       placeholder="Digite para buscar clientes, fornecedores..."
                       className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pr-10"
                     />
@@ -589,7 +627,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   </div>
 
                   {showEntidadeSuggestions && filteredEntidades.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute top-full left-0 right-0 z-[50] bg-white border-2 border-gray-200 rounded-xl shadow-xl max-h-48 overflow-y-auto">
                       {filteredEntidades.map((entidade, index) => (
                         <div
                           key={index}
