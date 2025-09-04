@@ -99,7 +99,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
         .from("fornecedor_transactions")
         .select("*")
         .eq("nome", fornecedorNome)
-        .eq("statusPagamento", "Não Pago")
+        .eq("status_pagamento", "Não Pago")
         .order("created_at", { ascending: false })
 
       if (error) {
