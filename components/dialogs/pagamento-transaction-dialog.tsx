@@ -1,14 +1,16 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, CreditCard, Target, Hash, CheckCircle, User, FileText } from "lucide-react"
+import { Upload, X, CreditCard, Target, Hash, CheckCircle, User, FileText, AlertTriangle } from "lucide-react"
 import type { PagamentoTransaction } from "@/lib/types"
+import { createClient } from "@/lib/supabase/client"
+import { toast } from "@/hooks/use-toast"
 
 interface PagamentoTransactionDialogProps {
   open: boolean
@@ -20,13 +22,124 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "",
+    precoUnitario: "",
+    quantidade: "1",
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
     entidadeDevedora: "",
     anexo: "",
   })
+
+  const [clientes, setClientes] = useState<any[]>([])
+  const [fornecedores, setFornecedores] = useState<any[]>([])
+  const [nomeDropdownOpen, setNomeDropdownOpen] = useState(false)
+  const [nomeSearch, setNomeSearch] = useState("")
+  const [saldoDisponivel, setSaldoDisponivel] = useState<number>(0)
+  const [metodoPagamentoPadrao, setMetodoPagamentoPadrao] = useState("")
+
+  const fetchClientes = async () => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from("clientes").select("*").order("created_at", { ascending: false })
+
+      if (error) throw error
+      setClientes(data || [])
+    } catch (error) {
+      console.error("[v0] Erro ao buscar clientes:", error)
+    }
+  }
+
+  const fetchFornecedores = async () => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from("fornecedores").select("*").order("created_at", { ascending: false })
+
+      if (error) throw error
+      setFornecedores(data || [])
+    } catch (error) {
+      console.error("[v0] Erro ao buscar fornecedores:", error)
+    }
+  }
+
+  const verificarSaldoDisponivel = async () => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from("caixa_transactions").select("tipo, valor_total")
+
+      if (error) throw error
+
+      const receitas = data?.filter((t) => t.tipo === "Receita").reduce((sum, t) => sum + (t.valor_total || 0), 0) || 0
+      const despesas = data?.filter((t) => t.tipo === "Despesa").reduce((sum, t) => sum + (t.valor_total || 0), 0) || 0
+
+      setSaldoDisponivel(receitas - despesas)
+    } catch (error) {
+      console.error("[v0] Erro ao verificar saldo:", error)
+    }
+  }
+
+  const buscarMetodoPagamentoPadrao = async () => {
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from("pagamentos").select("metodo_pagamento")
+
+      if (error) throw error
+
+      const contagem = data?.reduce((acc: any, item) => {
+        acc[item.metodo_pagamento] = (acc[item.metodo_pagamento] || 0) + 1
+        return acc
+      }, {})
+
+      const maisUsado = Object.entries(contagem || {}).sort(([, a]: any, [, b]: any) => b - a)[0]?.[0]
+      if (maisUsado) {
+        setMetodoPagamentoPadrao(maisUsado)
+        setFormData((prev) => ({ ...prev, metodoPagamento: maisUsado }))
+      }
+    } catch (error) {
+      console.error("[v0] Erro ao buscar método padrão:", error)
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
+      fetchClientes()
+      fetchFornecedores()
+      verificarSaldoDisponivel()
+      buscarMetodoPagamentoPadrao()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const preco = Number.parseFloat(formData.precoUnitario) || 0
+    const quantidade = Number.parseInt(formData.quantidade) || 0
+    const total = preco * quantidade
+
+    if (total > 0) {
+      setFormData((prev) => ({ ...prev, valorTotal: total.toFixed(2) }))
+    }
+  }, [formData.precoUnitario, formData.quantidade])
+
+  const getNomesDisponiveis = () => {
+    if (formData.tipo === "Cliente") {
+      return clientes.filter((cliente) => cliente.nome.toLowerCase().includes(nomeSearch.toLowerCase()))
+    } else if (formData.tipo === "Fornecedor") {
+      return fornecedores.filter((fornecedor) => fornecedor.nome.toLowerCase().includes(nomeSearch.toLowerCase()))
+    }
+    return []
+  }
+
+  const validarSaldo = () => {
+    const valorTotal = Number.parseFloat(formData.valorTotal) || 0
+    if (valorTotal > saldoDisponivel) {
+      toast({
+        title: "Saldo Insuficiente",
+        description: `Saldo disponível: Kz ${saldoDisponivel.toFixed(2)}. Valor solicitado: Kz ${valorTotal.toFixed(2)}`,
+        variant: "destructive",
+      })
+      return false
+    }
+    return true
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,6 +152,10 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       !formData.metodoPagamento ||
       !formData.statusPagamento
     ) {
+      return
+    }
+
+    if (!validarSaldo()) {
       return
     }
 
@@ -57,9 +174,10 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
-      metodoPagamento: "",
+      metodoPagamento: metodoPagamentoPadrao,
       statusPagamento: "",
       entidadeDevedora: "",
       anexo: "",
@@ -72,9 +190,10 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      precoUnitario: "",
+      quantidade: "1",
       valorTotal: "",
-      metodoPagamento: "",
+      metodoPagamento: metodoPagamentoPadrao,
       statusPagamento: "",
       entidadeDevedora: "",
       anexo: "",
@@ -99,6 +218,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                 <div className="flex-1">
                   <h2 className="text-xl font-bold mb-1">Registrar Pagamento</h2>
                   <p className="text-white/90 text-sm">Adicione um novo pagamento ao sistema</p>
+                  <p className="text-white/80 text-xs mt-1">Saldo disponível: Kz {saldoDisponivel.toFixed(2)}</p>
                 </div>
               </div>
             </div>
@@ -114,7 +234,13 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <Target className="w-4 h-4" />
                     Tipo
                   </Label>
-                  <Select value={formData.tipo} onValueChange={(value) => setFormData({ ...formData, tipo: value })}>
+                  <Select
+                    value={formData.tipo}
+                    onValueChange={(value) => {
+                      setFormData({ ...formData, tipo: value, nome: "" })
+                      setNomeSearch("")
+                    }}
+                  >
                     <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
@@ -135,20 +261,75 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                   </Select>
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="relative">
+                    <Input
+                      value={nomeSearch}
+                      onChange={(e) => {
+                        setNomeSearch(e.target.value)
+                        setNomeDropdownOpen(true)
+                      }}
+                      onFocus={() => setNomeDropdownOpen(true)}
+                      placeholder={
+                        formData.tipo ? `Buscar ${formData.tipo.toLowerCase()}...` : "Selecione o tipo primeiro"
+                      }
+                      disabled={!formData.tipo}
+                      className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                    />
+
+                    {nomeDropdownOpen && formData.tipo && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-gray-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto">
+                        {getNomesDisponiveis().length > 0 ? (
+                          getNomesDisponiveis().map((item) => (
+                            <div
+                              key={item.id}
+                              className="p-3 hover:bg-teal-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+                              onClick={() => {
+                                setFormData({ ...formData, nome: item.nome })
+                                setNomeSearch(item.nome)
+                                setNomeDropdownOpen(false)
+                              }}
+                            >
+                              <div className="font-medium">{item.nome}</div>
+                              <div className="text-sm text-gray-500">{item.contacto}</div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="p-3 text-gray-500 text-center">
+                            {formData.tipo
+                              ? `Nenhum ${formData.tipo.toLowerCase()} encontrado`
+                              : "Selecione o tipo primeiro"}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="precoUnitario" className="text-sm font-semibold text-gray-800">
+                    Preço Unitário
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="precoUnitario"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.precoUnitario}
+                      onChange={(e) => setFormData({ ...formData, precoUnitario: e.target.value })}
+                      placeholder="0.00"
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
+                      Kz
+                    </div>
+                  </div>
                 </div>
 
                 {/* Quantidade */}
@@ -169,10 +350,12 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                   />
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
-                  <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
+                  <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     Valor Total
+                    {Number.parseFloat(formData.valorTotal) > saldoDisponivel && (
+                      <AlertTriangle className="w-4 h-4 text-red-500" />
+                    )}
                   </Label>
                   <div className="relative">
                     <Input
@@ -184,12 +367,19 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                       onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
                       placeholder="0.00"
                       required
-                      className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      className={`h-12 border-2 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12 ${
+                        Number.parseFloat(formData.valorTotal) > saldoDisponivel
+                          ? "border-red-300 focus:border-red-500"
+                          : "border-gray-200 focus:border-teal-500"
+                      }`}
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
                     </div>
                   </div>
+                  {Number.parseFloat(formData.valorTotal) > saldoDisponivel && (
+                    <p className="text-red-500 text-xs">Valor excede o saldo disponível</p>
+                  )}
                 </div>
 
                 {/* Método de Pagamento */}
@@ -264,7 +454,6 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                   </Select>
                 </div>
 
-                {/* Entidade Devedora */}
                 <div className="md:col-span-2 space-y-3">
                   <Label
                     htmlFor="entidadeDevedora"
@@ -273,13 +462,22 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <User className="w-4 h-4" />
                     Entidade Devedora
                   </Label>
-                  <Input
-                    id="entidadeDevedora"
+                  <Select
                     value={formData.entidadeDevedora}
-                    onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Digite a entidade devedora"
-                    className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, entidadeDevedora: value })}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione a entidade devedora" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      <SelectItem value="Empresa" className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                          Empresa
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Anexo */}
