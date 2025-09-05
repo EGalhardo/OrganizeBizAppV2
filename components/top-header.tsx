@@ -94,7 +94,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   return (
     <TooltipProvider>
       <>
-        <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
+        <header className="bg-white border-b border-gray-200/60 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
           {/* Left side */}
           <div className="flex items-center">
             {showBackButton ? ( // Se showBackButton for true, renderiza APENAS o botão de voltar
@@ -111,21 +111,17 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0">
-                  {/* START OF MOBILE MENU CONTENT */}
-                  <div className="w-full max-h-screen overflow-y-auto shadow-xl border-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl">
-                    <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-900">
-                      <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400">Menu Lateral</h3>
+                  <div className="w-full max-h-screen overflow-y-auto shadow-xl border-0 bg-white/95 backdrop-blur-sm rounded-xl">
+                    <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white">
+                      <h3 className="text-lg font-bold text-blue-600">Menu Lateral</h3>
                     </div>
-                    {/* Conta & Perfil Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
-                      Conta & Perfil
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="text-gray-700 font-semibold px-4 py-3 text-base">Conta & Perfil</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/informacoes-pessoais"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/informacoes-pessoais" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Informações Pessoais")
@@ -136,24 +132,24 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Informações Pessoais</span>
                     </Link>
                     <Link
-                      href="/carteira" // New item: Carteira
+                      href="/carteira"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/carteira" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Carteira")
                         setIsSheetOpen(false)
                       }}
                     >
-                      <Wallet className="h-4 w-4" /> {/* Wallet icon */}
+                      <Wallet className="h-4 w-4" />
                       <span>Carteira</span>
                     </Link>
                     <Link
                       href="/plano-atual"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/plano-atual" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Plano Atual")
@@ -166,8 +162,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/assinatura"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/assinatura" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Assinatura")
@@ -180,8 +176,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/afiliados"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/afiliados" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Afiliados")
@@ -191,16 +187,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <Users className="h-4 w-4" />
                       <span>Afiliado</span>
                     </Link>
-                    {/* Meu Negócio Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Meu Negócio
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Meu Negócio</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/orcamento"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/orcamento" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Orçamentos")
@@ -210,16 +204,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <FileText className="h-4 w-4" />
                       <span>Orçamentos</span>
                     </Link>
-                    {/* Gestão de Equipe Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Gestão de Equipe
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Gestão de Equipe</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/trabalhadores"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/trabalhadores" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Trabalhadores")
@@ -232,8 +224,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/agendar-tarefas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/agendar-tarefas" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Agendar Tarefas")
@@ -246,8 +238,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/tarefas-agendadas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/tarefas-agendadas" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Tarefas Agendadas")
@@ -257,16 +249,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <CheckSquare className="h-4 w-4" />
                       <span>Tarefas Agendadas</span>
                     </Link>
-                    {/* Configurações Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Notificações
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Notificações</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/configuracao"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/configuracao" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Configuração")
@@ -279,8 +269,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/mensagens"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/mensagens" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Mensagens")
@@ -290,16 +280,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <MessageSquare className="h-4 w-4" />
                       <span>Mensagens</span>
                     </Link>
-                    {/* Ajuda & Suporte Section */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Ajuda & Suporte
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Ajuda & Suporte</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/assistencia-ia"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/assistencia-ia" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Assistência com IA")
@@ -312,8 +300,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/perguntas-frequentes"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/perguntas-frequentes" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Perguntas Frequentes")
@@ -326,8 +314,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/termos-e-politicas"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/termos-e-politicas" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Termos e Políticas")
@@ -337,16 +325,16 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <FileCheck className="h-4 w-4" />
                       <span>Termos e Políticas</span>
                     </Link>
-                    {/* Instituições Governamentais Section - Mobile (Moved Up) */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                       Instituições Governamentais
                     </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/agt"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/agt" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("AGT")
@@ -359,8 +347,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     <Link
                       href="/inapem"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/inapem" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("INAPEM")
@@ -370,16 +358,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <Building className="h-4 w-4" />
                       <span>INAPEM</span>
                     </Link>
-                    {/* Contactos Section - Mobile (Moved Down) */}
-                    <div className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
-                      Contactos
-                    </div>
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full" /> {/* Separator */}
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Contactos</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/contactos"
                       className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/contactos" && "text-blue-600 font-bold",
                       )}
                       onClick={() => {
                         handleMenuItemClick("Contactos")
@@ -389,42 +375,37 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <MessageCircle className="h-4 w-4" />
                       <span>Contactos</span>
                     </Link>
-                    <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-lg mx-2 mt-2">
+                    <div className="px-4 py-3 bg-gray-50/50 rounded-lg mx-2 mt-2">
                       <div className="space-y-3">
-                        {/* Outros contactos */}
                         <div className="space-y-2 text-sm">
                           <div className="flex items-center gap-3">
-                            <MessageCircle className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                            <MessageCircle className="h-4 w-4 text-gray-600" />
                             <div className="flex flex-col">
-                              <span className="font-medium text-gray-700 dark:text-gray-300">WhatsApp:</span>
-                              <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 cursor-pointer">
-                                +244 951 006 421
-                              </span>
+                              <span className="font-medium text-gray-700">WhatsApp:</span>
+                              <span className="text-blue-600 hover:text-blue-700 cursor-pointer">+244 951 006 421</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <Globe className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                            <Globe className="h-4 w-4 text-gray-600" />
                             <div className="flex flex-col">
-                              <span className="font-medium text-gray-700 dark:text-gray-300">Website:</span>
-                              <span className="text-gray-600 dark:text-gray-400">Acessível via Web e Mobile</span>
+                              <span className="font-medium text-gray-700">Website:</span>
+                              <span className="text-gray-600">Acessível via Web e Mobile</span>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                    {/* Seção de Logout */}
-                    <div className="bg-gray-100 dark:bg-gray-700 h-[1px] w-full mt-4" /> {/* Separator */}
-                    {/* Botão de Logout modificado para controlar o diálogo */}
+
+                    <div className="bg-gray-100 h-[1px] w-full mt-4" />
                     <Button
                       variant="ghost"
-                      className="w-full justify-start text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                      onClick={handleMobileLogoutClick} // Chama a nova função para lidar com o clique
+                      className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+                      onClick={handleMobileLogoutClick}
                     >
                       <LogOut className="mr-3 h-4 w-4" />
                       <span>Sair</span>
                     </Button>
                   </div>
-                  {/* END OF MOBILE MENU CONTENT */}
                 </SheetContent>
               </Sheet>
             ) : (
@@ -436,9 +417,9 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-10 w-10 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
+                          className="h-10 w-10 hover:bg-blue-50 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
                         >
-                          <Menu className="h-5 w-5" /> {/* Sempre ícone de Menu para o toggle do menu */}
+                          <Menu className="h-5 w-5" />
                           <span className="sr-only">Abrir menu</span>
                         </Button>
                       </TooltipTrigger>
@@ -450,21 +431,20 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
-                  className="w-80 max-h-[80vh] overflow-y-auto shadow-xl border-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl"
+                  className="w-80 max-h-[80vh] overflow-y-auto shadow-xl border-0 bg-white/95 backdrop-blur-sm rounded-xl"
                 >
-                  <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-900">
-                    <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400">Menu Lateral</h3>
+                  <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white">
+                    <h3 className="text-lg font-bold text-blue-600">Menu Lateral</h3>
                   </div>
 
-                  {/* Conta & Perfil Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 text-base">
                     Conta & Perfil
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/informacoes-pessoais" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/informacoes-pessoais" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -477,10 +457,10 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Informações Pessoais</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem // New item: Carteira
+                  <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/carteira" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/carteira" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -489,14 +469,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       className="flex items-center gap-3"
                       onClick={() => handleMenuItemClick("Carteira")}
                     >
-                      <Wallet className="h-4 w-4" /> {/* Wallet icon */}
+                      <Wallet className="h-4 w-4" />
                       <span>Carteira</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/plano-atual" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/plano-atual" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -511,8 +491,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/assinatura" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/assinatura" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -527,8 +507,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/afiliados" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/afiliados" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -543,14 +523,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Meu Negócio Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Meu Negócio
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/orcamento" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/orcamento" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -565,14 +545,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Gestão de Equipe Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Gestão de Equipe
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/trabalhadores" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/trabalhadores" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -587,8 +567,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/agendar-tarefas" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/agendar-tarefas" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -603,8 +583,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/tarefas-agendadas" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/tarefas-agendadas" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -619,14 +599,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Configurações Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Notificações
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/configuracao" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/configuracao" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -641,8 +621,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/mensagens" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/mensagens" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -657,14 +637,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Ajuda & Suporte Section */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Ajuda & Suporte
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/assistencia-ia" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/assistencia-ia" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -679,8 +659,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/perguntas-frequentes" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/perguntas-frequentes" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -695,8 +675,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/termos-e-politicas" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/termos-e-politicas" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -711,14 +691,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Instituições Governamentais Section - Desktop (Moved Up) */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Instituições Governamentais
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/agt" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/agt" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -729,8 +709,8 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/inapem" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/inapem" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -745,14 +725,14 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   </DropdownMenuItem>
 
                   {/* Contactos Section - Desktop (Moved Down) */}
-                  <DropdownMenuLabel className="text-gray-700 dark:text-gray-300 font-semibold px-4 py-3 mt-4 text-base">
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
                     Contactos
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700" />
+                  <DropdownMenuSeparator className="bg-gray-100" />
                   <DropdownMenuItem
                     className={cn(
-                      "hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
-                      pathname === "/contactos" && "text-blue-600 dark:text-blue-400 font-bold",
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/contactos" && "text-blue-600 font-bold",
                     )}
                     asChild
                   >
@@ -765,37 +745,33 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Contactos</span>
                     </Link>
                   </DropdownMenuItem>
-                  <div className="px-4 py-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-lg mx-2 mt-2">
+                  <div className="px-4 py-3 bg-gray-50/50 rounded-lg mx-2 mt-2">
                     <div className="space-y-3">
                       {/* Outros contactos */}
                       <div className="space-y-2 text-sm">
                         <div className="flex items-center gap-3">
-                          <MessageCircle className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                          <MessageCircle className="h-4 w-4 text-gray-600" />
                           <div className="flex flex-col">
-                            <span className="font-medium text-gray-700 dark:text-gray-300">WhatsApp:</span>
-                            <span className="text-blue-600 dark:text-blue-400 hover:text-blue-700 cursor-pointer">
-                              +244 951 006 421
-                            </span>
+                            <span className="font-medium text-gray-700">WhatsApp:</span>
+                            <span className="text-blue-600 hover:text-blue-700 cursor-pointer">+244 951 006 421</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <Globe className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                          <Globe className="h-4 w-4 text-gray-600" />
                           <div className="flex flex-col">
-                            <span className="font-medium text-gray-700 dark:text-gray-300">Website:</span>
-                            <span className="text-gray-600 dark:text-gray-400">Acessível via Web e Mobile</span>
+                            <span className="font-medium text-gray-700">Website:</span>
+                            <span className="text-gray-600">Acessível via Web e Mobile</span>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Seção de Logout */}
-                  <DropdownMenuSeparator className="bg-gray-100 dark:bg-gray-700 mt-4" />
-                  {/* Botão de Logout modificado para controlar o diálogo */}
+                  <DropdownMenuSeparator className="bg-gray-100 mt-4" />
                   <DropdownMenuItem
-                    className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                    onSelect={(e) => e.preventDefault()} // Previne que o DropdownMenu feche imediatamente
-                    onClick={() => setIsLogoutDialogOpen(true)} // Abre o diálogo de logout
+                    className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
+                    onSelect={(e) => e.preventDefault()}
+                    onClick={() => setIsLogoutDialogOpen(true)}
                   >
                     <LogOut className="mr-3 h-4 w-4" />
                     <span>Sair</span>
@@ -805,30 +781,26 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
             )}
           </div>
 
-          {/* Center - Dynamic Title or OrganizeBiz Logo */}
           <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center justify-center">
-            <div className="flex items-center justify-center hover:scale-105 transition-transform duration-300 cursor-pointer px-4 py-2 rounded-xl hover:bg-white/50 dark:hover:bg-gray-800/50 backdrop-blur-sm">
+            <div className="flex items-center justify-center hover:scale-105 transition-transform duration-300 cursor-pointer px-4 py-2 rounded-xl hover:bg-white/50 backdrop-blur-sm">
               {title ? (
-                <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{title}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold text-blue-600">{title}</h1>
               ) : (
                 <>
-                  {/* Image visible only on tablet/desktop */}
                   <Image
-                    src="/images/Logomarca.jpg"
+                    src="/images/logomarca.jpg"
                     alt="OrganizeBiz Logo"
                     width={32}
                     height={32}
-                    className="mr-2 hidden lg:block" // Hidden on mobile, block on large screens
+                    className="mr-2 hidden lg:block"
                   />
-                  <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">OrganizeBiz</h1>
+                  <h1 className="text-2xl font-bold text-blue-600">OrganizeBiz</h1>
                 </>
               )}
             </div>
           </div>
 
-          {/* Right side - Actions */}
           <div className="flex items-center gap-2">
-            {/* Ícone de Comando de Voz IA com animação condicional */}
             <div>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -836,9 +808,9 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     variant="ghost"
                     size="sm"
                     onClick={handleVoiceCommandClick}
-                    className={cn(isVoiceCommandActive && "animate-pulse text-blue-600 dark:text-blue-400")}
+                    className={cn(isVoiceCommandActive && "animate-pulse text-blue-600")}
                   >
-                    <Mic className="h-6 w-6" /> {/* Changed from BarChart2 to Mic */}
+                    <Mic className="h-6 w-6" />
                     <span className="sr-only">Comando de Voz IA</span>
                   </Button>
                 </TooltipTrigger>
@@ -848,10 +820,9 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               </Tooltip>
             </div>
 
-            {/* User Info */}
             <Link
               href="/mensagens"
-              className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-gray-800/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
+              className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
               <Avatar className="w-9 h-9">
                 <AvatarImage src="/images/edlasio-profile.jpg" alt="Edlasio Profile" />
@@ -859,14 +830,12 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   ED
                 </AvatarFallback>
               </Avatar>
-              {/* Sinal de notificação */}
-              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-gray-900">
-                5 {/* Número de notificações */}
+              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white">
+                5
               </div>
             </Link>
           </div>
         </header>
-        {/* Renderiza o LogoutDialog fora do Sheet/DropdownMenu, controlado pelo seu próprio estado */}
         <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
       </>
     </TooltipProvider>
