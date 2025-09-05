@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-import { useRef } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartTooltip } from "@/components/ui/chart"
@@ -33,11 +32,10 @@ interface AnalysisChartProps {
     primary: string
     secondary?: string
     name: string
-    primaryLabel?: string
-    secondaryLabel?: string
   }
 }
 
+// Mock data generators (fallback quando não há dados específicos)
 const generateAreaData = (color: string) => [
   { name: "Jan", value: Math.floor(Math.random() * 5000) + 1000 },
   { name: "Fev", value: Math.floor(Math.random() * 5000) + 1000 },
@@ -57,9 +55,17 @@ const generateBarData = (color: string) => [
 
 const generatePieData = (color: string) => [
   { name: "Categoria A", value: Math.floor(Math.random() * 30) + 10, fill: color },
-  { name: "Categoria B", value: Math.floor(Math.random() * 25) + 10, fill: "#059669" },
-  { name: "Categoria C", value: Math.floor(Math.random() * 20) + 10, fill: "#047857" },
-  { name: "Categoria D", value: Math.floor(Math.random() * 15) + 5, fill: "#065f46" },
+  {
+    name: "Categoria B",
+    value: Math.floor(Math.random() * 25) + 10,
+    fill: color === "#10b981" ? "#059669" : "#dc2626",
+  },
+  {
+    name: "Categoria C",
+    value: Math.floor(Math.random() * 20) + 10,
+    fill: color === "#10b981" ? "#047857" : "#b91c1c",
+  },
+  { name: "Categoria D", value: Math.floor(Math.random() * 15) + 5, fill: color === "#10b981" ? "#065f46" : "#991b1b" },
 ]
 
 const generateLineData = (color: string) => [
@@ -229,8 +235,6 @@ export function AnalysisChart({
   data,
   dataKeys,
 }: AnalysisChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-
   const renderChart = () => {
     // Usar dados específicos se fornecidos, senão usar dados mockados
     const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
@@ -239,7 +243,7 @@ export function AnalysisChart({
       if (chartStyle === "area") {
         const areaData = data || generateComparisonAreaData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -268,7 +272,7 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -284,7 +288,7 @@ export function AnalysisChart({
       } else if (chartStyle === "pie") {
         const pieData = data || generateComparisonPieData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
@@ -307,7 +311,7 @@ export function AnalysisChart({
       } else if (chartStyle === "line") {
         const lineData = data || generateComparisonLineData()
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <LineChart data={lineData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -340,7 +344,7 @@ export function AnalysisChart({
       if (chartStyle === "area") {
         const areaData = data || generateAreaData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <AreaChart data={areaData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -360,7 +364,7 @@ export function AnalysisChart({
         )
       } else if (chartStyle === "bar") {
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -375,7 +379,7 @@ export function AnalysisChart({
       } else if (chartStyle === "pie") {
         const pieData = data || generatePieData(chartColor)
         return (
-          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={400} minWidth={700}>
               <PieChart>
                 <Pie
@@ -398,7 +402,7 @@ export function AnalysisChart({
       } else if (chartStyle === "line") {
         const lineData = data || generateLineData(chartColor)
         return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4" ref={containerRef}>
+          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
             <ResponsiveContainer width="100%" height={300} minWidth={600}>
               <LineChart data={lineData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />

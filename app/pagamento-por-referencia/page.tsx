@@ -36,8 +36,8 @@ export default function PagamentoPorReferenciaPage() {
         <Sidebar />
         <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6 bg-white rounded-tl-lg">
           <div className="mx-auto grid w-full max-w-md items-start gap-6">
-            <Card className="border border-[#D1D5DB] bg-white">
-              <CardHeader className="bg-white">
+            <Card className="border border-[#D1D5DB]">
+              <CardHeader>
                 <CardTitle className="flex items-center">
                   {" "}
                   {/* Added flex and items-center */}
@@ -51,7 +51,7 @@ export default function PagamentoPorReferenciaPage() {
                   Detalhes do Pagamento por Referência
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-4 bg-white">
+              <CardContent className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="entity">Entidade</Label>
                   <Input id="entity" value={entity} readOnly className="font-mono" />

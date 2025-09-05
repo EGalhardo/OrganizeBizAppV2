@@ -8,33 +8,27 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, CreditCard, Target, Hash, CheckCircle, User, FileText } from "lucide-react"
-import { createClient } from "@/lib/supabase"
-import { toast } from "sonner"
-import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
+import type { PagamentoTransaction } from "@/lib/types"
 
 interface PagamentoTransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit?: () => void
+  onSubmit: (data: Omit<PagamentoTransaction, "id" | "data">) => void
 }
 
 export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: PagamentoTransactionDialogProps) {
-  const { triggerAutomation } = useAutomation()
-
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "1",
+    quantidade: "",
     valorTotal: "",
     metodoPagamento: "",
-    statusPagamento: "Pago",
+    statusPagamento: "",
     entidadeDevedora: "",
-    anexo: null as File | null,
+    anexo: "",
   })
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
     if (
@@ -45,113 +39,45 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       !formData.metodoPagamento ||
       !formData.statusPagamento
     ) {
-      toast.error("Por favor, preencha todos os campos obrigatórios")
       return
     }
 
-    setIsSubmitting(true)
+    onSubmit({
+      tipo: formData.tipo as "Cliente" | "Fornecedor",
+      nome: formData.nome,
+      quantidade: Number.parseInt(formData.quantidade),
+      valorTotal: Number.parseFloat(formData.valorTotal),
+      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
+      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
+      entidadeDevedora: formData.entidadeDevedora,
+      anexo: formData.anexo || undefined,
+    })
 
-    try {
-      const supabase = createClient()
+    // Reset form
+    setFormData({
+      tipo: "",
+      nome: "",
+      quantidade: "",
+      valorTotal: "",
+      metodoPagamento: "",
+      statusPagamento: "",
+      entidadeDevedora: "",
+      anexo: "",
+    })
 
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser()
-      if (authError || !user) {
-        toast.error("Usuário não autenticado")
-        return
-      }
-
-      let anexoUrl = null
-
-      if (formData.anexo) {
-        const fileExt = formData.anexo.name.split(".").pop()
-        const fileName = `${user.id}/${Date.now()}.${fileExt}`
-
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from("pagamento-attachments")
-          .upload(fileName, formData.anexo)
-
-        if (uploadError) {
-          console.error("Upload error:", uploadError)
-          toast.error("Erro ao fazer upload do anexo")
-          return
-        }
-
-        anexoUrl = uploadData.path
-      }
-
-      const { data: insertedData, error: insertError } = await supabase
-        .from("pagamentos")
-        .insert({
-          usuario_id: user.id,
-          tipo: formData.tipo,
-          nome: formData.nome,
-          quantidade: Number.parseInt(formData.quantidade),
-          valor_unitario: Number.parseFloat(formData.valorTotal) / Number.parseInt(formData.quantidade),
-          valor_total: Number.parseFloat(formData.valorTotal),
-          metodo_pagamento: formData.metodoPagamento,
-          status_pagamento: formData.statusPagamento,
-          entidade_devedora: formData.entidadeDevedora || null,
-          anexo: anexoUrl,
-        })
-        .select()
-        .single()
-
-      if (insertError) {
-        console.error("Insert error:", insertError)
-        toast.error("Erro ao registrar pagamento")
-        return
-      }
-
-      try {
-        console.log("[v0] Disparando automação para pagamento criado:", insertedData.id)
-
-        const automationData = AutomationTriggerHelper.formatTriggerData("pagamentos", "create", insertedData)
-
-        await triggerAutomation("pagamentos", "create", insertedData.id, automationData)
-
-        console.log("[v0] Automação de pagamento executada com sucesso")
-      } catch (automationError) {
-        console.error("[v0] Erro na automação de pagamento:", automationError)
-        // Não falha a operação principal se a automação falhar
-      }
-
-      toast.success("Pagamento registrado com sucesso!")
-
-      // Reset form
-      setFormData({
-        tipo: "",
-        nome: "",
-        quantidade: "1",
-        valorTotal: "",
-        metodoPagamento: "",
-        statusPagamento: "Pago",
-        entidadeDevedora: "",
-        anexo: null,
-      })
-
-      onSubmit?.()
-      onOpenChange(false)
-    } catch (error) {
-      console.error("Error submitting payment:", error)
-      toast.error("Erro inesperado ao registrar pagamento")
-    } finally {
-      setIsSubmitting(false)
-    }
+    onOpenChange(false)
   }
 
   const handleCancel = () => {
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "1",
+      quantidade: "",
       valorTotal: "",
       metodoPagamento: "",
-      statusPagamento: "Pago",
+      statusPagamento: "",
       entidadeDevedora: "",
-      anexo: null,
+      anexo: "",
     })
     onOpenChange(false)
   }
@@ -365,10 +291,15 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <Input
                       id="anexo"
                       type="file"
-                      accept="image/*,.pdf"
                       onChange={(e) => {
                         const file = e.target.files?.[0]
-                        setFormData({ ...formData, anexo: file || null })
+                        if (file) {
+                          const reader = new FileReader()
+                          reader.onload = (e) => {
+                            setFormData({ ...formData, anexo: e.target?.result as string })
+                          }
+                          reader.readAsDataURL(file)
+                        }
                       }}
                       className="hidden"
                     />
@@ -386,7 +317,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setFormData({ ...formData, anexo: null })}
+                        onClick={() => setFormData({ ...formData, anexo: "" })}
                         className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
                       >
                         <X className="w-5 h-5" />
@@ -396,7 +327,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                   {formData.anexo && (
                     <div className="text-sm text-teal-600 font-medium flex items-center gap-2">
                       <CheckCircle className="w-4 h-4" />
-                      {formData.anexo.name}
+                      Arquivo selecionado
                     </div>
                   )}
                 </div>
@@ -411,18 +342,16 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                disabled={isSubmitting}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                disabled={isSubmitting}
-                className="flex-1 h-12 bg-gradient-to-r from-teal-500 to-cyan-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
+                className="flex-1 h-12 bg-gradient-to-r from-teal-500 to-cyan-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
               >
-                {isSubmitting ? "Registrando..." : "💳 Registrar Pagamento"}
+                💳 Registrar Pagamento
               </Button>
             </div>
           </div>

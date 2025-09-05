@@ -9,10 +9,6 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, Package, Target, Hash, FileText, CheckCircle } from "lucide-react"
 import type { EstoqueTransaction } from "@/lib/types"
-import { useToast } from "@/hooks/use-toast"
-import { supabase } from "@/lib/supabase"
-import { useAutomation } from "@/hooks/use-automation"
-import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
@@ -27,139 +23,33 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     quantidade: "",
     valorTotal: "",
     anexo: "",
-    observacoes: "",
   })
-  const [isLoading, setIsLoading] = useState(false)
-  const { toast } = useToast()
-  const { triggerAutomation } = useAutomation()
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
 
-    try {
-      if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
-        toast({
-          title: "Campos obrigatórios",
-          description: "Por favor, preencha todos os campos obrigatórios.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser()
-
-      if (userError || !user) {
-        toast({
-          title: "Erro de autenticação",
-          description: "Usuário não autenticado. Faça login novamente.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      let anexoUrl = ""
-
-      if (formData.anexo) {
-        let fileToUpload: File | Blob
-
-        if (formData.anexo.startsWith("data:")) {
-          const response = await fetch(formData.anexo)
-          fileToUpload = await response.blob()
-        } else {
-          fileToUpload = formData.anexo as any
-        }
-
-        const fileName = `estoque_${Date.now()}_${Math.random().toString(36).substring(7)}`
-
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from("produto")
-          .upload(fileName, fileToUpload)
-
-        if (uploadError) {
-          toast({
-            title: "Erro no upload",
-            description: "Falha ao fazer upload do anexo. Tente novamente.",
-            variant: "destructive",
-          })
-          return
-        }
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from("produto").getPublicUrl(uploadData.path)
-        anexoUrl = publicUrl
-      }
-
-      const { data: insertData, error: insertError } = await supabase
-        .from("estoque_transactions")
-        .insert({
-          user_id: user.id,
-          tipo: formData.tipo,
-          nome: formData.nome,
-          quantidade: Number.parseInt(formData.quantidade),
-          valor_total: Number.parseFloat(formData.valorTotal),
-          anexo_url: anexoUrl || null,
-          observacoes: formData.observacoes || null,
-        })
-        .select()
-        .single()
-
-      if (insertError) {
-        console.error("Erro ao inserir transação:", insertError)
-        toast({
-          title: "Erro ao salvar",
-          description: "Falha ao registrar a movimentação. Tente novamente.",
-          variant: "destructive",
-        })
-        return
-      }
-
-      try {
-        console.log("[v0] Disparando automação para transação estoque criada:", insertData)
-        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("estoque", "create", insertData))
-        console.log("[v0] Automação de transação estoque executada com sucesso")
-      } catch (automationError) {
-        console.error("[v0] Erro na automação de transação estoque:", automationError)
-        // Não bloquear a operação principal se a automação falhar
-      }
-
-      toast({
-        title: "Movimentação registrada!",
-        description: `${formData.tipo} de ${formData.nome} foi registrada com sucesso.`,
-      })
-
-      onSubmit({
-        tipo: formData.tipo as "EntradaStock" | "SaidaStock",
-        nome: formData.nome,
-        quantidade: Number.parseInt(formData.quantidade),
-        valorTotal: Number.parseFloat(formData.valorTotal),
-        anexo: anexoUrl || undefined,
-      })
-
-      setFormData({
-        tipo: "",
-        nome: "",
-        quantidade: "",
-        valorTotal: "",
-        anexo: "",
-        observacoes: "",
-      })
-
-      onOpenChange(false)
-    } catch (error) {
-      console.error("Erro inesperado:", error)
-      toast({
-        title: "Erro inesperado",
-        description: "Ocorreu um erro inesperado. Tente novamente.",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
+    if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
+      return
     }
+
+    onSubmit({
+      tipo: formData.tipo as "EntradaStock" | "SaidaStock",
+      nome: formData.nome,
+      quantidade: Number.parseInt(formData.quantidade),
+      valorTotal: Number.parseFloat(formData.valorTotal),
+      anexo: formData.anexo || undefined,
+    })
+
+    // Reset form
+    setFormData({
+      tipo: "",
+      nome: "",
+      quantidade: "",
+      valorTotal: "",
+      anexo: "",
+    })
+
+    onOpenChange(false)
   }
 
   const handleCancel = () => {
@@ -169,7 +59,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       quantidade: "",
       valorTotal: "",
       anexo: "",
-      observacoes: "",
     })
     onOpenChange(false)
   }
@@ -178,6 +67,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
+          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -195,9 +85,11 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </div>
           </div>
 
+          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
@@ -227,6 +119,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </Select>
                 </div>
 
+                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
@@ -242,6 +135,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
+                {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Hash className="w-4 h-4" />
@@ -259,6 +153,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
+                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
                     Valor Total
@@ -281,19 +176,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </div>
                 </div>
 
-                <div className="md:col-span-2 space-y-3">
-                  <Label htmlFor="observacoes" className="text-sm font-semibold text-gray-800">
-                    Observações (Opcional)
-                  </Label>
-                  <Input
-                    id="observacoes"
-                    value={formData.observacoes}
-                    onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
-                    placeholder="Adicione observações sobre esta movimentação"
-                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
-                </div>
-
+                {/* Anexo */}
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
@@ -346,24 +229,23 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </form>
           </div>
 
+          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                disabled={isLoading}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                disabled={isLoading}
-                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
+                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
               >
-                {isLoading ? "Registrando..." : "📦 Registrar Movimentação"}
+                📦 Registrar Movimentação
               </Button>
             </div>
           </div>
