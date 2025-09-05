@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -19,21 +18,13 @@ import {
   Clock,
   Moon,
   Save,
-  User,
-  CreditCard,
-  Package,
-  History,
-  Users,
-  XCircle,
-  LogOut,
-  RefreshCw,
-  Star,
-  UserPlus,
-  DollarSign,
-  BarChart2,
+  Banknote,
+  Settings,
+  Plus,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
 } from "lucide-react"
-// ThemeToggle is no longer needed if "Configurações Gerais" is removed
-// import { ThemeToggle } from "@/components/theme-toggle"
 import { LogoutDialog } from "@/components/dialogs/logout-dialog"
 
 export default function ConfiguracaoPage() {
@@ -49,6 +40,21 @@ export default function ConfiguracaoPage() {
     horarioInicio: "22:00",
     horarioFim: "07:00",
   })
+
+  const [bankingSettings, setBankingSettings] = useState({
+    integracaoAtiva: false,
+    nomeBanco: "",
+    chaveAPI: "",
+    ultimaSincronizacao: null as Date | null,
+    categorizacaoAtiva: false,
+  })
+
+  const [regrasCategorizacao, setRegrasCategorizacao] = useState([
+    { id: 1, palavraChave: "supermercado", categoria: "Alimentação" },
+    { id: 2, palavraChave: "posto", categoria: "Combustível" },
+  ])
+
+  const [novaRegra, setNovaRegra] = useState({ palavraChave: "", categoria: "" })
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
 
   const handleToggle = (key: string) => {
@@ -65,9 +71,43 @@ export default function ConfiguracaoPage() {
     }))
   }
 
+  const handleBankingToggle = (key: string) => {
+    setBankingSettings((prev) => ({
+      ...prev,
+      [key]: !prev[key as keyof typeof prev],
+    }))
+  }
+
+  const handleBankingChange = (key: string, value: string) => {
+    setBankingSettings((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
+  }
+
+  const handleTestarConexao = () => {
+    // Simular teste de conexão
+    setBankingSettings((prev) => ({
+      ...prev,
+      ultimaSincronizacao: new Date(),
+    }))
+    alert("Conexão testada com sucesso!")
+  }
+
+  const adicionarRegra = () => {
+    if (novaRegra.palavraChave && novaRegra.categoria) {
+      setRegrasCategorizacao((prev) => [...prev, { id: Date.now(), ...novaRegra }])
+      setNovaRegra({ palavraChave: "", categoria: "" })
+    }
+  }
+
+  const removerRegra = (id: number) => {
+    setRegrasCategorizacao((prev) => prev.filter((regra) => regra.id !== id))
+  }
+
   const handleSave = () => {
     // Aqui você implementaria a lógica para salvar as configurações
-    console.log("Configurações salvas:", settings)
+    console.log("Configurações salvas:", settings, bankingSettings, regrasCategorizacao)
     // Exemplo de feedback ao usuário
     alert("Configurações salvas com sucesso!")
   }
@@ -289,124 +329,175 @@ export default function ConfiguracaoPage() {
               </CardContent>
             </Card>
 
-            {/* Configurações da Conta Section */}
             <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="pb-4">
                 <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
-                  <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
-                    <User className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                    <Banknote className="w-4 h-4 text-white" />
                   </div>
-                  Configurações da Conta
+                  Integração Bancária
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Link href="/informacoes-pessoais" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <User className="w-5 h-5 mr-3 text-purple-600" />
-                    Informações Pessoais
-                  </Button>
-                </Link>
-                <Link href="/metodo-de-pagamento" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <CreditCard className="w-5 h-5 mr-3 text-purple-600" />
-                    Método de Pagamento
-                  </Button>
-                </Link>
-                <Link href="/plano-atual" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <Package className="w-5 h-5 mr-3 text-purple-600" />
-                    Plano Atual
-                  </Button>
-                </Link>
-                <Link href="/renovar-assinatura" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <RefreshCw className="w-5 h-5 mr-3 text-purple-600" />
-                    Renovar Assinatura
-                  </Button>
-                </Link>
-                <Link href="/assinatura" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <Star className="w-5 h-5 mr-3 text-purple-600" />
-                    Gerenciar Planos
-                  </Button>
-                </Link>
-                <Link href="/historico-cobranca" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <History className="w-5 h-5 mr-3 text-purple-600" />
-                    Histórico de Cobrança
-                  </Button>
-                </Link>
-                <Link href="/afiliados" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <Users className="w-5 h-5 mr-3 text-purple-600" />
-                    Afiliados
-                  </Button>
-                </Link>
-                <Link href="/indicados" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <UserPlus className="w-5 h-5 mr-3 text-purple-600" />
-                    Meus Indicados
-                  </Button>
-                </Link>
-                <Link href="/total-ganho" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <DollarSign className="w-5 h-5 mr-3 text-purple-600" />
-                    Total Ganho
-                  </Button>
-                </Link>
-                <Link href="/rendimento-mensal" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-purple-50 hover:border-purple-100 transition-colors duration-200 bg-transparent"
-                  >
-                    <BarChart2 className="w-5 h-5 mr-3 text-purple-600" />
-                    Rendimento Mensal
-                  </Button>
-                </Link>
-                <Link href="/cancelar-assinatura" passHref>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-red-50 hover:border-red-100 transition-colors duration-200 text-red-600 bg-transparent"
-                  >
-                    <XCircle className="w-5 h-5 mr-3" />
-                    Cancelar Assinatura
-                  </Button>
-                </Link>
-                <Button
-                  onClick={handleLogout}
-                  variant="outline"
-                  className="w-full justify-start text-base h-12 border-[#D1D5DB] hover:bg-red-50 hover:border-red-100 transition-colors duration-200 text-red-600 bg-transparent"
-                >
-                  <LogOut className="w-5 h-5 mr-3" />
-                  Sair
-                </Button>
+              <CardContent className="space-y-6">
+                {/* Toggle de Integração */}
+                <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-green-50 hover:to-white hover:border-green-100 transition-colors duration-200 hover:shadow-md">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <Banknote className="w-5 h-5 text-green-600" />
+                      <Label className="text-base font-semibold text-gray-800">Integração Automática</Label>
+                    </div>
+                    <p className="text-sm text-gray-600 leading-relaxed">
+                      Sincronize automaticamente as movimentações bancárias com o sistema para maior precisão e
+                      praticidade.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={bankingSettings.integracaoAtiva}
+                    onCheckedChange={() => handleBankingToggle("integracaoAtiva")}
+                    className="ml-4 data-[state=checked]:bg-blue-500 data-[state=unchecked]:bg-red-500"
+                  />
+                </div>
+
+                {/* Campos de Configuração - Mostrar apenas quando ativo */}
+                {bankingSettings.integracaoAtiva ? (
+                  <div className="space-y-4 p-4 rounded-xl bg-gradient-to-r from-green-50 to-white border border-green-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-gray-700">Nome do Banco:</Label>
+                        <Input
+                          placeholder="Ex: Banco do Brasil"
+                          value={bankingSettings.nomeBanco}
+                          onChange={(e) => handleBankingChange("nomeBanco", e.target.value)}
+                          className="w-full"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-gray-700">Chave API:</Label>
+                        <Input
+                          type="password"
+                          placeholder="Sua chave de API"
+                          value={bankingSettings.chaveAPI}
+                          onChange={(e) => handleBankingChange("chaveAPI", e.target.value)}
+                          className="w-full"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-4 items-start">
+                      <Button onClick={handleTestarConexao} className="bg-green-600 hover:bg-green-700 text-white">
+                        <CheckCircle className="w-4 h-4 mr-2" />
+                        Testar Conexão
+                      </Button>
+
+                      {bankingSettings.ultimaSincronizacao && (
+                        <div className="flex items-center gap-2 text-sm text-green-600">
+                          <CheckCircle className="w-4 h-4" />
+                          Última sincronização: {bankingSettings.ultimaSincronizacao.toLocaleString()}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-gradient-to-r from-gray-50 to-white border border-gray-200">
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <AlertCircle className="w-5 h-5" />
+                      <p className="text-sm">
+                        Modo manual ativo. As movimentações bancárias devem ser inseridas manualmente no sistema.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg border border-[#D1D5DB] bg-white/80 backdrop-blur-sm hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl font-bold text-gray-800 flex items-center gap-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg flex items-center justify-center">
+                    <Settings className="w-4 h-4 text-white" />
+                  </div>
+                  Categorização Automática
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Toggle de Categorização */}
+                <div className="flex items-start justify-between p-4 rounded-xl bg-white border border-[#D1D5DB] hover:bg-gradient-to-r hover:from-teal-50 hover:to-white hover:border-teal-100 transition-colors duration-200 hover:shadow-md">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <Settings className="w-5 h-5 text-teal-600" />
+                      <Label className="text-base font-semibold text-gray-800">Categorização Inteligente</Label>
+                    </div>
+                    <p className="text-sm text-gray-600 leading-relaxed">
+                      Categorize automaticamente as transações com base em palavras-chave personalizáveis.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={bankingSettings.categorizacaoAtiva}
+                    onCheckedChange={() => handleBankingToggle("categorizacaoAtiva")}
+                    className="ml-4 data-[state=checked]:bg-blue-500 data-[state=unchecked]:bg-red-500"
+                  />
+                </div>
+
+                {/* Regras de Categorização */}
+                {bankingSettings.categorizacaoAtiva && (
+                  <div className="space-y-4 p-4 rounded-xl bg-gradient-to-r from-teal-50 to-white border border-teal-200">
+                    <h4 className="font-semibold text-gray-800">Regras de Categorização:</h4>
+
+                    {/* Lista de Regras Existentes */}
+                    <div className="space-y-2">
+                      {regrasCategorizacao.map((regra) => (
+                        <div
+                          key={regra.id}
+                          className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200"
+                        >
+                          <div className="flex-1">
+                            <span className="text-sm">
+                              <strong>{regra.palavraChave}</strong> → {regra.categoria}
+                            </span>
+                          </div>
+                          <Button
+                            onClick={() => removerRegra(regra.id)}
+                            variant="outline"
+                            size="sm"
+                            className="text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Adicionar Nova Regra */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600">Palavra-chave:</Label>
+                        <Input
+                          placeholder="Ex: supermercado"
+                          value={novaRegra.palavraChave}
+                          onChange={(e) => setNovaRegra((prev) => ({ ...prev, palavraChave: e.target.value }))}
+                          className="text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600">Categoria:</Label>
+                        <Input
+                          placeholder="Ex: Alimentação"
+                          value={novaRegra.categoria}
+                          onChange={(e) => setNovaRegra((prev) => ({ ...prev, categoria: e.target.value }))}
+                          className="text-sm"
+                        />
+                      </div>
+                      <Button
+                        onClick={adicionarRegra}
+                        className="bg-teal-600 hover:bg-teal-700 text-white"
+                        disabled={!novaRegra.palavraChave || !novaRegra.categoria}
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        Adicionar
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
