@@ -285,13 +285,52 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                     <User className="w-4 h-4" />
                     Entidade Devedora
                   </Label>
-                  <Input
-                    id="entidadeDevedora"
+                  <Select
                     value={formData.entidadeDevedora}
-                    onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Digite a entidade devedora"
-                    className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, entidadeDevedora: value })}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione o cliente" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      <SelectItem
+                        value="João Pedro (Cliente)"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                          João Pedro (Cliente)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="Afonso Nuno (Cliente)"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                          Afonso Nuno (Cliente)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="Patrícia Alves (Cliente)"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                          Patrícia Alves (Cliente)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="Carla Afonso (Cliente)"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                          Carla Afonso (Cliente)
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Anexo */}

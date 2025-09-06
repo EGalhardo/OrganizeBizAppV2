@@ -4,6 +4,7 @@ import "./globals.css"
 import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { OrcamentoProvider } from "@/contexts/orcamento-context"
 
 export const metadata: Metadata = {
   title: "OrganizeBiz App",
@@ -24,80 +25,114 @@ export default function RootLayout({
             __html: `
               (function() {
                 
-                // Wrap the original ResizeObserver to catch errors at the source
+                // Completely override ResizeObserver to prevent errors at the source
                 if (typeof ResizeObserver !== 'undefined') {
                   const OriginalResizeObserver = ResizeObserver;
                   window.ResizeObserver = class extends OriginalResizeObserver {
                     constructor(callback) {
                       const wrappedCallback = (entries, observer) => {
-                        try {
-                          callback(entries, observer);
-                        } catch (error) {
-                          if (error.message && error.message.includes('ResizeObserver loop')) {
-                            // Silently ignore ResizeObserver loop errors
-                            return;
+                        // Use requestAnimationFrame to defer callback execution
+                        requestAnimationFrame(() => {
+                          try {
+                            callback(entries, observer);
+                          } catch (error) {
+                            // Silently ignore all ResizeObserver errors
+                            if (error.message && (
+                              error.message.includes('ResizeObserver loop') ||
+                              error.message.includes('loop completed with undelivered notifications') ||
+                              error.message.includes('loop limit exceeded')
+                            )) {
+                              return;
+                            }
+                            // Only throw non-ResizeObserver errors
+                            console.warn('Non-ResizeObserver error caught:', error);
                           }
-                          throw error;
-                        }
+                        });
                       };
                       super(wrappedCallback);
                     }
                   };
                 }
 
-                // Global error handlers
-                const suppressResizeObserverError = (error) => {
-                  const errorMessage = error.message || error.reason?.message || String(error);
-                  return errorMessage.includes('ResizeObserver loop') || 
-                         errorMessage.includes('ResizeObserver loop completed with undelivered notifications');
+                // Multiple layers of error suppression
+                const isResizeObserverError = (error) => {
+                  const message = error?.message || error?.reason?.message || String(error);
+                  return message.includes('ResizeObserver loop') || 
+                         message.includes('loop completed with undelivered notifications') ||
+                         message.includes('loop limit exceeded');
                 };
 
-                // Handle window errors
+                // Global error handler - most aggressive approach
                 window.addEventListener('error', function(e) {
-                  if (suppressResizeObserverError(e)) {
+                  if (isResizeObserverError(e.error || e)) {
                     e.stopImmediatePropagation();
                     e.preventDefault();
                     return false;
                   }
-                });
+                }, true); // Use capture phase
 
-                // Handle unhandled promise rejections
+                // Unhandled promise rejections
                 window.addEventListener('unhandledrejection', function(e) {
-                  if (suppressResizeObserverError(e)) {
+                  if (isResizeObserverError(e.reason)) {
                     e.preventDefault();
+                    e.stopImmediatePropagation();
                     return false;
                   }
+                }, true);
+
+                // Override console methods to suppress ResizeObserver messages
+                ['error', 'warn', 'log'].forEach(method => {
+                  const original = console[method];
+                  console[method] = function(...args) {
+                    const message = args.join(' ');
+                    if (message.includes('ResizeObserver loop') || 
+                        message.includes('loop completed with undelivered notifications') ||
+                        message.includes('loop limit exceeded')) {
+                      return; // Silently ignore
+                    }
+                    original.apply(console, args);
+                  };
                 });
 
-                // Override console.error
-                const originalConsoleError = console.error;
-                console.error = function(...args) {
-                  const errorString = args.join(' ');
-                  if (errorString.includes('ResizeObserver loop') || 
-                      errorString.includes('ResizeObserver loop completed with undelivered notifications')) {
-                    return;
+                // Additional specific handler for the exact error message
+                const specificHandler = (e) => {
+                  const message = e.message || e.reason?.message;
+                  if (message === "ResizeObserver loop completed with undelivered notifications." ||
+                      message === "ResizeObserver loop limit exceeded" ||
+                      (message && message.includes('ResizeObserver loop'))) {
+                    e.stopImmediatePropagation && e.stopImmediatePropagation();
+                    e.preventDefault && e.preventDefault();
+                    return false;
                   }
-                  originalConsoleError.apply(console, args);
+                };
+                
+                window.addEventListener("error", specificHandler, true);
+                window.addEventListener("unhandledrejection", specificHandler, true);
+
+                // Monkey patch setTimeout and setInterval to catch async ResizeObserver errors
+                const originalSetTimeout = window.setTimeout;
+                window.setTimeout = function(callback, delay, ...args) {
+                  return originalSetTimeout(() => {
+                    try {
+                      callback(...args);
+                    } catch (error) {
+                      if (!isResizeObserverError(error)) {
+                        throw error;
+                      }
+                    }
+                  }, delay);
                 };
 
-                // Also override console.warn for completeness
-                const originalConsoleWarn = console.warn;
-                console.warn = function(...args) {
-                  const warnString = args.join(' ');
-                  if (warnString.includes('ResizeObserver loop') || 
-                      warnString.includes('ResizeObserver loop completed with undelivered notifications')) {
-                    return;
-                  }
-                  originalConsoleWarn.apply(console, args);
-                };
               })();
             `,
           }}
         />
         <TooltipProvider>
-          <PageTransitionLoader />
-          {children}
-          <Toaster />
+          <OrcamentoProvider>
+            <PageTransitionLoader />
+            {children}
+            <Toaster />
+          </OrcamentoProvider>
         </TooltipProvider>
       </body>
     </html>

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,15 @@ interface EstoqueTransactionDialogProps {
   onSubmit: (data: Omit<EstoqueTransaction, "id" | "data">) => void
 }
 
+const produtos = [
+  { nome: "Arroz Branco (5kg)", preco: 1200 },
+  { nome: "Feijão Preto (1kg)", preco: 800 },
+  { nome: "Óleo de Palma (1L)", preco: 450 },
+  { nome: "Farinha de Mandioca (2kg)", preco: 600 },
+  { nome: "Açúcar Cristal (1kg)", preco: 350 },
+  { nome: "Sal Refinado (1kg)", preco: 200 },
+]
+
 export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: EstoqueTransactionDialogProps) {
   const [formData, setFormData] = useState({
     tipo: "",
@@ -24,6 +33,17 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     valorTotal: "",
     anexo: "",
   })
+
+  useEffect(() => {
+    if (formData.nome && formData.quantidade) {
+      const produtoSelecionado = produtos.find((produto) => produto.nome === formData.nome)
+      if (produtoSelecionado) {
+        const quantidade = Number.parseInt(formData.quantidade) || 0
+        const valorCalculado = produtoSelecionado.preco * quantidade
+        setFormData((prev) => ({ ...prev, valorTotal: valorCalculado.toString() }))
+      }
+    }
+  }, [formData.nome, formData.quantidade])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -119,20 +139,30 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </Select>
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
-                    Nome do Produto
+                    Produto
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome do produto"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione o produto" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {produtos.map((produto) => (
+                        <SelectItem
+                          key={produto.nome}
+                          value={produto.nome}
+                          className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <span>{produto.nome}</span>
+                            <span className="text-blue-600 font-semibold ml-2">Kz {produto.preco}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Quantidade */}
@@ -153,10 +183,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   />
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
-                    Valor Total
+                    Valor Total (Calculado)
                   </Label>
                   <div className="relative">
                     <Input
@@ -165,10 +194,8 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       step="0.01"
                       min="0"
                       value={formData.valorTotal}
-                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
-                      placeholder="0.00"
-                      required
-                      className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      readOnly
+                      className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 cursor-not-allowed"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz

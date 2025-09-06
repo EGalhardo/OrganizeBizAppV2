@@ -144,14 +144,49 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione o fornecedor" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      <SelectItem
+                        value="UN (Fornecedor)"
+                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          UN (Fornecedor)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="FTR (Fornecedor)"
+                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          FTR (Fornecedor)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="NCR (Fornecedor)"
+                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          NCR (Fornecedor)
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="HTC (Fornecedor)"
+                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          HTC (Fornecedor)
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Quantidade */}

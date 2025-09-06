@@ -309,48 +309,60 @@ export default function OrcamentoPage() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredOrcamentos.map((orcamento) => (
                 <Card key={orcamento.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                     <CardTitle className="text-lg font-medium flex items-center gap-2">
                       <Users className="h-5 w-5 text-gray-600" />
                       {orcamento.cliente}
                     </CardTitle>
                     <Badge className={getStatusColor(orcamento.status)}>{getStatusText(orcamento.status)}</Badge>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div>
-                        <p className="text-gray-500">Valor Total</p>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-gray-500 text-sm">Valor Total</p>
                         <p className="font-bold text-xl flex items-center gap-1">
                           <DollarSign className="h-5 w-5 text-green-600" />
                           Kz{orcamento.total.toLocaleString()}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-gray-500">Validade</p>
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-gray-500 text-sm">Validade</p>
                         <p className="font-medium flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
                           {orcamento.validade.toLocaleDateString()}
                         </p>
                       </div>
                     </div>
-                    <Separator className="my-4" />
-                    <div>
-                      <p className="text-gray-500 text-sm mb-1">Itens ({orcamento.itens.length})</p>
+
+                    <Separator className="my-3" />
+
+                    <div className="space-y-2">
+                      <p className="text-gray-500 text-sm">Itens ({orcamento.itens.length})</p>
                       {orcamento.itens.length > 0 && (
-                        <div className="flex justify-between items-center text-sm">
-                          <span className="text-gray-700 font-medium">{orcamento.itens[0].nome}</span>
-                          <span className="font-semibold">Kz{orcamento.itens[0].total.toLocaleString()}</span>
+                        <div className="flex justify-between items-center text-sm bg-gray-50 p-2 rounded">
+                          <span className="text-gray-700 font-medium truncate mr-2">{orcamento.itens[0].nome}</span>
+                          <span className="font-semibold text-green-600 whitespace-nowrap">
+                            Kz{orcamento.itens[0].total.toLocaleString()}
+                          </span>
                         </div>
                       )}
                     </div>
-                    <Separator className="my-4" />
-                    <div className="flex justify-between items-center">
-                      <Button variant="outline" size="sm" onClick={() => handleViewOrcamento(orcamento)}>
+
+                    <Separator className="my-3" />
+
+                    <div className="flex flex-col space-y-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewOrcamento(orcamento)}
+                        className="w-full"
+                      >
                         <Eye className="mr-2 h-4 w-4" />
-                        Ver
+                        Ver Detalhes
                       </Button>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="icon" onClick={() => handleEditOrcamento(orcamento)}>
+
+                      <div className="grid grid-cols-4 gap-2">
+                        <Button variant="outline" size="sm" onClick={() => handleEditOrcamento(orcamento)}>
                           <Edit className="h-4 w-4" />
                           <span className="sr-only">Editar</span>
                         </Button>
@@ -358,7 +370,7 @@ export default function OrcamentoPage() {
                           variant={
                             orcamento.status === "rascunho" || orcamento.status === "enviado" ? "default" : "outline"
                           }
-                          size="icon"
+                          size="sm"
                           onClick={() => handleSendOrcamento(orcamento.id)}
                           className={
                             orcamento.status === "rascunho" || orcamento.status === "enviado"
@@ -369,7 +381,7 @@ export default function OrcamentoPage() {
                           <Send className="h-4 w-4" />
                           <span className="sr-only">Enviar</span>
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDownloadOrcamento(orcamento.id)}>
+                        <Button variant="ghost" size="sm" onClick={() => handleDownloadOrcamento(orcamento.id)}>
                           <Download className="h-4 w-4" />
                           <span className="sr-only">Download</span>
                         </Button>
@@ -377,7 +389,7 @@ export default function OrcamentoPage() {
                           <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
-                              size="icon"
+                              size="sm"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 setOrcamentoToDeleteId(orcamento.id)

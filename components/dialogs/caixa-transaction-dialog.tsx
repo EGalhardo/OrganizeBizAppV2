@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,14 @@ interface CaixaTransactionDialogProps {
   onOpenChange: (open: boolean) => void
   onSubmit: (data: Omit<CaixaTransaction, "id" | "data">) => void
 }
+
+const pratos = [
+  { nome: "Muamba de Galinha", preco: 2500 },
+  { nome: "Calulu de Peixe", preco: 3000 },
+  { nome: "Funge com Carne", preco: 2200 },
+  { nome: "Cachupa", preco: 1800 },
+  { nome: "Mufete de Cacuso", preco: 3500 },
+]
 
 export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTransactionDialogProps) {
   const [formData, setFormData] = useState({
@@ -39,6 +47,17 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     statusPagamento?: string
   }>({})
   const { toast } = useToast()
+
+  useEffect(() => {
+    if (formData.nome && formData.quantidade) {
+      const pratoSelecionado = pratos.find((prato) => prato.nome === formData.nome)
+      if (pratoSelecionado) {
+        const quantidade = Number.parseInt(formData.quantidade) || 0
+        const valorCalculado = pratoSelecionado.preco * quantidade
+        setFormData((prev) => ({ ...prev, valorTotal: valorCalculado.toString() }))
+      }
+    }
+  }, [formData.nome, formData.quantidade])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -198,20 +217,30 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.tipo && <p className="text-red-500 text-sm mt-1">{errors.tipo}</p>}
                 </div>
 
-                {/* Nome */}
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
-                    Nome
+                    Prato
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione o prato" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {pratos.map((prato) => (
+                        <SelectItem
+                          key={prato.nome}
+                          value={prato.nome}
+                          className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <span>{prato.nome}</span>
+                            <span className="text-emerald-600 font-semibold ml-2">Kz {prato.preco}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
 
@@ -234,10 +263,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   {errors.quantidade && <p className="text-red-500 text-sm mt-1">{errors.quantidade}</p>}
                 </div>
 
-                {/* Valor Total */}
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
-                    Valor Total
+                    Valor Total (Calculado)
                   </Label>
                   <div className="relative">
                     <Input
@@ -246,10 +274,8 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       step="0.01"
                       min="0"
                       value={formData.valorTotal}
-                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
-                      placeholder="0.00"
-                      required
-                      className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
+                      readOnly
+                      className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 cursor-not-allowed"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
