@@ -1,9 +1,12 @@
 "use client"
 
 import type React from "react"
+import { useState, useEffect, useCallback } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartTooltip } from "@/components/ui/chart"
+import { Button } from "@/components/ui/button"
+import { RefreshCw, AlertCircle } from "lucide-react"
 import {
   AreaChart,
   Area,
@@ -225,6 +228,36 @@ const PieTooltip = ({ active, payload }: any) => {
   return null
 }
 
+const ChartSkeleton = () => (
+  <div className="animate-pulse">
+    <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
+    <div className="h-64 bg-gray-200 rounded"></div>
+  </div>
+)
+
+const ChartError = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="flex flex-col items-center justify-center h-64 text-gray-500">
+    <AlertCircle className="h-12 w-12 mb-4" />
+    <p className="text-sm mb-4">Erro ao carregar gráfico</p>
+    <Button onClick={onRetry} variant="outline" size="sm">
+      <RefreshCw className="h-4 w-4 mr-2" />
+      Tentar novamente
+    </Button>
+  </div>
+)
+
+const useDebounce = (callback: () => void, delay: number) => {
+  const [debounceTimer, setDebounceTimer] = useState<NodeJS.Timeout | null>(null)
+
+  return useCallback(() => {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer)
+    }
+    const timer = setTimeout(callback, delay)
+    setDebounceTimer(timer)
+  }, [callback, delay, debounceTimer])
+}
+
 export function AnalysisChart({
   title,
   chartType,
@@ -235,202 +268,281 @@ export function AnalysisChart({
   data,
   dataKeys,
 }: AnalysisChartProps) {
-  const renderChart = () => {
-    // Usar dados específicos se fornecidos, senão usar dados mockados
-    const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
+  const [isLoading, setIsLoading] = useState(true)
+  const [hasError, setHasError] = useState(false)
+  const [shouldRender, setShouldRender] = useState(false)
+  const [containerDimensions, setContainerDimensions] = useState({ width: 0, height: 0 })
+  const [retryCount, setRetryCount] = useState(0)
 
-    if (chartType === "comparison") {
-      if (chartStyle === "area") {
-        const areaData = data || generateComparisonAreaData()
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <AreaChart data={areaData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Area
-                  type="monotone"
-                  dataKey={dataKeys?.primary || "receitas"}
-                  stackId="1"
-                  stroke="#10b981"
-                  fill="#10b981"
-                  fillOpacity={0.6}
-                />
-                <Area
-                  type="monotone"
-                  dataKey={dataKeys?.secondary || "despesas"}
-                  stackId="2"
-                  stroke="#ef4444"
-                  fill="#ef4444"
-                  fillOpacity={0.6}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "bar") {
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Bar dataKey={dataKeys?.primary || "entrada"} fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey={dataKeys?.secondary || "saida"} fill="#ef4444" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "pie") {
-        const pieData = data || generateComparisonPieData()
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={400} minWidth={700}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={120}
-                  dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}%`}
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <ChartTooltip content={<PieTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "line") {
-        const lineData = data || generateComparisonLineData()
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <LineChart data={lineData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Line
-                  type="monotone"
-                  dataKey={dataKeys?.primary || "enviadas"}
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  dot={{ fill: "#10b981", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#10b981", strokeWidth: 2 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey={dataKeys?.secondary || "recebidas"}
-                  stroke="#ef4444"
-                  strokeWidth={2}
-                  dot={{ fill: "#ef4444", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#ef4444", strokeWidth: 2 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )
+  const handleResize = useCallback(() => {
+    try {
+      const container = document.querySelector(`[data-chart-id="${title}"]`)
+      if (container) {
+        const rect = container.getBoundingClientRect()
+        setContainerDimensions({ width: rect.width, height: rect.height })
       }
-    } else {
-      // Single chart
-      if (chartStyle === "area") {
-        const areaData = data || generateAreaData(chartColor)
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <AreaChart data={areaData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Area
-                  type="monotone"
-                  dataKey={dataKeys?.primary || "value"}
-                  stroke={chartColor}
-                  fill={chartColor}
-                  fillOpacity={0.6}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "bar") {
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Bar dataKey={dataKeys?.primary || "value"} fill={chartColor} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "pie") {
-        const pieData = data || generatePieData(chartColor)
-        return (
-          <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={400} minWidth={700}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={120}
-                  dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}%`}
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <ChartTooltip content={<PieTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      } else if (chartStyle === "line") {
-        const lineData = data || generateLineData(chartColor)
-        return (
-          <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-            <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <LineChart data={lineData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
-                <YAxis stroke="#666" />
-                <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
-                <Line
-                  type="monotone"
-                  dataKey={dataKeys?.primary || "value"}
-                  stroke={chartColor}
-                  strokeWidth={2}
-                  dot={{ fill: chartColor, strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: chartColor, strokeWidth: 2 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )
+    } catch (error) {
+      console.log("[v0] Resize error caught:", error)
+    }
+  }, [title])
+
+  const debouncedResize = useDebounce(handleResize, 150)
+
+  useEffect(() => {
+    const initializeChart = async () => {
+      try {
+        setIsLoading(true)
+        setHasError(false)
+
+        // Wait for container to be properly sized
+        await new Promise((resolve) => setTimeout(resolve, 150))
+
+        // Check if container has proper dimensions
+        const container = document.querySelector(`[data-chart-id="${title}"]`)
+        if (container) {
+          const rect = container.getBoundingClientRect()
+          if (rect.width > 0 && rect.height > 0) {
+            setContainerDimensions({ width: rect.width, height: rect.height })
+            setShouldRender(true)
+          } else {
+            // Retry if container not ready
+            setTimeout(() => setRetryCount((prev) => prev + 1), 100)
+            return
+          }
+        }
+
+        setIsLoading(false)
+      } catch (error) {
+        console.log("[v0] Chart initialization error:", error)
+        setHasError(true)
+        setIsLoading(false)
       }
+    }
+
+    initializeChart()
+  }, [title, retryCount])
+
+  useEffect(() => {
+    window.addEventListener("resize", debouncedResize)
+    return () => {
+      window.removeEventListener("resize", debouncedResize)
+    }
+  }, [debouncedResize])
+
+  const handleRetry = useCallback(() => {
+    setRetryCount((prev) => prev + 1)
+    setShouldRender(false)
+    setHasError(false)
+  }, [])
+
+  const renderChart = () => {
+    if (!shouldRender || containerDimensions.width === 0) {
+      return <ChartSkeleton />
+    }
+
+    try {
+      // Usar dados específicos se fornecidos, senão usar dados mockados
+      const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
+
+      if (chartType === "comparison") {
+        if (chartStyle === "area") {
+          const areaData = data || generateComparisonAreaData()
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <AreaChart data={areaData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Area
+                    type="monotone"
+                    dataKey={dataKeys?.primary || "receitas"}
+                    stackId="1"
+                    stroke="#10b981"
+                    fill="#10b981"
+                    fillOpacity={0.6}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey={dataKeys?.secondary || "despesas"}
+                    stackId="2"
+                    stroke="#ef4444"
+                    fill="#ef4444"
+                    fillOpacity={0.6}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "bar") {
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Bar dataKey={dataKeys?.primary || "entrada"} fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey={dataKeys?.secondary || "saida"} fill="#ef4444" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "pie") {
+          const pieData = data || generateComparisonPieData()
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={400} minWidth={700} minHeight={350}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={120}
+                    dataKey="value"
+                    label={({ name, value }) => `${name}: ${value}%`}
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip content={<PieTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "line") {
+          const lineData = data || generateComparisonLineData()
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <LineChart data={lineData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Line
+                    type="monotone"
+                    dataKey={dataKeys?.primary || "enviadas"}
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    dot={{ fill: "#10b981", strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, stroke: "#10b981", strokeWidth: 2 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey={dataKeys?.secondary || "recebidas"}
+                    stroke="#ef4444"
+                    strokeWidth={2}
+                    dot={{ fill: "#ef4444", strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, stroke: "#ef4444", strokeWidth: 2 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        }
+      } else {
+        // Single chart
+        if (chartStyle === "area") {
+          const areaData = data || generateAreaData(chartColor)
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <AreaChart data={areaData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Area
+                    type="monotone"
+                    dataKey={dataKeys?.primary || "value"}
+                    stroke={chartColor}
+                    fill={chartColor}
+                    fillOpacity={0.6}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "bar") {
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Bar dataKey={dataKeys?.primary || "value"} fill={chartColor} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "pie") {
+          const pieData = data || generatePieData(chartColor)
+          return (
+            <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={400} minWidth={700} minHeight={350}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={120}
+                    dataKey="value"
+                    label={({ name, value }) => `${name}: ${value}%`}
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip content={<PieTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        } else if (chartStyle === "line") {
+          const lineData = data || generateLineData(chartColor)
+          return (
+            <div className="overflow-x-auto lg:overflow-x-visible pb-4">
+              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+                <LineChart data={lineData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
+                  <Line
+                    type="monotone"
+                    dataKey={dataKeys?.primary || "value"}
+                    stroke={chartColor}
+                    strokeWidth={2}
+                    dot={{ fill: chartColor, strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, stroke: chartColor, strokeWidth: 2 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        }
+      }
+    } catch (error) {
+      console.log("[v0] Chart rendering error:", error)
+      setHasError(true)
+      return <ChartError onRetry={handleRetry} />
     }
   }
 
   return (
-    <Card className={className} style={style}>
+    <Card className={className} style={style} data-chart-id={title}>
       <CardHeader>
         <CardTitle className="text-lg font-semibold text-gray-800">{title}</CardTitle>
       </CardHeader>
-      <CardContent>{renderChart()}</CardContent>
+      <CardContent>
+        {isLoading ? <ChartSkeleton /> : hasError ? <ChartError onRetry={handleRetry} /> : renderChart()}
+      </CardContent>
     </Card>
   )
 }

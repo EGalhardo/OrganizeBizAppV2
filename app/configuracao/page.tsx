@@ -365,7 +365,7 @@ export default function ConfiguracaoPage() {
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-gray-700">Nome do Banco:</Label>
                         <Input
-                          placeholder="Ex: Banco do Brasil"
+                          placeholder="Ex: Caixa Angola"
                           value={bankingSettings.nomeBanco}
                           onChange={(e) => handleBankingChange("nomeBanco", e.target.value)}
                           className="w-full"
