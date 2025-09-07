@@ -83,7 +83,7 @@ export default function AgendarTarefasPage() {
                   Detalhes da Tarefa
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6 space-y-6 text-white">
+              <CardContent className="p-6 space-y-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Funcionário */}
                   <div className="space-y-2">
@@ -98,7 +98,7 @@ export default function AgendarTarefasPage() {
                       value={formData.funcionario}
                       onValueChange={(value) => handleInputChange("funcionario", value)}
                     >
-                      <SelectTrigger className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl">
+                      <SelectTrigger className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl text-gray-900">
                         <SelectValue placeholder="Selecione o funcionário" />
                       </SelectTrigger>
                       <SelectContent>
@@ -124,7 +124,7 @@ export default function AgendarTarefasPage() {
                       placeholder="Descreva a tarefa a ser realizada..."
                       value={formData.descricao}
                       onChange={(e) => handleInputChange("descricao", e.target.value)}
-                      className="min-h-[100px] border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl resize-none"
+                      className="min-h-[100px] border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl resize-none text-gray-900"
                     />
                   </div>
 
@@ -141,13 +141,13 @@ export default function AgendarTarefasPage() {
                           type="date"
                           value={formData.dataInicio}
                           onChange={(e) => handleInputChange("dataInicio", e.target.value)}
-                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl text-gray-900"
                         />
                         <Input
                           type="time"
                           value={formData.horaInicio}
                           onChange={(e) => handleInputChange("horaInicio", e.target.value)}
-                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl text-gray-900"
                         />
                       </div>
                     </div>
@@ -163,13 +163,13 @@ export default function AgendarTarefasPage() {
                           type="date"
                           value={formData.dataTermino}
                           onChange={(e) => handleInputChange("dataTermino", e.target.value)}
-                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl text-gray-900"
                         />
                         <Input
                           type="time"
                           value={formData.horaTermino}
                           onChange={(e) => handleInputChange("horaTermino", e.target.value)}
-                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+                          className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl text-gray-900"
                         />
                       </div>
                     </div>
@@ -188,7 +188,9 @@ export default function AgendarTarefasPage() {
                       value={formData.prioridade}
                       onValueChange={(value) => handleInputChange("prioridade", value)}
                     >
-                      <SelectTrigger className={`h-12 rounded-xl ${getPriorityColor(formData.prioridade)}`}>
+                      <SelectTrigger
+                        className={`h-12 rounded-xl ${getPriorityColor(formData.prioridade)} ${!formData.prioridade ? "text-gray-900" : ""}`}
+                      >
                         <SelectValue placeholder="Selecione a prioridade" />
                       </SelectTrigger>
                       <SelectContent>
@@ -228,7 +230,7 @@ export default function AgendarTarefasPage() {
                       placeholder="Informações adicionais sobre a tarefa..."
                       value={formData.observacoes}
                       onChange={(e) => handleInputChange("observacoes", e.target.value)}
-                      className="min-h-[80px] border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl resize-none"
+                      className="min-h-[80px] border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl resize-none text-gray-900"
                     />
                   </div>
 
