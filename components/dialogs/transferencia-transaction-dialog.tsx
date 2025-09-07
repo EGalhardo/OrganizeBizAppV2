@@ -24,7 +24,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
-    entidadeDevedora: "",
+    entidadeDevedora: "Empresa", // Set default value to "Empresa"
     anexo: "",
   })
 
@@ -66,7 +66,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
-      entidadeDevedora: "",
+      entidadeDevedora: "Empresa", // Set default value to "Empresa"
       anexo: "",
     })
 
@@ -81,7 +81,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
-      entidadeDevedora: "",
+      entidadeDevedora: "Empresa", // Set default value to "Empresa"
       anexo: "",
     })
     onOpenChange(false)

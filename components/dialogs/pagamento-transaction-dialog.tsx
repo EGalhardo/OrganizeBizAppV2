@@ -24,9 +24,52 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     valorTotal: "",
     metodoPagamento: "",
     statusPagamento: "",
-    entidadeDevedora: "",
+    entidadeDevedora: "Empresa",
     anexo: "",
   })
+
+  const getNomeOptions = () => {
+    switch (formData.tipo) {
+      case "Fornecedor":
+        return ["UN (Fornecedor)", "FTR (Fornecedor)", "NCR (Fornecedor)", "HTC (Fornecedor)"]
+      case "Cliente":
+        return ["João Pedro (Cliente)", "Afonso Nuno (Cliente)", "Patrícia Alves (Cliente)", "Carla Afonso (Cliente)"]
+      case "Trabalhador":
+        return [
+          "Ana Lopes (RH)",
+          "Nuno Alves (Contabilidade)",
+          "Sérgio Silva (Gerente)",
+          "Cátia Antunes (Caixa)",
+          "Alexandre (Garçon)",
+          "Sónia (Auxiliar de Limpeza)",
+        ]
+      case "Serviços Públicos":
+        return [
+          "Energia",
+          "Água",
+          "Saúde",
+          "Alimentação",
+          "Habitação",
+          "Transporte / Carro",
+          "Educação",
+          "Seguro",
+          "Impostos e Taxas",
+          "Outros",
+        ]
+      case "Despesas de Capital":
+        return [
+          "Imóveis e Construções",
+          "Máquinas e Equipamentos",
+          "Veículos",
+          "Infraestrutura Tecnológica",
+          "Mobiliário e Instalações",
+          "Projetos e Desenvolvimento",
+          "Melhorias de Ativos Existentes",
+        ]
+      default:
+        return []
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -43,7 +86,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     }
 
     onSubmit({
-      tipo: formData.tipo as "Cliente" | "Fornecedor",
+      tipo: formData.tipo as "Cliente" | "Fornecedor" | "Trabalhador" | "Serviços Públicos" | "Despesas de Capital",
       nome: formData.nome,
       quantidade: Number.parseInt(formData.quantidade),
       valorTotal: Number.parseFloat(formData.valorTotal),
@@ -61,7 +104,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
-      entidadeDevedora: "",
+      entidadeDevedora: "Empresa",
       anexo: "",
     })
 
@@ -76,7 +119,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       valorTotal: "",
       metodoPagamento: "",
       statusPagamento: "",
-      entidadeDevedora: "",
+      entidadeDevedora: "Empresa",
       anexo: "",
     })
     onOpenChange(false)
@@ -114,7 +157,10 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <Target className="w-4 h-4" />
                     Tipo
                   </Label>
-                  <Select value={formData.tipo} onValueChange={(value) => setFormData({ ...formData, tipo: value })}>
+                  <Select
+                    value={formData.tipo}
+                    onValueChange={(value) => setFormData({ ...formData, tipo: value, nome: "" })}
+                  >
                     <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
@@ -131,6 +177,33 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                           Fornecedor
                         </div>
                       </SelectItem>
+                      <SelectItem
+                        value="Trabalhador"
+                        className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          Trabalhador
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="Serviços Públicos"
+                        className="hover:bg-green-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                          Serviços Públicos
+                        </div>
+                      </SelectItem>
+                      <SelectItem
+                        value="Despesas de Capital"
+                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                          Despesas de Capital
+                        </div>
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -141,14 +214,29 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Input
-                    id="nome"
+                  <Select
                     value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, nome: value })}
+                    disabled={!formData.tipo}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder={formData.tipo ? "Selecione uma opção" : "Primeiro selecione o tipo"} />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {getNomeOptions().map((option) => (
+                        <SelectItem
+                          key={option}
+                          value={option}
+                          className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                            {option}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Quantidade */}
@@ -277,7 +365,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     id="entidadeDevedora"
                     value={formData.entidadeDevedora}
                     onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
-                    placeholder="Digite a entidade devedora"
+                    placeholder="Empresa"
                     className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                   />
                 </div>

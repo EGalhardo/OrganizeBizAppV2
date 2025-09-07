@@ -36,9 +36,39 @@ interface AnalysisChartProps {
     secondary?: string
     name: string
   }
+  useHourlyData?: boolean
 }
 
-// Mock data generators (fallback quando não há dados específicos)
+const generateHourlyAreaData = (color: string) =>
+  Array.from({ length: 24 }, (_, i) => ({
+    name: `${i}h`,
+    value: Math.floor(Math.random() * 5000) + 1000,
+    hour: `${i}:00`,
+  }))
+
+const generateHourlyComparisonAreaData = () =>
+  Array.from({ length: 24 }, (_, i) => ({
+    name: `${i}h`,
+    receitas: Math.floor(Math.random() * 5000) + 2000,
+    despesas: Math.floor(Math.random() * 3000) + 1000,
+    hour: `${i}:00`,
+  }))
+
+const generateHourlyLineData = (color: string) =>
+  Array.from({ length: 24 }, (_, i) => ({
+    name: `${i}h`,
+    value: Math.floor(Math.random() * 3000) + 500,
+    hour: `${i}:00`,
+  }))
+
+const generateHourlyComparisonLineData = () =>
+  Array.from({ length: 24 }, (_, i) => ({
+    name: `${i}h`,
+    receitas: Math.floor(Math.random() * 3000) + 800,
+    despesas: Math.floor(Math.random() * 2000) + 400,
+    hour: `${i}:00`,
+  }))
+
 const generateAreaData = (color: string) => [
   { name: "Jan", value: Math.floor(Math.random() * 5000) + 1000 },
   { name: "Fev", value: Math.floor(Math.random() * 5000) + 1000 },
@@ -166,7 +196,7 @@ const CustomTooltip = ({ active, payload, label, chartStyle, dataKeys }: any) =>
   if (active && payload && payload.length) {
     return (
       <div className="bg-white p-3 border rounded-lg shadow-lg">
-        <p className="font-medium text-gray-800">{`${label}${payload[0]?.payload?.day ? ` - ${payload[0].payload.day}` : ""}`}</p>
+        <p className="font-medium text-gray-800">{`${label}${payload[0]?.payload?.day ? ` - ${payload[0].payload.day}` : payload[0]?.payload?.hour ? ` - ${payload[0].payload.hour}` : ""}`}</p>
         {payload.map((entry: any, index: number) => (
           <p key={index} style={{ color: entry.color }} className="text-sm">
             {`${getDataKeyLabel(entry.dataKey, dataKeys)}: ${formatValue(entry.value, entry.dataKey)}`}
@@ -206,7 +236,6 @@ const getDataKeyLabel = (dataKey: string, dataKeys?: any) => {
 }
 
 const formatValue = (value: number, dataKey: string) => {
-  // Se for estoque (unidades), não formatar como moeda
   if (dataKey.includes("unidade") || dataKey === "entrada" || dataKey === "saida") {
     return `${value} unidades`
   }
@@ -267,6 +296,7 @@ export function AnalysisChart({
   style,
   data,
   dataKeys,
+  useHourlyData = false,
 }: AnalysisChartProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
@@ -294,10 +324,8 @@ export function AnalysisChart({
         setIsLoading(true)
         setHasError(false)
 
-        // Wait for container to be properly sized
         await new Promise((resolve) => setTimeout(resolve, 150))
 
-        // Check if container has proper dimensions
         const container = document.querySelector(`[data-chart-id="${title}"]`)
         if (container) {
           const rect = container.getBoundingClientRect()
@@ -305,7 +333,6 @@ export function AnalysisChart({
             setContainerDimensions({ width: rect.width, height: rect.height })
             setShouldRender(true)
           } else {
-            // Retry if container not ready
             setTimeout(() => setRetryCount((prev) => prev + 1), 100)
             return
           }
@@ -341,12 +368,24 @@ export function AnalysisChart({
     }
 
     try {
-      // Usar dados específicos se fornecidos, senão usar dados mockados
-      const chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
+      let chartData
+      if (useHourlyData) {
+        if (chartType === "comparison") {
+          chartData =
+            data || (chartStyle === "area" ? generateHourlyComparisonAreaData() : generateHourlyComparisonLineData())
+        } else {
+          chartData =
+            data || (chartStyle === "area" ? generateHourlyAreaData(chartColor) : generateHourlyLineData(chartColor))
+        }
+      } else {
+        chartData = data || (chartType === "comparison" ? generateComparisonBarData() : generateBarData(chartColor))
+      }
 
       if (chartType === "comparison") {
         if (chartStyle === "area") {
-          const areaData = data || generateComparisonAreaData()
+          const areaData = useHourlyData
+            ? data || generateHourlyComparisonAreaData()
+            : data || generateComparisonAreaData()
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
               <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
@@ -414,7 +453,9 @@ export function AnalysisChart({
             </div>
           )
         } else if (chartStyle === "line") {
-          const lineData = data || generateComparisonLineData()
+          const lineData = useHourlyData
+            ? data || generateHourlyComparisonLineData()
+            : data || generateComparisonLineData()
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
               <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
@@ -425,7 +466,7 @@ export function AnalysisChart({
                   <ChartTooltip content={<CustomTooltip chartStyle={chartStyle} dataKeys={dataKeys} />} />
                   <Line
                     type="monotone"
-                    dataKey={dataKeys?.primary || "enviadas"}
+                    dataKey={dataKeys?.primary || "receitas"}
                     stroke="#10b981"
                     strokeWidth={2}
                     dot={{ fill: "#10b981", strokeWidth: 2, r: 4 }}
@@ -433,7 +474,7 @@ export function AnalysisChart({
                   />
                   <Line
                     type="monotone"
-                    dataKey={dataKeys?.secondary || "recebidas"}
+                    dataKey={dataKeys?.secondary || "despesas"}
                     stroke="#ef4444"
                     strokeWidth={2}
                     dot={{ fill: "#ef4444", strokeWidth: 2, r: 4 }}
@@ -445,9 +486,10 @@ export function AnalysisChart({
           )
         }
       } else {
-        // Single chart
         if (chartStyle === "area") {
-          const areaData = data || generateAreaData(chartColor)
+          const areaData = useHourlyData
+            ? data || generateHourlyAreaData(chartColor)
+            : data || generateAreaData(chartColor)
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
               <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
@@ -505,7 +547,9 @@ export function AnalysisChart({
             </div>
           )
         } else if (chartStyle === "line") {
-          const lineData = data || generateLineData(chartColor)
+          const lineData = useHourlyData
+            ? data || generateHourlyLineData(chartColor)
+            : data || generateLineData(chartColor)
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
               <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>

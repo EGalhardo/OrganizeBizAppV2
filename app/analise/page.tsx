@@ -355,6 +355,7 @@ export default function AnalisePage() {
                                   title="Análise de Receitas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
@@ -427,6 +428,7 @@ export default function AnalisePage() {
                                   title="Análise de Despesas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">Transações Recentes</h3>
@@ -497,6 +499,7 @@ export default function AnalisePage() {
                                   title="Comparação Receitas vs Despesas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                   {data.caixa.comparacao.map((item, index) => (
