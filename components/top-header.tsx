@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   MessageSquare,
   Wallet,
+  Camera,
 } from "lucide-react"
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -250,7 +251,24 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       <span>Tarefas Agendadas</span>
                     </Link>
 
-                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Notificações</div>
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">OCR</div>
+                    <div className="bg-gray-100 h-[1px] w-full" />
+                    <Link
+                      href="/ocr"
+                      className={cn(
+                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
+                        pathname === "/ocr" && "text-blue-600 font-bold",
+                      )}
+                      onClick={() => {
+                        handleMenuItemClick("Configurações de OCR")
+                        setIsSheetOpen(false)
+                      }}
+                    >
+                      <Camera className="h-4 w-4" />
+                      <span>Configurações de OCR</span>
+                    </Link>
+
+                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Ajuda & Suporte</div>
                     <div className="bg-gray-100 h-[1px] w-full" />
                     <Link
                       href="/configuracao"
@@ -279,51 +297,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     >
                       <MessageSquare className="h-4 w-4" />
                       <span>Mensagens</span>
-                    </Link>
-
-                    <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">Ajuda & Suporte</div>
-                    <div className="bg-gray-100 h-[1px] w-full" />
-                    <Link
-                      href="/assistencia-ia"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/assistencia-ia" && "text-blue-600 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Assistência com IA")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <Bot className="h-4 w-4" />
-                      <span>Assistência com IA</span>
-                    </Link>
-                    <Link
-                      href="/perguntas-frequentes"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/perguntas-frequentes" && "text-blue-600 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Perguntas Frequentes")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <HelpCircle className="h-4 w-4" />
-                      <span>Perguntas Frequentes</span>
-                    </Link>
-                    <Link
-                      href="/termos-e-politicas"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-lg mx-2 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer",
-                        pathname === "/termos-e-politicas" && "text-blue-600 font-bold",
-                      )}
-                      onClick={() => {
-                        handleMenuItemClick("Termos e Políticas")
-                        setIsSheetOpen(false)
-                      }}
-                    >
-                      <FileCheck className="h-4 w-4" />
-                      <span>Termos e Políticas</span>
                     </Link>
 
                     <div className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
@@ -595,6 +568,28 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     >
                       <CheckSquare className="h-4 w-4" />
                       <span>Tarefas Agendadas</span>
+                    </Link>
+                  </DropdownMenuItem>
+
+                  {/* OCR Section */}
+                  <DropdownMenuLabel className="text-gray-700 font-semibold px-4 py-3 mt-4 text-base">
+                    OCR
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-gray-100" />
+                  <DropdownMenuItem
+                    className={cn(
+                      "hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2",
+                      pathname === "/ocr" && "text-blue-600 font-bold",
+                    )}
+                    asChild
+                  >
+                    <Link
+                      href="/ocr"
+                      className="flex items-center gap-3"
+                      onClick={() => handleMenuItemClick("Configurações de OCR")}
+                    >
+                      <Camera className="h-4 w-4" />
+                      <span>Configurações de OCR</span>
                     </Link>
                   </DropdownMenuItem>
 

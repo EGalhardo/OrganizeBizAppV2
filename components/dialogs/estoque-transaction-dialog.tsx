@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, Package, Target, Hash, FileText, CheckCircle } from "lucide-react"
+import { Upload, X, Package, Target, Hash, FileText, CheckCircle, Camera } from "lucide-react"
 import type { EstoqueTransaction } from "@/lib/types"
 
 interface EstoqueTransactionDialogProps {
@@ -33,6 +33,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     valorTotal: "",
     anexo: "",
   })
+
+  const [ocrEnabled, setOcrEnabled] = useState(false)
+  const [showCamera, setShowCamera] = useState(false)
 
   useEffect(() => {
     if (formData.nome && formData.quantidade) {
@@ -208,6 +211,49 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
                   </Label>
+
+                  <div className="flex items-center justify-between mb-3">
+                    <div></div>
+                    <div className="flex items-center gap-2">
+                      <Camera className="w-4 h-4 text-gray-600" />
+                      <span className="text-sm font-medium text-gray-700">OCR</span>
+                      <button
+                        type="button"
+                        onClick={() => setOcrEnabled(!ocrEnabled)}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                          ocrEnabled ? "bg-green-500" : "bg-gray-300"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            ocrEnabled ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {ocrEnabled && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowCamera(!showCamera)}
+                      className="w-full h-12 border-2 border-green-200 hover:border-green-300 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 mb-3"
+                    >
+                      <Camera className="w-5 h-5 mr-2" />
+                      Escanear Documento
+                    </Button>
+                  )}
+
+                  {ocrEnabled && showCamera && (
+                    <div className="w-full h-32 bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center mb-3">
+                      <div className="text-center">
+                        <Camera className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                        <p className="text-sm text-gray-500">Preview da câmera aparecerá aqui</p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-3">
                     <Input
                       id="anexo"

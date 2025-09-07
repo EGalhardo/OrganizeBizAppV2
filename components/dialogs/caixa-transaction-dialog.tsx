@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, TrendingUp, Target, Hash, CreditCard, CheckCircle, User, FileText } from "lucide-react"
+import {
+  Upload,
+  X,
+  TrendingUp,
+  Target,
+  Hash,
+  CreditCard,
+  CheckCircle,
+  User,
+  FileText,
+  Camera,
+  Scan,
+} from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
 
@@ -37,6 +49,9 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     anexo: "",
   })
 
+  const [ocrEnabled, setOcrEnabled] = useState(false)
+  const [showCamera, setShowCamera] = useState(false)
+
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<{
     tipo?: string
@@ -47,6 +62,16 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     statusPagamento?: string
   }>({})
   const { toast } = useToast()
+
+  const handleOcrScan = () => {
+    if (ocrEnabled) {
+      setShowCamera(true)
+      toast({
+        title: "OCR Ativado",
+        description: "Funcionalidade de escaneamento será implementada em breve.",
+      })
+    }
+  }
 
   useEffect(() => {
     if (formData.nome && formData.quantidade) {
@@ -381,7 +406,40 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
                   </Label>
+
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex-1" />
+                    <div className="flex items-center gap-2">
+                      <Camera className="w-4 h-4 text-gray-500" />
+                      <span className="text-sm font-medium text-gray-700">OCR</span>
+                      <button
+                        type="button"
+                        onClick={() => setOcrEnabled(!ocrEnabled)}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ${
+                          ocrEnabled ? "bg-emerald-500" : "bg-gray-300"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            ocrEnabled ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="flex items-center gap-3">
+                    {ocrEnabled && (
+                      <Button
+                        type="button"
+                        onClick={handleOcrScan}
+                        className="flex-1 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white rounded-xl font-medium transition-all duration-200"
+                      >
+                        <Scan className="w-5 h-5 mr-2" />
+                        Escanear Documento
+                      </Button>
+                    )}
+
                     <Input
                       id="anexo"
                       type="file"
@@ -401,7 +459,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       type="button"
                       variant="outline"
                       onClick={() => document.getElementById("anexo")?.click()}
-                      className="flex-1 h-12 border-2 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50 rounded-xl font-medium transition-all duration-200"
+                      className={`${ocrEnabled ? "flex-1" : "flex-1"} h-12 border-2 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50 rounded-xl font-medium transition-all duration-200`}
                     >
                       <Upload className="w-5 h-5 mr-2" />
                       Escolher Arquivo
@@ -418,6 +476,17 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       </Button>
                     )}
                   </div>
+
+                  {ocrEnabled && showCamera && (
+                    <div className="mt-3 p-4 border-2 border-dashed border-emerald-300 rounded-xl bg-emerald-50/50">
+                      <div className="text-center">
+                        <Camera className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                        <p className="text-sm text-emerald-700 font-medium">Área de Preview da Câmera</p>
+                        <p className="text-xs text-emerald-600 mt-1">Funcionalidade em desenvolvimento</p>
+                      </div>
+                    </div>
+                  )}
+
                   {formData.anexo && (
                     <div className="text-sm text-emerald-600 font-medium flex items-center gap-2">
                       <CheckCircle className="w-4 h-4" />
