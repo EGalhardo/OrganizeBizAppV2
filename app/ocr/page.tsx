@@ -14,6 +14,14 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Progress } from "@/components/ui/progress"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   Camera,
   FileText,
   Package,
@@ -35,6 +43,7 @@ import {
   WifiOff,
   History,
   Target,
+  ArrowRight,
 } from "lucide-react"
 
 export default function OCRPage() {
@@ -49,6 +58,9 @@ export default function OCRPage() {
 
   const [selectedModule, setSelectedModule] = useState<string | null>(null)
   const [offlineMode, setOfflineMode] = useState(false)
+  const [fieldMappingOpen, setFieldMappingOpen] = useState(false)
+  const [currentMappingModule, setCurrentMappingModule] = useState<string>("")
+  const [fieldMappings, setFieldMappings] = useState<Record<string, string>>({})
 
   const handleToggle = (moduleId: string) => {
     setOcrSettings((prev) => ({
@@ -68,6 +80,67 @@ export default function OCRPage() {
         template,
       },
     }))
+  }
+
+  const openFieldMapping = (moduleId: string) => {
+    setCurrentMappingModule(moduleId)
+    setFieldMappingOpen(true)
+    const defaultMappings = getDefaultMappings(moduleId)
+    setFieldMappings(defaultMappings)
+  }
+
+  const getDefaultMappings = (moduleId: string) => {
+    const mappings: Record<string, Record<string, string>> = {
+      caixa: {
+        valor: "total",
+        data: "dataHora",
+        descricao: "nome",
+        tipo_pagamento: "formaPagamento",
+      },
+      estoque: {
+        produto: "nome",
+        quantidade: "quantidade",
+        preco_unitario: "precoUnitario",
+        data: "dataHora",
+      },
+      cliente: {
+        cliente_nome: "entidadeDevedora",
+        valor_total: "total",
+        data_vencimento: "dataHora",
+        descricao: "nome",
+      },
+      fornecedor: {
+        fornecedor_nome: "nome",
+        valor_total: "total",
+        data_emissao: "dataHora",
+        numero_fatura: "categoria",
+      },
+      pagamentos: {
+        beneficiario: "entidadeDevedora",
+        valor: "total",
+        data_pagamento: "dataHora",
+        meio_pagamento: "formaPagamento",
+      },
+      transferencias: {
+        conta_origem: "responsavel",
+        conta_destino: "entidadeDevedora",
+        valor: "total",
+        data_transferencia: "dataHora",
+      },
+    }
+    return mappings[moduleId] || {}
+  }
+
+  const handleFieldMappingChange = (ocrField: string, appField: string) => {
+    setFieldMappings((prev) => ({
+      ...prev,
+      [ocrField]: appField,
+    }))
+  }
+
+  const saveFieldMappings = () => {
+    console.log(`Saving field mappings for ${currentMappingModule}:`, fieldMappings)
+    setFieldMappingOpen(false)
   }
 
   const isMobile = useIsMobile()
@@ -149,6 +222,19 @@ export default function OCRPage() {
     multicaixa: "Comprovante Multicaixa",
   }
 
+  const appFieldOptions = [
+    { value: "nome", label: "Nome/Descrição" },
+    { value: "total", label: "Valor Total" },
+    { value: "dataHora", label: "Data/Hora" },
+    { value: "quantidade", label: "Quantidade" },
+    { value: "precoUnitario", label: "Preço Unitário" },
+    { value: "formaPagamento", label: "Forma de Pagamento" },
+    { value: "entidadeDevedora", label: "Entidade Devedora" },
+    { value: "categoria", label: "Categoria" },
+    { value: "responsavel", label: "Responsável" },
+    { value: "status", label: "Status" },
+  ]
+
   const totalProcessedToday = modules.reduce((sum, module) => sum + module.activeCount, 0)
   const totalProcessedMonth = modules.reduce((sum, module) => sum + module.totalProcessed, 0)
   const averageAccuracy = Math.round(
@@ -163,7 +249,6 @@ export default function OCRPage() {
         {!isMobile && <Sidebar />}
         <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">
           <div className="max-w-6xl mx-auto w-full">
-            {/* Header with Enhanced Statistics */}
             <div className="mb-8">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
                 <div>
@@ -235,7 +320,6 @@ export default function OCRPage() {
               </div>
             </div>
 
-            {/* Enhanced Modules Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {modules.map((module) => {
                 const IconComponent = module.icon
@@ -347,7 +431,12 @@ export default function OCRPage() {
                               <Settings className="h-4 w-4 mr-2" />
                               Configurar
                             </Button>
-                            <Button variant="outline" size="sm" className="flex-1 bg-transparent">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="flex-1 bg-transparent"
+                              onClick={() => openFieldMapping(module.id)}
+                            >
                               <MapPin className="h-4 w-4 mr-2" />
                               Mapear Campos
                             </Button>
@@ -388,6 +477,79 @@ export default function OCRPage() {
         </main>
         {isMobile && <BottomNav />}
       </div>
+
+      <Dialog open={fieldMappingOpen} onOpenChange={setFieldMappingOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-blue-500" />
+              Mapear Campos - {modules.find((m) => m.id === currentMappingModule)?.title}
+            </DialogTitle>
+            <DialogDescription>
+              Configure como os campos detectados pelo OCR devem ser mapeados para os campos do sistema.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center text-sm font-medium text-gray-600 border-b pb-2">
+              <div>Campo OCR</div>
+              <div className="text-center">Mapeamento</div>
+              <div>Campo do Sistema</div>
+            </div>
+
+            {Object.entries(fieldMappings).map(([ocrField, appField]) => (
+              <div key={ocrField} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <Label className="text-sm font-medium text-gray-700 capitalize">{ocrField.replace(/_/g, " ")}</Label>
+                  <div className="text-xs text-gray-500 mt-1">Detectado automaticamente</div>
+                </div>
+
+                <div className="flex justify-center">
+                  <ArrowRight className="h-4 w-4 text-gray-400" />
+                </div>
+
+                <div>
+                  <Select value={appField} onValueChange={(value) => handleFieldMappingChange(ocrField, value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecionar campo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {appFieldOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            ))}
+
+            <Separator />
+
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                <div className="text-sm">
+                  <div className="font-medium text-blue-900 mb-1">Dica de Mapeamento</div>
+                  <div className="text-blue-700">
+                    Os campos OCR são detectados automaticamente nos documentos. Mapeie-os para os campos
+                    correspondentes no sistema para garantir que os dados sejam preenchidos corretamente nos
+                    formulários.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setFieldMappingOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={saveFieldMappings}>OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
