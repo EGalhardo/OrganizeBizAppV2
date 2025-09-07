@@ -1260,6 +1260,7 @@ export default function AnalisePage() {
                                   title="Análise de Transferências Enviadas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">
@@ -1342,6 +1343,7 @@ export default function AnalisePage() {
                                   title="Análise de Transferências Recebidas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">
@@ -1420,6 +1422,7 @@ export default function AnalisePage() {
                                   title="Comparação Enviadas vs Recebidas"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                   {data.transferencias.comparacao.map((item, index) => (
@@ -1470,6 +1473,7 @@ export default function AnalisePage() {
                                   title="Análise de Pagamentos em Dinheiro"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">
@@ -1553,9 +1557,10 @@ export default function AnalisePage() {
                               <div className="space-y-4">
                                 <AnalysisChart
                                   {...getChartProps(tab)}
-                                  title="Análise de Pagamentos no Cartão de Crédito"
+                                  title="Análise de Pagamentos com Cartão"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">Transações no Cartão Recentes</h3>
@@ -1640,6 +1645,7 @@ export default function AnalisePage() {
                                   title="Análise de Pagamentos Digitais"
                                   className="border"
                                   style={{ borderColor: "#D1D5DB" }}
+                                  useHourlyData={true}
                                 />
                                 <div className="space-y-2">
                                   <h3 className="text-lg font-semibold text-gray-800">Transações Digitais Recentes</h3>
