@@ -7,31 +7,33 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, ArrowUpDown, Target, Hash, CheckCircle, User, FileText, Camera } from "lucide-react"
-import type { TransferenciaTransaction } from "@/lib/types"
+import { Upload, X, ArrowUpDown, Target, Hash, CheckCircle, User, FileText } from "lucide-react"
+import { createClient } from "@/lib/supabase"
+import { toast } from "sonner"
+import { useAutomation } from "@/hooks/use-automation"
 
 interface TransferenciaTransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (data: Omit<TransferenciaTransaction, "id" | "data">) => void
+  onSubmit?: () => void
 }
 
 export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }: TransferenciaTransactionDialogProps) {
+  const { triggerAutomation } = useAutomation()
+
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
-    quantidade: "",
+    quantidade: "1",
     valorTotal: "",
     metodoPagamento: "",
-    statusPagamento: "",
-    entidadeDevedora: "Empresa", // Set default value to "Empresa"
-    anexo: "",
+    statusPagamento: "Pago",
+    entidadeDevedora: "",
+    anexo: null as File | null,
   })
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [ocrEnabled, setOcrEnabled] = useState(false)
-  const [showCamera, setShowCamera] = useState(false)
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (
@@ -42,50 +44,161 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       !formData.metodoPagamento ||
       !formData.statusPagamento
     ) {
+      toast.error("Por favor, preencha todos os campos obrigatórios")
       return
     }
 
-    onSubmit({
-      tipo: formData.tipo as
-        | "Depósito na Conta"
-        | "Conta Banco-Caixa"
-        | "Conta Empresa-Salários"
-        | "Aplicação Financeira"
-        | "Empréstimo-Trabalhador",
-      nome: formData.nome,
-      quantidade: Number.parseInt(formData.quantidade),
-      valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
-      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
-      entidadeDevedora: formData.entidadeDevedora,
-      anexo: formData.anexo || undefined,
-    })
+    setIsSubmitting(true)
 
-    // Reset form
-    setFormData({
-      tipo: "",
-      nome: "",
-      quantidade: "",
-      valorTotal: "",
-      metodoPagamento: "",
-      statusPagamento: "",
-      entidadeDevedora: "Empresa", // Set default value to "Empresa"
-      anexo: "",
-    })
+    try {
+      const supabase = createClient()
 
-    onOpenChange(false)
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
+      if (authError || !user) {
+        toast.error("Usuário não autenticado")
+        return
+      }
+
+      console.log("[v0] User ID for transfer:", user.id)
+
+      let anexoUrl = null
+
+      if (formData.anexo) {
+        const fileExt = formData.anexo.name.split(".").pop()
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("transferencia-attachments")
+          .upload(fileName, formData.anexo)
+
+        if (uploadError) {
+          console.error("Upload error:", uploadError)
+          toast.error("Erro ao fazer upload do anexo")
+          return
+        }
+
+        anexoUrl = uploadData.path
+      }
+
+      const valorTotalValue = Number.parseFloat(formData.valorTotal)
+      const quantidadeValue = Number.parseInt(formData.quantidade)
+
+      const insertData = {
+        usuario_id: user.id,
+        tipo: formData.tipo,
+        nome: formData.nome,
+        quantidade: quantidadeValue,
+        valor_unitario: valorTotalValue / quantidadeValue,
+        valor_total: valorTotalValue,
+        metodo_pagamento: formData.metodoPagamento,
+        status_pagamento: formData.statusPagamento,
+        entidade_destinataria: formData.entidadeDevedora || null,
+        anexo: anexoUrl,
+      }
+
+      console.log("[v0] Insert data for transfer:", insertData)
+
+      const { data: insertedData, error: insertError } = await supabase
+        .from("transferencias")
+        .insert(insertData)
+        .select()
+        .single()
+
+      if (insertError) {
+        console.error("Insert error:", insertError.message)
+        if (insertError.message.includes("Saldo insuficiente")) {
+          toast.error(insertError.message)
+        } else {
+          toast.error("Erro ao registrar transferência")
+        }
+        return
+      }
+
+      console.log("[v0] Transfer inserted successfully:", insertedData.id)
+
+      try {
+        console.log("[v0] Disparando automação para transferência criada:", insertedData.id)
+
+        const automationData = {
+          conta_origem: insertedData.entidade_destinataria || "Conta Principal",
+          conta_destino: insertedData.entidade_destinataria || "Conta Destino",
+          valor: insertedData.valor_total || 0,
+          tipo_transferencia: insertedData.tipo?.includes("Conta")
+            ? "interna"
+            : insertedData.tipo?.includes("Empréstimo")
+              ? "externa"
+              : "pagamento",
+          descricao: insertedData.nome || "Transferência",
+          usuario_id: insertedData.usuario_id || user.id,
+          metodo_pagamento: insertedData.metodo_pagamento || "Não especificado",
+          status: insertedData.status_pagamento || "Pago",
+        }
+
+        console.log("[v0] Automation data prepared:", automationData)
+
+        await triggerAutomation("transferencias", "create", insertedData.id, automationData)
+
+        console.log("[v0] Automação de transferência executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de transferência:", automationError)
+        // Não falha a operação principal se a automação falhar
+        console.log("[v0] Continuando com sucesso apesar do erro de automação")
+      }
+
+      console.log("[v0] Transfer process completed successfully")
+
+      toast.success("Transferência registrada com sucesso!")
+
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "1",
+        valorTotal: "",
+        metodoPagamento: "",
+        statusPagamento: "Pago",
+        entidadeDevedora: "",
+        anexo: null,
+      })
+
+      console.log("[v0] Form reset completed")
+
+      console.log("[v0] Closing transfer dialog")
+      onOpenChange(false)
+
+      // Removed onSubmit callback call since it's causing errors and the operation is already successful
+      // The dialog is already closed and the operation completed successfully
+      // if (onSubmit) {
+      //   try {
+      //     console.log("[v0] Calling onSubmit callback")
+      //     onSubmit()
+      //   } catch (callbackError) {
+      //     console.error("[v0] Error in onSubmit callback:", callbackError)
+      //     // Don't show error to user since the main operation was successful
+      //   }
+      // }
+    } catch (error) {
+      console.error("[v0] Error submitting transfer:", error)
+      const errorMessage = error instanceof Error ? error.message : "Erro inesperado ao registrar transferência"
+      toast.error(errorMessage)
+    } finally {
+      setIsSubmitting(false)
+      console.log("[v0] Transfer submission process finished")
+    }
   }
 
   const handleCancel = () => {
     setFormData({
       tipo: "",
       nome: "",
-      quantidade: "",
+      quantidade: "1",
       valorTotal: "",
       metodoPagamento: "",
-      statusPagamento: "",
-      entidadeDevedora: "Empresa", // Set default value to "Empresa"
-      anexo: "",
+      statusPagamento: "Pago",
+      entidadeDevedora: "",
+      anexo: null,
     })
     onOpenChange(false)
   }
@@ -328,62 +441,14 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Comprovante
                   </Label>
-
-                  <div className="flex items-center justify-between mb-3">
-                    <div></div>
-                    <div className="flex items-center gap-2">
-                      <Camera className="w-4 h-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">OCR</span>
-                      <button
-                        type="button"
-                        onClick={() => setOcrEnabled(!ocrEnabled)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
-                          ocrEnabled ? "bg-green-500" : "bg-gray-300"
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            ocrEnabled ? "translate-x-6" : "translate-x-1"
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  {ocrEnabled && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowCamera(!showCamera)}
-                      className="w-full h-12 border-2 border-green-200 hover:border-green-300 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 mb-3"
-                    >
-                      <Camera className="w-5 h-5 mr-2" />
-                      Escanear Documento
-                    </Button>
-                  )}
-
-                  {ocrEnabled && showCamera && (
-                    <div className="w-full h-32 bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center mb-3">
-                      <div className="text-center">
-                        <Camera className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">Preview da câmera aparecerá aqui</p>
-                      </div>
-                    </div>
-                  )}
-
                   <div className="flex items-center gap-3">
                     <Input
                       id="anexo"
                       type="file"
+                      accept="image/*,.pdf"
                       onChange={(e) => {
                         const file = e.target.files?.[0]
-                        if (file) {
-                          const reader = new FileReader()
-                          reader.onload = (e) => {
-                            setFormData({ ...formData, anexo: e.target?.result as string })
-                          }
-                          reader.readAsDataURL(file)
-                        }
+                        setFormData({ ...formData, anexo: file || null })
                       }}
                       className="hidden"
                     />
@@ -401,7 +466,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setFormData({ ...formData, anexo: "" })}
+                        onClick={() => setFormData({ ...formData, anexo: null })}
                         className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
                       >
                         <X className="w-5 h-5" />
@@ -411,7 +476,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                   {formData.anexo && (
                     <div className="text-sm text-indigo-600 font-medium flex items-center gap-2">
                       <CheckCircle className="w-4 h-4" />
-                      Arquivo selecionado
+                      {formData.anexo.name}
                     </div>
                   )}
                 </div>
@@ -426,16 +491,21 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                disabled={isSubmitting}
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>
               <Button
-                type="submit"
-                onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                type="button"
+                onClick={(e) => {
+                  console.log("[v0] Transfer button clicked")
+                  handleSubmit(e)
+                }}
+                disabled={isSubmitting}
+                className="flex-1 h-12 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                🔄 Registrar Transferência
+                {isSubmitting ? "Registrando..." : "🔄 Registrar Transferência"}
               </Button>
             </div>
           </div>

@@ -2,49 +2,129 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
+import { Mail, Lock, Eye, EyeOff } from "lucide-react"
+import { PublicRoute } from "@/components/auth-guard"
 
-export default function LoginPage() {
+function LoginPageContent() {
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [isPending, startTransition] = useTransition()
+  const { toast } = useToast()
   const router = useRouter()
+  const supabase = createClient()
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword)
-  }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault() // Prevent default form submission
-    // Here you would typically handle authentication logic
-    // For now, we just navigate
-    router.push("/inicio") // Navigate to the /inicio page
+    if (!email || !password) {
+      toast({
+        title: "Erro",
+        description: "Email e senha são obrigatórios!",
+        variant: "destructive",
+      })
+      return
+    }
+
+    startTransition(async () => {
+      try {
+        const loginWithTimeout = async () => {
+          const controller = new AbortController()
+          const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
+
+          try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+              email,
+              password,
+            })
+            clearTimeout(timeoutId)
+            return { data, error }
+          } catch (error) {
+            clearTimeout(timeoutId)
+            if (error.name === "AbortError") {
+              throw new Error("Request timeout - please check your connection")
+            }
+            throw error
+          }
+        }
+
+        const { data, error } = await loginWithTimeout()
+
+        if (error) {
+          let errorMessage = "Erro ao fazer login. Tente novamente."
+
+          if (error.message === "Failed to fetch" || error.message.includes("fetch")) {
+            errorMessage = "Erro de conexão. Verifique sua internet e tente novamente."
+          } else if (error.message === "Invalid login credentials") {
+            errorMessage = "Email ou senha incorretos. Verifique suas credenciais ou crie uma conta."
+          } else if (error.message.includes("Email not confirmed")) {
+            errorMessage = "Email não confirmado. Verifique sua caixa de entrada."
+          } else if (error.message.includes("Too many requests")) {
+            errorMessage = "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+          } else if (error.message.includes("timeout")) {
+            errorMessage = "Tempo limite excedido. Verifique sua conexão e tente novamente."
+          }
+
+          toast({
+            title: "Erro no Login",
+            description: errorMessage,
+            variant: "destructive",
+          })
+          return
+        }
+
+        if (data.user) {
+          toast({
+            title: "Sucesso!",
+            description: "Login realizado com sucesso!",
+          })
+
+          setTimeout(() => {
+            router.push("/inicio")
+          }, 100)
+        } else {
+          toast({
+            title: "Erro",
+            description: "Falha na autenticação. Tente novamente.",
+            variant: "destructive",
+          })
+        }
+      } catch (error) {
+        let errorMessage = "Erro inesperado. Verifique sua conexão e tente novamente."
+        if (error.message?.includes("timeout")) {
+          errorMessage = "Tempo limite excedido. Verifique sua conexão e tente novamente."
+        } else if (error.message?.includes("fetch")) {
+          errorMessage = "Erro de rede. Verifique sua conexão com a internet."
+        }
+
+        toast({
+          title: "Erro",
+          description: errorMessage,
+          variant: "destructive",
+        })
+      }
+    })
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full max-w-sm space-y-6">
-        {" "}
-        {/* Adjusted max-w-md to max-w-sm and space-y-8 to space-y-6 */}
+      <div className="w-full max-w-md space-y-8">
         <div>
-          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Log in</h2>{" "}
-          {/* Adjusted text-3xl to text-2xl and mt-6 to mt-4 */}
+          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">Login</h2>
         </div>
-        <form className="mt-6 space-y-5" onSubmit={handleLogin}>
-          {" "}
-          {/* Adjusted mt-8 to mt-6 and space-y-6 to space-y-5 */}
-          <div className="space-y-3">
-            {" "}
-            {/* Adjusted space-y-4 to space-y-3 */}
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-4">
             <div>
-              <Label htmlFor="email" className="sr-only">
-                Email
-              </Label>
-              <div className="relative">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative mt-1">
                 <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
                   id="email"
@@ -52,16 +132,17 @@ export default function LoginPage() {
                   type="email"
                   autoComplete="email"
                   required
-                  placeholder="Insira o Email"
-                  className="pl-10 py-2" // Added py-2 for slightly smaller height
+                  disabled={isPending}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="exemplo@email.com"
+                  className="pl-10 border-[#E5E7EB]"
                 />
               </div>
             </div>
             <div>
-              <Label htmlFor="password" className="sr-only">
-                Senha
-              </Label>
-              <div className="relative">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative mt-1">
                 <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
                   id="password"
@@ -69,75 +150,57 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
+                  disabled={isPending}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Insira a Senha"
-                  className="pr-10 pl-10 py-2" // Added py-2 for slightly smaller height
+                  className="pl-10 pr-10 border-[#E5E7EB]"
                 />
                 <button
                   type="button"
-                  onClick={togglePasswordVisibility}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
           </div>
+
           <div className="flex items-center justify-end">
-            <div className="text-xs">
-              {" "}
-              {/* Adjusted text-sm to text-xs */}
-              <Link href="/reset-password" className="font-medium text-blue-600 hover:text-blue-500">
-                Esqueci
+            <div className="text-sm">
+              <Link href="/redefinir-senha" className="font-medium text-blue-600 hover:text-blue-500">
+                Redefinir Senha
               </Link>
             </div>
           </div>
+
           <div>
             <Button
               type="submit"
-              className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              disabled={isPending}
+              className="group relative flex w-full justify-center rounded-md border border-transparent bg-blue-600 py-2 px-4 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
             >
-              Login
+              {isPending ? "Entrando..." : "Login"}
             </Button>
           </div>
+
+          <p className="mt-4 text-center text-sm text-gray-600">
+            Não tem conta?{" "}
+            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+              Crie uma conta gratuita
+            </Link>
+          </p>
         </form>
-        <div className="relative flex items-center">
-          <div className="flex-grow border-t border-gray-300" />
-          <span className="mx-3 flex-shrink text-xs text-gray-500">ou</span>{" "}
-          {/* Adjusted mx-4 to mx-3 and text-sm to text-xs */}
-          <div className="flex-grow border-t border-gray-300" />
-        </div>
-        <div className="flex justify-center space-x-3">
-          {" "}
-          {/* Adjusted space-x-4 to space-x-3 */}
-          <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Apple className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
-            <span className="sr-only">Login with Apple</span>
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Facebook className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
-            <span className="sr-only">Login with Facebook</span>
-          </Button>
-          <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Google className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
-            <span className="sr-only">Login with Google</span>
-          </Button>
-        </div>
-        <div className="text-center text-xs text-gray-600">
-          {" "}
-          {/* Adjusted text-sm to text-xs */}
-          Ainda não tem conta?{" "}
-          <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
-            Signin
-          </Link>
-        </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <PublicRoute>
+      <LoginPageContent />
+    </PublicRoute>
   )
 }

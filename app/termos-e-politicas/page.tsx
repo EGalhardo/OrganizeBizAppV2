@@ -22,6 +22,7 @@ import {
   Scale,
   Phone,
 } from "lucide-react"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 export default function TermosEPoliticasPage() {
   const [accepted, setAccepted] = useState(false)
@@ -120,108 +121,111 @@ export default function TermosEPoliticasPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <TopHeader title="Termos e Políticas" />
+    <ProtectedRoute>
+      <div className="min-h-screen bg-white">
+        {/* Header */}
+        <TopHeader title="Termos e Políticas" />
 
-      <div className="flex">
-        {/* Desktop Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar activeTab="configuracao" />
+        <div className="flex">
+          {/* Desktop Sidebar */}
+          <div className="hidden lg:block">
+            <Sidebar activeTab="configuracao" />
+          </div>
+
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Termos de Uso e Política de Privacidade</h1>
+              <p className="text-gray-600">Última atualização: Janeiro de 2025</p>
+            </div>
+
+            <Card className="mb-6 bg-white hover:shadow-lg transition-shadow duration-200">
+              <CardHeader className="bg-[#2563eb]">
+                <CardTitle className="flex items-center gap-2 text-white">
+                  <Shield className="h-6 w-6 text-white" />
+                  Informações Importantes
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <p className="text-black leading-relaxed">
+                  Estes termos regem o uso do nosso aplicativo de gestão empresarial. Leia atentamente cada cláusula
+                  antes de aceitar. Ao utilizar nossos serviços, você concorda com todas as condições estabelecidas
+                  abaixo.
+                </p>
+              </CardContent>
+            </Card>
+
+            <ScrollArea className="h-[600px] mb-6">
+              <div className="space-y-4">
+                {clausulas.map((clausula, index) => (
+                  <Card key={clausula.id} className="bg-white transition-all duration-200 hover:shadow-lg">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center gap-3 text-lg">
+                        {clausula.icon}
+                        <span className="text-gray-800">
+                          {index + 1}. {clausula.titulo}
+                        </span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-gray-700 leading-relaxed">{clausula.conteudo}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+
+            <Separator className="my-6" />
+
+            <div className="bg-[#2563eb] rounded-lg p-6 mb-6 hover:shadow-lg transition-shadow duration-200">
+              <div className="flex items-start gap-3 mb-4">
+                <AlertTriangle className="h-5 w-5 text-white mt-0.5" />
+                <div>
+                  <h3 className="font-semibold text-white mb-2">Declaração de Consentimento</h3>
+                  <p className="text-gray-100 text-sm leading-relaxed">
+                    Ao clicar em "Aceitar", você confirma que leu, compreendeu e concorda em cumprir todos os termos e
+                    condições estabelecidos neste documento. Este consentimento é necessário para continuar utilizando
+                    nossos serviços.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                onClick={handleAccept}
+                disabled={accepted}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-semibold w-full transition-all duration-200"
+                size="lg"
+              >
+                {accepted ? (
+                  <>
+                    <CheckCircle className="h-5 w-5 mr-2" />
+                    Termos Aceitos
+                  </>
+                ) : (
+                  "Aceitar Termos"
+                )}
+              </Button>
+
+              {accepted && (
+                <div className="flex items-center gap-2 text-green-600 font-medium">
+                  <CheckCircle className="h-5 w-5" />
+                  <span>Você aceitou os termos em {new Date().toLocaleDateString("pt-BR")}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-8 text-center text-sm text-gray-500">
+              <p>Para dúvidas sobre estes termos, entre em contato conosco através do suporte técnico.</p>
+            </div>
+          </main>
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Termos de Uso e Política de Privacidade</h1>
-            <p className="text-gray-600">Última atualização: Janeiro de 2025</p>
-          </div>
-
-          <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
-            <CardHeader className="bg-[#2563eb]">
-              <CardTitle className="flex items-center gap-2 text-white">
-                <Shield className="h-6 w-6 text-white" />
-                Informações Importantes
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <p className="text-black leading-relaxed">
-                Estes termos regem o uso do nosso aplicativo de gestão empresarial. Leia atentamente cada cláusula antes
-                de aceitar. Ao utilizar nossos serviços, você concorda com todas as condições estabelecidas abaixo.
-              </p>
-            </CardContent>
-          </Card>
-
-          <ScrollArea className="h-[600px] mb-6">
-            <div className="space-y-4">
-              {clausulas.map((clausula, index) => (
-                <Card key={clausula.id} className="transition-all duration-200 hover:shadow-lg">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-3 text-lg">
-                      {clausula.icon}
-                      <span className="text-gray-800">
-                        {index + 1}. {clausula.titulo}
-                      </span>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-700 leading-relaxed">{clausula.conteudo}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </ScrollArea>
-
-          <Separator className="my-6" />
-
-          <div className="bg-[#2563eb] rounded-lg p-6 mb-6 hover:shadow-lg transition-shadow duration-200">
-            <div className="flex items-start gap-3 mb-4">
-              <AlertTriangle className="h-5 w-5 text-white mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-white mb-2">Declaração de Consentimento</h3>
-                <p className="text-gray-100 text-sm leading-relaxed">
-                  Ao clicar em "Aceitar", você confirma que leu, compreendeu e concorda em cumprir todos os termos e
-                  condições estabelecidos neste documento. Este consentimento é necessário para continuar utilizando
-                  nossos serviços.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Button
-              onClick={handleAccept}
-              disabled={accepted}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg font-semibold w-full transition-all duration-200"
-              size="lg"
-            >
-              {accepted ? (
-                <>
-                  <CheckCircle className="h-5 w-5 mr-2" />
-                  Termos Aceitos
-                </>
-              ) : (
-                "Aceitar Termos"
-              )}
-            </Button>
-
-            {accepted && (
-              <div className="flex items-center gap-2 text-green-600 font-medium">
-                <CheckCircle className="h-5 w-5" />
-                <span>Você aceitou os termos em {new Date().toLocaleDateString("pt-BR")}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-8 text-center text-sm text-gray-500">
-            <p>Para dúvidas sobre estes termos, entre em contato conosco através do suporte técnico.</p>
-          </div>
-        </main>
+        {/* Mobile Bottom Navigation */}
+        <div className="lg:hidden">
+          <BottomNav activeTab="" />
+        </div>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <div className="lg:hidden">
-        <BottomNav activeTab="" />
-      </div>
-    </div>
+    </ProtectedRoute>
   )
 }

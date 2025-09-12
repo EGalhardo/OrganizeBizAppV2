@@ -6,8 +6,13 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, X, Package, Sparkles } from "lucide-react"
+import { Package, Sparkles, Hash } from "lucide-react"
 import type { EstoqueItem } from "@/lib/types"
+import { EstoqueItemUploader } from "@/components/estoque-item-uploader"
+import { useToast } from "@/hooks/use-toast"
+import { supabase } from "@/lib/supabase"
+import { useAutomation } from "@/hooks/use-automation"
+import { AutomationTriggerHelper } from "@/lib/automation-trigger-helper"
 
 interface EstoqueItemDialogProps {
   open: boolean
@@ -19,39 +24,183 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
   const [formData, setFormData] = useState({
     nome: "",
     precoUnitario: "",
+    quantidade: "",
     foto: "",
   })
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { toast } = useToast()
+  const { triggerAutomation } = useAutomation()
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsLoading(true)
 
-    if (!formData.nome || !formData.precoUnitario) {
-      return
+    try {
+      if (!formData.nome || !formData.precoUnitario || !formData.quantidade) {
+        toast({
+          title: "Campos obrigatórios",
+          description: "Por favor, preencha todos os campos obrigatórios.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      if (Number.parseInt(formData.quantidade) <= 0) {
+        toast({
+          title: "Quantidade inválida",
+          description: "A quantidade deve ser um número positivo.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Obter usuário atual
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast({
+          title: "Erro de autenticação",
+          description: "Usuário não autenticado. Faça login novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      let fotoUrl = ""
+
+      // Upload da imagem se fornecida
+      if (formData.foto) {
+        // Converter base64 para blob se necessário
+        let fileToUpload: File | Blob
+
+        if (formData.foto.startsWith("data:")) {
+          // É base64, converter para blob
+          const response = await fetch(formData.foto)
+          fileToUpload = await response.blob()
+        } else {
+          // Assumir que é um File object
+          fileToUpload = formData.foto as any
+        }
+
+        const fileName = `produto_${Date.now()}_${Math.random().toString(36).substring(7)}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produto")
+          .upload(fileName, fileToUpload)
+
+        if (uploadError) {
+          toast({
+            title: "Erro no upload",
+            description: "Falha ao fazer upload da imagem. Tente novamente.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        // Gerar URL pública
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("produto").getPublicUrl(uploadData.path)
+
+        fotoUrl = publicUrl
+      }
+
+      // Registrar na tabela estoque-itens
+      const { data: insertData, error: insertError } = await supabase
+        .from("estoque-itens")
+        .insert({
+          user_id: user.id,
+          nome: formData.nome,
+          preco_unitario: Number.parseFloat(formData.precoUnitario),
+          quantidade: Number.parseInt(formData.quantidade),
+          foto_url: fotoUrl || null,
+          categoria: "estoque-itens",
+          created_at: new Date().toISOString(),
+        })
+        .select()
+        .single()
+
+      if (insertError) {
+        toast({
+          title: "Erro ao salvar",
+          description: "Falha ao registrar o produto. Tente novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      try {
+        console.log("[v0] Disparando automação para estoque item criado:", insertData)
+        await triggerAutomation(AutomationTriggerHelper.formatTriggerData("estoque", "create", insertData))
+        console.log("[v0] Automação de estoque executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de estoque:", automationError)
+        // Não bloquear a operação principal se a automação falhar
+      }
+
+      // Sucesso
+      toast({
+        title: "Produto adicionado!",
+        description: "O produto foi registrado no estoque com sucesso.",
+      })
+
+      // Chamar callback original se necessário
+      onSubmit({
+        nome: formData.nome,
+        precoUnitario: Number.parseFloat(formData.precoUnitario),
+        quantidade: Number.parseInt(formData.quantidade),
+        foto: fotoUrl || undefined,
+      })
+
+      // Reset form
+      setFormData({
+        nome: "",
+        precoUnitario: "",
+        quantidade: "",
+        foto: "",
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro ao adicionar produto:", error)
+      toast({
+        title: "Erro inesperado",
+        description: "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    onSubmit({
-      nome: formData.nome,
-      precoUnitario: Number.parseFloat(formData.precoUnitario),
-      foto: formData.foto || undefined,
-    })
-
-    // Reset form
-    setFormData({
-      nome: "",
-      precoUnitario: "",
-      foto: "",
-    })
-
-    onOpenChange(false)
   }
 
   const handleCancel = () => {
     setFormData({
       nome: "",
       precoUnitario: "",
+      quantidade: "",
       foto: "",
     })
     onOpenChange(false)
+  }
+
+  const handleUploadComplete = (url: string) => {
+    setFormData({ ...formData, foto: url })
+    toast({
+      title: "Upload concluído",
+      description: "Imagem do produto enviada com sucesso!",
+    })
+  }
+
+  const handleUploadError = (error: string) => {
+    toast({
+      title: "Erro no upload",
+      description: error,
+      variant: "destructive",
+    })
   }
 
   return (
@@ -117,61 +266,26 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
                 </div>
               </div>
 
-              {/* Foto */}
+              {/* Quantidade */}
               <div className="space-y-3">
-                <Label htmlFor="foto" className="text-sm font-semibold text-gray-800">
-                  Foto do Produto
+                <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Hash className="w-4 h-4" />
+                  Quantidade
                 </Label>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Input
-                      id="foto"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) {
-                          const reader = new FileReader()
-                          reader.onload = (e) => {
-                            setFormData({ ...formData, foto: e.target?.result as string })
-                          }
-                          reader.readAsDataURL(file)
-                        }
-                      }}
-                      className="hidden"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => document.getElementById("foto")?.click()}
-                      className="flex-1 h-12 border-2 border-gray-200 hover:border-blue-300 hover:bg-blue-50 rounded-xl font-medium transition-all duration-200"
-                    >
-                      <Upload className="w-5 h-5 mr-2" />
-                      Escolher Foto
-                    </Button>
-                    {formData.foto && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setFormData({ ...formData, foto: "" })}
-                        className="h-12 w-12 rounded-xl hover:bg-red-50 hover:text-red-600"
-                      >
-                        <X className="w-5 h-5" />
-                      </Button>
-                    )}
-                  </div>
-                  {formData.foto && (
-                    <div className="flex justify-center">
-                      <img
-                        src={formData.foto || "/placeholder.svg"}
-                        alt="Preview"
-                        className="w-24 h-24 object-cover rounded-2xl border-2 border-gray-200 shadow-lg"
-                      />
-                    </div>
-                  )}
-                </div>
+                <Input
+                  id="quantidade"
+                  type="number"
+                  min="1"
+                  value={formData.quantidade}
+                  onChange={(e) => setFormData({ ...formData, quantidade: e.target.value })}
+                  placeholder="1"
+                  required
+                  className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors text-lg font-medium"
+                />
               </div>
+
+              {/* Foto do Produto - Novo Componente de Upload */}
+              <EstoqueItemUploader onUploadComplete={handleUploadComplete} onUploadError={handleUploadError} />
             </form>
           </div>
 
@@ -182,16 +296,18 @@ export function EstoqueItemDialog({ open, onOpenChange, onSubmit }: EstoqueItemD
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                disabled={isLoading}
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                📦 Adicionar Produto
+                {isLoading ? "Adicionando..." : "📦 Adicionar Produto"}
               </Button>
             </div>
           </div>

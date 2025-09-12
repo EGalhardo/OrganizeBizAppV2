@@ -6,6 +6,7 @@ import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { FileText, Receipt, User, Smartphone, Gauge, Calculator, Gavel, Car, Book, Headset, Info } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 export default function ServicosElectronicosPage() {
   const router = useRouter()
@@ -86,29 +87,33 @@ export default function ServicosElectronicosPage() {
   ]
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-white dark:bg-white">
-      <TopHeader showBackButton={true} onBackClick={() => router.back()} title="Serviços Electrónicos" />
-      <div className="flex flex-1">
-        <Sidebar />
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
-          <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6">
-            <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Serviços Electrónicos</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {services.map((service, index) => (
-                <Link href={service.href} key={index} className="block" target="_blank" rel="noopener noreferrer">
-                  <Card className="flex flex-col items-center justify-center p-4 text-center bg-[#2e70f0] text-white hover:bg-blue-700 transition-colors h-full aspect-square">
-                    <CardContent className="p-0 flex flex-col items-center justify-center flex-grow min-h-[180px]">
-                      <service.icon className="h-8 w-8 mb-2 text-white" />
-                      <CardTitle className="text-lg font-semibold text-white">{service.title}</CardTitle>
-                      <CardDescription className="text-sm text-white opacity-90">{service.description}</CardDescription>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
+    <ProtectedRoute>
+      <div className="flex min-h-screen w-full flex-col bg-white dark:bg-white">
+        <TopHeader showBackButton={true} onBackClick={() => router.back()} title="Serviços Electrónicos" />
+        <div className="flex flex-1">
+          <Sidebar />
+          <main className="flex-1 p-4 md:p-6 lg:p-8">
+            <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6">
+              <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Serviços Electrónicos</h1>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {services.map((service, index) => (
+                  <Link href={service.href} key={index} className="block" target="_blank" rel="noopener noreferrer">
+                    <Card className="group flex flex-col items-center justify-center p-4 text-center bg-[#2e70f0] text-white hover:bg-blue-700 hover:shadow-xl hover:scale-105 transition-all duration-300 cursor-pointer h-full aspect-square">
+                      <CardContent className="p-0 flex flex-col items-center justify-center flex-grow min-h-[180px]">
+                        <service.icon className="h-8 w-8 mb-2 text-white group-hover:bg-white/30 rounded-full p-1 transition-all duration-300" />
+                        <CardTitle className="text-lg font-semibold text-white">{service.title}</CardTitle>
+                        <CardDescription className="text-sm text-white opacity-90">
+                          {service.description}
+                        </CardDescription>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
-    </div>
+    </ProtectedRoute>
   )
 }

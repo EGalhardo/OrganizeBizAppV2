@@ -2,13 +2,16 @@
 
 import Image from "next/image"
 import { useState, useEffect } from "react"
-import { Progress } from "@/components/ui/progress"
 import { useRouter } from "next/navigation"
 import { ResizeObserverErrorBoundary } from "@/components/resize-observer-error-boundary"
+import { PublicRoute } from "@/components/auth-guard"
+import { useAuth } from "@/hooks/use-auth"
 
-export default function SplashScreenPage() {
+function SplashScreenContent() {
   const [progress, setProgress] = useState(0)
+  const [splashComplete, setSplashComplete] = useState(false)
   const router = useRouter()
+  const { isAuthenticated, isLoading } = useAuth()
 
   useEffect(() => {
     const duration = 5000 // 5 seconds
@@ -23,12 +26,25 @@ export default function SplashScreenPage() {
 
       if (currentStep >= totalSteps) {
         clearInterval(interval)
-        router.push("/onboarding")
+        setSplashComplete(true)
       }
     }, intervalTime)
 
     return () => clearInterval(interval)
-  }, [router])
+  }, [])
+
+  useEffect(() => {
+    if (splashComplete && !isLoading) {
+      console.log("[v0] Splash complete and auth loaded, redirecting...")
+      if (isAuthenticated) {
+        console.log("[v0] User authenticated, redirecting to dashboard")
+        router.push("/inicio")
+      } else {
+        console.log("[v0] User not authenticated, redirecting to onboarding")
+        router.push("/onboarding")
+      }
+    }
+  }, [splashComplete, isLoading, isAuthenticated, router])
 
   return (
     <>
@@ -45,11 +61,24 @@ export default function SplashScreenPage() {
           />
           <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground text-center">Carregando...</h1>
           <div className="w-full">
-            <Progress value={progress} className="w-full h-3 sm:h-4 md:h-5" />
+            <div className="w-full h-3 sm:h-4 md:h-5 bg-[#E5E7EB] rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
             <p className="text-center text-sm text-muted-foreground mt-2">{Math.round(progress)}%</p>
           </div>
         </div>
       </div>
     </>
+  )
+}
+
+export default function SplashScreenPage() {
+  return (
+    <PublicRoute>
+      <SplashScreenContent />
+    </PublicRoute>
   )
 }

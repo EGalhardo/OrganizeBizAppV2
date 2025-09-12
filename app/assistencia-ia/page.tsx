@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Send, Bot, User } from "lucide-react"
+import { ProtectedRoute } from "@/components/auth-guard"
 
 interface Message {
   id: string
@@ -64,137 +65,139 @@ export default function AssistenciaIAPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <TopHeader title="Assistência IA" />
+    <ProtectedRoute>
+      <div className="min-h-screen bg-white">
+        <TopHeader title="Assistência IA" />
 
-      <div className="flex">
-        {/* Sidebar for desktop */}
-        <div className="hidden lg:block">
-          <Sidebar />
-        </div>
+        <div className="flex">
+          {/* Sidebar for desktop */}
+          <div className="hidden lg:block">
+            <Sidebar />
+          </div>
 
-        {/* Main content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="space-y-6">
-            {/* Header Card */}
-            <Card className="p-6 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 shadow-2xl hover:shadow-3xl transition-shadow duration-300 rounded-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                  <Bot className="w-6 h-6" />
+          {/* Main content */}
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+            <div className="space-y-6">
+              {/* Header Card */}
+              <Card className="p-6 bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 shadow-2xl hover:shadow-3xl transition-shadow duration-300 rounded-xl">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                    <Bot className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h1 className="text-2xl font-bold">Assistente IA</h1>
+                    <p className="text-blue-100">Seu assistente inteligente para gestão de negócios</p>
+                  </div>
                 </div>
-                <div>
-                  <h1 className="text-2xl font-bold">Assistente IA</h1>
-                  <p className="text-blue-100">Seu assistente inteligente para gestão de negócios</p>
-                </div>
-              </div>
-            </Card>
+              </Card>
 
-            {/* Chat Container */}
-            <Card className="flex-1 bg-white/80 backdrop-blur-sm border-0 shadow-2xl hover:shadow-3xl transition-shadow duration-300 rounded-3xl">
-              <div className="h-[500px] flex flex-col">
-                {/* Messages Area */}
-                <div className="flex-1 p-6 overflow-y-auto space-y-4">
-                  {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
-                    >
+              {/* Chat Container */}
+              <Card className="flex-1 bg-white/80 backdrop-blur-sm border-0 shadow-2xl hover:shadow-3xl transition-shadow duration-300 rounded-3xl">
+                <div className="h-[500px] flex flex-col">
+                  {/* Messages Area */}
+                  <div className="flex-1 p-6 overflow-y-auto space-y-4">
+                    {messages.map((message) => (
                       <div
-                        className={`flex items-start gap-3 max-w-[80%] ${message.sender === "user" ? "flex-row-reverse" : ""}`}
+                        key={message.id}
+                        className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                       >
-                        {/* Avatar */}
                         <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                            message.sender === "ai"
-                              ? "bg-gradient-to-br from-blue-500 to-purple-600"
-                              : "bg-gradient-to-br from-gray-500 to-gray-600"
-                          }`}
+                          className={`flex items-start gap-3 max-w-[80%] ${message.sender === "user" ? "flex-row-reverse" : ""}`}
                         >
-                          {message.sender === "ai" ? (
-                            <Bot className="w-4 h-4 text-white" />
-                          ) : (
-                            <User className="w-4 h-4 text-white" />
-                          )}
-                        </div>
-
-                        {/* Message Bubble */}
-                        <div
-                          className={`rounded-2xl px-4 py-3 ${
-                            message.sender === "ai"
-                              ? "bg-blue-50 text-gray-800 rounded-tl-none"
-                              : "bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-tr-none"
-                          }`}
-                        >
-                          <p className="text-sm">{message.content}</p>
-                          <span
-                            className={`text-xs mt-1 block ${
-                              message.sender === "ai" ? "text-gray-500" : "text-blue-100"
+                          {/* Avatar */}
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                              message.sender === "ai"
+                                ? "bg-gradient-to-br from-blue-500 to-purple-600"
+                                : "bg-gradient-to-br from-gray-500 to-gray-600"
                             }`}
                           >
-                            {message.timestamp.toLocaleTimeString("pt-BR", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                            {message.sender === "ai" ? (
+                              <Bot className="w-4 h-4 text-white" />
+                            ) : (
+                              <User className="w-4 h-4 text-white" />
+                            )}
+                          </div>
 
-                  {/* Typing Indicator */}
-                  {isTyping && (
-                    <div className="flex justify-start">
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                          <Bot className="w-4 h-4 text-white" />
-                        </div>
-                        <div className="bg-blue-50 rounded-2xl px-4 py-3">
-                          <div className="flex space-x-1">
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                            <div
-                              className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
-                              style={{ animationDelay: "0.1s" }}
-                            ></div>
-                            <div
-                              className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
-                              style={{ animationDelay: "0.2s" }}
-                            ></div>
+                          {/* Message Bubble */}
+                          <div
+                            className={`rounded-2xl px-4 py-3 ${
+                              message.sender === "ai"
+                                ? "bg-blue-50 text-gray-800 rounded-tl-none"
+                                : "bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-tr-none"
+                            }`}
+                          >
+                            <p className="text-sm">{message.content}</p>
+                            <span
+                              className={`text-xs mt-1 block ${
+                                message.sender === "ai" ? "text-gray-500" : "text-blue-100"
+                              }`}
+                            >
+                              {message.timestamp.toLocaleTimeString("pt-BR", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
+                    ))}
 
-                {/* Input Area */}
-                <div className="p-6 border-t bg-gray-50/50">
-                  <div className="flex gap-3">
-                    <Input
-                      value={inputMessage}
-                      onChange={(e) => setInputMessage(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder="Por Favor, Faça a pergunta..."
-                      className="flex-1 rounded-full border-gray-200 focus:border-blue-500 focus:ring-blue-500 h-12 text-base"
-                    />
-                    <Button
-                      onClick={handleSendMessage}
-                      disabled={!inputMessage.trim()}
-                      className="rounded-full w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 border-0 shadow-lg flex-shrink-0"
-                    >
-                      <Send className="w-5 h-5" />
-                    </Button>
+                    {/* Typing Indicator */}
+                    {isTyping && (
+                      <div className="flex justify-start">
+                        <div className="flex items-start gap-3">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                            <Bot className="w-4 h-4 text-white" />
+                          </div>
+                          <div className="bg-blue-50 rounded-2xl px-4 py-3">
+                            <div className="flex space-x-1">
+                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                              <div
+                                className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+                                style={{ animationDelay: "0.1s" }}
+                              ></div>
+                              <div
+                                className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+                                style={{ animationDelay: "0.2s" }}
+                              ></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Input Area */}
+                  <div className="p-6 border-t bg-gray-50/50">
+                    <div className="flex gap-3">
+                      <Input
+                        value={inputMessage}
+                        onChange={(e) => setInputMessage(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        placeholder="Por Favor, Faça a pergunta..."
+                        className="flex-1 rounded-full border-gray-200 focus:border-blue-500 focus:ring-blue-500 h-12 text-base"
+                      />
+                      <Button
+                        onClick={handleSendMessage}
+                        disabled={!inputMessage.trim()}
+                        className="rounded-full w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 border-0 shadow-lg flex-shrink-0"
+                      >
+                        <Send className="w-5 h-5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Card>
-          </div>
-        </main>
-      </div>
+              </Card>
+            </div>
+          </main>
+        </div>
 
-      {/* Bottom Navigation for mobile */}
-      <div className="lg:hidden">
-        <BottomNav />
+        {/* Bottom Navigation for mobile */}
+        <div className="lg:hidden">
+          <BottomNav />
+        </div>
       </div>
-    </div>
+    </ProtectedRoute>
   )
 }

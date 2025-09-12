@@ -1,29 +1,23 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, X, Package, Target, Hash, FileText, CheckCircle, Camera } from "lucide-react"
+import { Upload, X, Package, Target, Hash, FileText, CheckCircle } from "lucide-react"
 import type { EstoqueTransaction } from "@/lib/types"
+import { useToast } from "@/hooks/use-toast"
+import { supabase } from "@/lib/supabase"
+import { useAutomation } from "@/hooks/use-automation"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (data: Omit<EstoqueTransaction, "id" | "data">) => void
 }
-
-const produtos = [
-  { nome: "Arroz Branco (5kg)", preco: 1200 },
-  { nome: "Feijão Preto (1kg)", preco: 800 },
-  { nome: "Óleo de Palma (1L)", preco: 450 },
-  { nome: "Farinha de Mandioca (2kg)", preco: 600 },
-  { nome: "Açúcar Cristal (1kg)", preco: 350 },
-  { nome: "Sal Refinado (1kg)", preco: 200 },
-]
 
 export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: EstoqueTransactionDialogProps) {
   const [formData, setFormData] = useState({
@@ -32,47 +26,147 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     quantidade: "",
     valorTotal: "",
     anexo: "",
+    observacoes: "",
   })
+  const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
+  const { triggerAutomation } = useAutomation()
 
-  const [ocrEnabled, setOcrEnabled] = useState(false)
-  const [showCamera, setShowCamera] = useState(false)
-
-  useEffect(() => {
-    if (formData.nome && formData.quantidade) {
-      const produtoSelecionado = produtos.find((produto) => produto.nome === formData.nome)
-      if (produtoSelecionado) {
-        const quantidade = Number.parseInt(formData.quantidade) || 0
-        const valorCalculado = produtoSelecionado.preco * quantidade
-        setFormData((prev) => ({ ...prev, valorTotal: valorCalculado.toString() }))
-      }
-    }
-  }, [formData.nome, formData.quantidade])
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsLoading(true)
 
-    if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
-      return
+    try {
+      if (!formData.tipo || !formData.nome || !formData.quantidade || !formData.valorTotal) {
+        toast({
+          title: "Campos obrigatórios",
+          description: "Por favor, preencha todos os campos obrigatórios.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        toast({
+          title: "Erro de autenticação",
+          description: "Usuário não autenticado. Faça login novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      let anexoUrl = ""
+
+      if (formData.anexo) {
+        let fileToUpload: File | Blob
+
+        if (formData.anexo.startsWith("data:")) {
+          const response = await fetch(formData.anexo)
+          fileToUpload = await response.blob()
+        } else {
+          fileToUpload = formData.anexo as any
+        }
+
+        const fileName = `estoque_${Date.now()}_${Math.random().toString(36).substring(7)}`
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from("produto")
+          .upload(fileName, fileToUpload)
+
+        if (uploadError) {
+          toast({
+            title: "Erro no upload",
+            description: "Falha ao fazer upload do anexo. Tente novamente.",
+            variant: "destructive",
+          })
+          return
+        }
+
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("produto").getPublicUrl(uploadData.path)
+        anexoUrl = publicUrl
+      }
+
+      const { data: insertData, error: insertError } = await supabase
+        .from("estoque_transactions")
+        .insert({
+          user_id: user.id,
+          tipo: formData.tipo,
+          nome: formData.nome,
+          quantidade: Number.parseInt(formData.quantidade),
+          valor_total: Number.parseFloat(formData.valorTotal),
+          anexo_url: anexoUrl || null,
+          observacoes: formData.observacoes || null,
+        })
+        .select()
+        .single()
+
+      if (insertError) {
+        console.error("Erro ao inserir transação:", insertError)
+        toast({
+          title: "Erro ao salvar",
+          description: "Falha ao registrar a movimentação. Tente novamente.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      try {
+        console.log("[v0] Disparando automação para transação estoque criada:", insertData)
+        await triggerAutomation("estoque", "create", insertData.id, {
+          produto: insertData.nome,
+          quantidade: insertData.quantidade,
+          tipo_movimentacao: insertData.tipo === "EntradaStock" ? "entrada" : "saida",
+          valor_unitario: insertData.valor_total / insertData.quantidade,
+          valor_total: insertData.valor_total,
+          observacoes: insertData.observacoes || "create de estoque",
+          data_transacao: new Date().toISOString(),
+        })
+        console.log("[v0] Automação de transação estoque executada com sucesso")
+      } catch (automationError) {
+        console.error("[v0] Erro na automação de transação estoque:", automationError)
+        // Não bloquear a operação principal se a automação falhar
+      }
+
+      toast({
+        title: "Movimentação registrada!",
+        description: `${formData.tipo} de ${formData.nome} foi registrada com sucesso.`,
+      })
+
+      onSubmit({
+        tipo: formData.tipo as "EntradaStock" | "SaidaStock",
+        nome: formData.nome,
+        quantidade: Number.parseInt(formData.quantidade),
+        valorTotal: Number.parseFloat(formData.valorTotal),
+        anexo: anexoUrl || undefined,
+      })
+
+      setFormData({
+        tipo: "",
+        nome: "",
+        quantidade: "",
+        valorTotal: "",
+        anexo: "",
+        observacoes: "",
+      })
+
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Erro inesperado:", error)
+      toast({
+        title: "Erro inesperado",
+        description: "Ocorreu um erro inesperado. Tente novamente.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    onSubmit({
-      tipo: formData.tipo as "EntradaStock" | "SaidaStock",
-      nome: formData.nome,
-      quantidade: Number.parseInt(formData.quantidade),
-      valorTotal: Number.parseFloat(formData.valorTotal),
-      anexo: formData.anexo || undefined,
-    })
-
-    // Reset form
-    setFormData({
-      tipo: "",
-      nome: "",
-      quantidade: "",
-      valorTotal: "",
-      anexo: "",
-    })
-
-    onOpenChange(false)
   }
 
   const handleCancel = () => {
@@ -82,6 +176,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       quantidade: "",
       valorTotal: "",
       anexo: "",
+      observacoes: "",
     })
     onOpenChange(false)
   }
@@ -90,7 +185,6 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
         <div className="flex flex-col max-h-[90vh]">
-          {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
             <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-12 -translate-x-12"></div>
@@ -108,11 +202,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </div>
           </div>
 
-          {/* Form Content */}
           <div className="flex-1 overflow-y-auto bg-white">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Tipo */}
                 <div className="space-y-3">
                   <Label htmlFor="tipo" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Target className="w-4 h-4" />
@@ -145,30 +237,18 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
-                    Produto
+                    Nome do Produto
                   </Label>
-                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o produto" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {produtos.map((produto) => (
-                        <SelectItem
-                          key={produto.nome}
-                          value={produto.nome}
-                          className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between w-full">
-                            <span>{produto.nome}</span>
-                            <span className="text-blue-600 font-semibold ml-2">Kz {produto.preco}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="nome"
+                    value={formData.nome}
+                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                    placeholder="Digite o nome do produto"
+                    required
+                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
                 </div>
 
-                {/* Quantidade */}
                 <div className="space-y-3">
                   <Label htmlFor="quantidade" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <Hash className="w-4 h-4" />
@@ -188,7 +268,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
 
                 <div className="space-y-3">
                   <Label htmlFor="valorTotal" className="text-sm font-semibold text-gray-800">
-                    Valor Total (Calculado)
+                    Valor Total
                   </Label>
                   <div className="relative">
                     <Input
@@ -197,8 +277,10 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       step="0.01"
                       min="0"
                       value={formData.valorTotal}
-                      readOnly
-                      className="h-12 border-2 border-gray-200 rounded-xl bg-gray-100 pl-4 pr-12 cursor-not-allowed"
+                      onChange={(e) => setFormData({ ...formData, valorTotal: e.target.value })}
+                      placeholder="0.00"
+                      required
+                      className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors pl-4 pr-12"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">
                       Kz
@@ -206,54 +288,23 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                   </div>
                 </div>
 
-                {/* Anexo */}
+                <div className="md:col-span-2 space-y-3">
+                  <Label htmlFor="observacoes" className="text-sm font-semibold text-gray-800">
+                    Observações (Opcional)
+                  </Label>
+                  <Input
+                    id="observacoes"
+                    value={formData.observacoes}
+                    onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
+                    placeholder="Adicione observações sobre esta movimentação"
+                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
                 <div className="md:col-span-2 space-y-3">
                   <Label htmlFor="anexo" className="text-sm font-semibold text-gray-800">
                     Anexar Arquivo
                   </Label>
-
-                  <div className="flex items-center justify-between mb-3">
-                    <div></div>
-                    <div className="flex items-center gap-2">
-                      <Camera className="w-4 h-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">OCR</span>
-                      <button
-                        type="button"
-                        onClick={() => setOcrEnabled(!ocrEnabled)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                          ocrEnabled ? "bg-green-500" : "bg-gray-300"
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            ocrEnabled ? "translate-x-6" : "translate-x-1"
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  {ocrEnabled && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowCamera(!showCamera)}
-                      className="w-full h-12 border-2 border-green-200 hover:border-green-300 hover:bg-green-50 rounded-xl font-medium transition-all duration-200 mb-3"
-                    >
-                      <Camera className="w-5 h-5 mr-2" />
-                      Escanear Documento
-                    </Button>
-                  )}
-
-                  {ocrEnabled && showCamera && (
-                    <div className="w-full h-32 bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center mb-3">
-                      <div className="text-center">
-                        <Camera className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500">Preview da câmera aparecerá aqui</p>
-                      </div>
-                    </div>
-                  )}
-
                   <div className="flex items-center gap-3">
                     <Input
                       id="anexo"
@@ -302,23 +353,24 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
             </form>
           </div>
 
-          {/* Footer com Botões Modernos */}
           <div className="p-6 bg-gray-50/50 border-t border-gray-100">
             <div className="flex gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="flex-1 h-12 border-2 border-gray-200 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200 bg-transparent"
+                disabled={isLoading}
+                className="flex-1 h-12 border-2 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-xl font-semibold transition-all duration-200 bg-transparent"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 onClick={handleSubmit}
-                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
+                disabled={isLoading}
+                className="flex-1 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:transform-none"
               >
-                📦 Registrar Movimentação
+                {isLoading ? "Registrando..." : "📦 Registrar Movimentação"}
               </Button>
             </div>
           </div>
