@@ -783,10 +783,10 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               ) : (
                 <>
                   <Image
-                    src="/images/logomarca.jpg"
+                    src="/images/logo-financial.png"
                     alt="OrganizeBiz Logo"
-                    width={48}
-                    height={48}
+                    width={40}
+                    height={40}
                     className="mr-3 hidden lg:block"
                   />
                   <h1 className="text-xl lg:text-2xl font-bold text-blue-600 tracking-wide">OrganizeBiz</h1>
