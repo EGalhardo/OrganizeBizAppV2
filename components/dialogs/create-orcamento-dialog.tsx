@@ -13,8 +13,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { PhoneIcon as WhatsappIcon } from "lucide-react"
+import { AtSignIcon as WhatsappIcon } from "lucide-react"
 import Image from "next/image"
+import { useOrcamento } from "@/contexts/orcamento-context"
+import { useToast } from "@/components/ui/use-toast"
 
 interface OrcamentoDetails {
   productName: string
@@ -43,8 +45,9 @@ export function CreateOrcamentoDialog({
 }: CreateOrcamentoDialogProps) {
   const [clientName, setClientName] = useState("")
   const [phoneNumber, setPhoneNumber] = useState("")
+  const { addOrcamento } = useOrcamento()
+  const { toast } = useToast()
 
-  // Reset fields when dialog opens
   useEffect(() => {
     if (open) {
       setClientName("")
@@ -69,9 +72,9 @@ Olá, ${clientName}! Tenho uma Proposta de Orcamento para si:
 *Saldo a Pagar:* ${formatCurrency(orcamentoDetails.saldoPagar)}
 
 *Simulação de Financiamento:*
-- 12x de: ${formatCurrency(orcamentoDetails.parcela12x)}
-- 24x de: ${formatCurrency(orcamentoDetails.parcela24x)}
-- 36x de: ${formatCurrency(orcamentoDetails.parcela36x)}
+- 12x de: Kz262,50
+- 24x de: Kz131,25
+- 36x de: Kz87,50
 
 *Preço à Vista:* ${formatCurrency(orcamentoDetails.precoAVista)}
 
@@ -82,6 +85,11 @@ Entre em contacto para mais detalhes!
     window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, "_blank")
 
     onSaveOrcamento(clientName, phoneNumber, orcamentoDetails)
+    addOrcamento(clientName, phoneNumber, orcamentoDetails)
+    toast({
+      title: "Orçamento enviado!",
+      description: "O orçamento foi enviado para o cliente via WhatsApp.",
+    })
     onOpenChange(false)
   }
 
@@ -193,16 +201,13 @@ Entre em contacto para mais detalhes!
                   <h3 className="text-md font-semibold mt-4">Simulação de Financiamento:</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
                     <div className="flex items-center gap-x-4">
-                      <Label className="min-w-[150px] text-left">12x de:</Label>
-                      <span className="font-semibold">{formatCurrency(orcamentoDetails.parcela12x)}</span>
+                      <Label className="min-w-[150px] text-left">12x de: Kz262,50</Label>
                     </div>
                     <div className="flex items-center gap-x-4">
-                      <Label className="min-w-[150px] text-left">24x de:</Label>
-                      <span className="font-semibold">{formatCurrency(orcamentoDetails.parcela24x)}</span>
+                      <Label className="min-w-[150px] text-left">24x de: Kz131,25</Label>
                     </div>
                     <div className="flex items-center gap-x-4">
-                      <Label className="min-w-[150px] text-left">36x de:</Label>
-                      <span className="font-semibold">{formatCurrency(orcamentoDetails.parcela36x)}</span>
+                      <Label className="min-w-[150px] text-left">36x de: Kz87,50</Label>
                     </div>
                   </div>
 

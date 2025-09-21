@@ -5,19 +5,23 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Mail } from "lucide-react"
-import { PublicRoute } from "@/components/auth-guard"
 
-function ResetPasswordContent() {
+export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-sm space-y-6">
+        {" "}
+        {/* Adjusted max-w and space-y */}
         <div>
-          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Redefinir Senha</h2>
+          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Redefinir Senha</h2>{" "}
+          {/* Adjusted text size */}
           <p className="mt-2 text-center text-sm text-gray-600">
             Insira seu email para receber um link de redefinição de senha.
           </p>
         </div>
         <form className="mt-6 space-y-5" action="#" method="POST">
+          {" "}
+          {/* Adjusted space-y */}
           <div className="space-y-4">
             <div>
               <Label htmlFor="email" className="sr-only">
@@ -32,7 +36,7 @@ function ResetPasswordContent() {
                   autoComplete="email"
                   required
                   placeholder="Insira o Email"
-                  className="pl-10 text-sm"
+                  className="pl-10 text-sm" // Added text-sm
                 />
               </div>
             </div>
@@ -53,13 +57,5 @@ function ResetPasswordContent() {
         </div>
       </div>
     </div>
-  )
-}
-
-export default function ResetPasswordPage() {
-  return (
-    <PublicRoute>
-      <ResetPasswordContent />
-    </PublicRoute>
   )
 }
