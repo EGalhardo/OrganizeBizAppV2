@@ -8,38 +8,50 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Mail, Lock, Eye, EyeOff, Apple, Facebook, ChromeIcon as Google } from "lucide-react"
+import { Mail, Lock, Eye, EyeOff, Apple, Facebook, Cookie as Google } from "lucide-react"
+import { useAuth } from "@/contexts/auth-context"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const router = useRouter()
+  const { login } = useAuth()
+  const { toast } = useToast()
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword)
   }
 
   const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault() // Prevent default form submission
-    // Here you would typically handle authentication logic
-    // For now, we just navigate
-    router.push("/inicio") // Navigate to the /inicio page
+    e.preventDefault()
+
+    const success = login(email, password)
+
+    if (success) {
+      toast({
+        title: "Login bem-sucedido",
+        description: "Bem-vindo ao OrganizeBiz!",
+      })
+      router.push("/inicio")
+    } else {
+      toast({
+        title: "Erro de autenticação",
+        description: "Email ou senha incorretos. Tente novamente.",
+        variant: "destructive",
+      })
+    }
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-sm space-y-6">
-        {" "}
-        {/* Adjusted max-w-md to max-w-sm and space-y-8 to space-y-6 */}
         <div>
-          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Log in</h2>{" "}
-          {/* Adjusted text-3xl to text-2xl and mt-6 to mt-4 */}
+          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-gray-900">Log in</h2>
         </div>
         <form className="mt-6 space-y-5" onSubmit={handleLogin}>
-          {" "}
-          {/* Adjusted mt-8 to mt-6 and space-y-6 to space-y-5 */}
           <div className="space-y-3">
-            {" "}
-            {/* Adjusted space-y-4 to space-y-3 */}
             <div>
               <Label htmlFor="email" className="sr-only">
                 Email
@@ -53,7 +65,9 @@ export default function LoginPage() {
                   autoComplete="email"
                   required
                   placeholder="Insira o Email"
-                  className="pl-10 py-2" // Added py-2 for slightly smaller height
+                  className="pl-10 py-2"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
             </div>
@@ -70,7 +84,9 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                   placeholder="Insira a Senha"
-                  className="pr-10 pl-10 py-2" // Added py-2 for slightly smaller height
+                  className="pr-10 pl-10 py-2"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
                 <button
                   type="button"
@@ -85,8 +101,6 @@ export default function LoginPage() {
           </div>
           <div className="flex items-center justify-end">
             <div className="text-xs">
-              {" "}
-              {/* Adjusted text-sm to text-xs */}
               <Link href="/reset-password" className="font-medium text-blue-600 hover:text-blue-500">
                 Esqueci
               </Link>
@@ -103,35 +117,24 @@ export default function LoginPage() {
         </form>
         <div className="relative flex items-center">
           <div className="flex-grow border-t border-gray-300" />
-          <span className="mx-3 flex-shrink text-xs text-gray-500">ou</span>{" "}
-          {/* Adjusted mx-4 to mx-3 and text-sm to text-xs */}
+          <span className="mx-3 flex-shrink text-xs text-gray-500">ou</span>
           <div className="flex-grow border-t border-gray-300" />
         </div>
         <div className="flex justify-center space-x-3">
-          {" "}
-          {/* Adjusted space-x-4 to space-x-3 */}
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Apple className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
+            <Apple className="h-5 w-5" />
             <span className="sr-only">Login with Apple</span>
           </Button>
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Facebook className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
+            <Facebook className="h-5 w-5" />
             <span className="sr-only">Login with Facebook</span>
           </Button>
           <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-transparent">
-            {" "}
-            {/* Adjusted h-12 w-12 to h-10 w-10 */}
-            <Google className="h-5 w-5" /> {/* Adjusted h-6 w-6 to h-5 w-5 */}
+            <Google className="h-5 w-5" />
             <span className="sr-only">Login with Google</span>
           </Button>
         </div>
         <div className="text-center text-xs text-gray-600">
-          {" "}
-          {/* Adjusted text-sm to text-xs */}
           Ainda não tem conta?{" "}
           <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
             Signin

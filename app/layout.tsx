@@ -5,6 +5,7 @@ import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { OrcamentoProvider } from "@/contexts/orcamento-context"
+import { AuthProvider } from "@/contexts/auth-context"
 
 export const metadata: Metadata = {
   title: "OrganizeBiz App",
@@ -128,11 +129,13 @@ export default function RootLayout({
           }}
         />
         <TooltipProvider>
-          <OrcamentoProvider>
-            <PageTransitionLoader />
-            {children}
-            <Toaster />
-          </OrcamentoProvider>
+          <AuthProvider>
+            <OrcamentoProvider>
+              <PageTransitionLoader />
+              {children}
+              <Toaster />
+            </OrcamentoProvider>
+          </AuthProvider>
         </TooltipProvider>
       </body>
     </html>
