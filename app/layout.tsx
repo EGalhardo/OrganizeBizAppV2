@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
+import Script from "next/script"
 import "./globals.css"
 import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { Toaster } from "@/components/ui/toaster"
@@ -21,7 +22,9 @@ export default function RootLayout({
   return (
     <html lang="pt" suppressHydrationWarning>
       <body>
-        <script
+        <Script
+          id="resize-observer-fix"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
