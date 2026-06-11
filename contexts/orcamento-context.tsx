@@ -38,15 +38,25 @@ export function OrcamentoProvider({ children }: { children: ReactNode }) {
   const [orcamentos, setOrcamentos] = useState<Orcamento[]>([])
 
   useEffect(() => {
+    if (typeof window === "undefined") return
+    
     const savedOrcamentos = localStorage.getItem("orcamentos")
     if (savedOrcamentos) {
       try {
-        const parsed = JSON.parse(savedOrcamentos)
-        // Convert date strings back to Date objects
-        const orcamentosWithDates = parsed.map((orc: any) => ({
-          ...orc,
-          dataCriacao: new Date(orc.dataCriacao),
-          validade: new Date(orc.validade),
+        const parsed = JSON.parse(savedOrcamentos) as Array<Record<string, unknown>>
+        // Convert date strings back to Date objects with type safety
+        const orcamentosWithDates = parsed.map((orc) => ({
+          id: String(orc.id),
+          cliente: String(orc.cliente),
+          telefone: orc.telefone ? String(orc.telefone) : undefined,
+          dataCriacao: new Date(String(orc.dataCriacao)),
+          validade: new Date(String(orc.validade)),
+          total: Number(orc.total),
+          status: orc.status as Orcamento["status"],
+          itens: Array.isArray(orc.itens) ? orc.itens : [],
+          subtotal: Number(orc.subtotal),
+          desconto: Number(orc.desconto),
+          observacoes: orc.observacoes ? String(orc.observacoes) : undefined,
         }))
         setOrcamentos(orcamentosWithDates)
       } catch (error) {

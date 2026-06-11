@@ -21,9 +21,11 @@ const PUBLIC_PAGES = ["/", "/onboarding", "/login", "/reset-password", "/signup"
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userMode, setUserMode] = useState<UserMode>("Offline")
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isHydrated, setIsHydrated] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
 
+  // First effect: hydrate from localStorage
   useEffect(() => {
     if (typeof window !== "undefined") {
       const storedAuth = localStorage.getItem("userMode")
@@ -31,14 +33,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserMode("Online")
         setIsAuthenticated(true)
       }
+      setIsHydrated(true)
     }
   }, [])
 
+  // Second effect: redirect if offline and not on public page (only after hydration)
   useEffect(() => {
-    if (userMode === "Offline" && !PUBLIC_PAGES.includes(pathname)) {
+    if (isHydrated && userMode === "Offline" && !PUBLIC_PAGES.includes(pathname)) {
       router.push("/login")
     }
-  }, [userMode, pathname, router])
+  }, [isHydrated, userMode, pathname, router])
 
   const login = (email: string, password: string): boolean => {
     if (email === "edlasiogalhardo@gmail.com" && password === "luanda2022") {
