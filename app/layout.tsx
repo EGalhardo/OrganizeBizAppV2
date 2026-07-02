@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
+import Script from "next/script"
 import "./globals.css"
 import { PageTransitionLoader } from "@/components/page-transition-loader"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -21,12 +22,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt" suppressHydrationWarning>
-      <body>
-        <script
+      <head>
+        <Script
+          id="resize-observer-handler"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
-                
                 // Wrap the original ResizeObserver to catch errors at the source
                 if (typeof ResizeObserver !== 'undefined') {
                   const OriginalResizeObserver = ResizeObserver;
@@ -37,7 +39,6 @@ export default function RootLayout({
                           callback(entries, observer);
                         } catch (error) {
                           if (error.message && error.message.includes('ResizeObserver loop')) {
-                            // Silently ignore ResizeObserver loop errors
                             return;
                           }
                           throw error;
@@ -48,14 +49,12 @@ export default function RootLayout({
                   };
                 }
 
-                // Global error handlers
                 const suppressResizeObserverError = (error) => {
                   const errorMessage = error.message || error.reason?.message || String(error);
                   return errorMessage.includes('ResizeObserver loop') || 
                          errorMessage.includes('ResizeObserver loop completed with undelivered notifications');
                 };
 
-                // Handle window errors
                 window.addEventListener('error', function(e) {
                   if (suppressResizeObserverError(e)) {
                     e.stopImmediatePropagation();
@@ -64,7 +63,6 @@ export default function RootLayout({
                   }
                 });
 
-                // Handle unhandled promise rejections
                 window.addEventListener('unhandledrejection', function(e) {
                   if (suppressResizeObserverError(e)) {
                     e.preventDefault();
@@ -72,7 +70,6 @@ export default function RootLayout({
                   }
                 });
 
-                // Override console.error
                 const originalConsoleError = console.error;
                 console.error = function(...args) {
                   const errorString = args.join(' ');
@@ -83,7 +80,6 @@ export default function RootLayout({
                   originalConsoleError.apply(console, args);
                 };
 
-                // Also override console.warn for completeness
                 const originalConsoleWarn = console.warn;
                 console.warn = function(...args) {
                   const warnString = args.join(' ');
@@ -97,6 +93,8 @@ export default function RootLayout({
             `,
           }}
         />
+      </head>
+      <body>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <TooltipProvider>
             <AuthProvider>
