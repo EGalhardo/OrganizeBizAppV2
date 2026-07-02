@@ -27,6 +27,8 @@ export function AnimatedCounter({
   const frameRef = useRef<number>()
   const startTimeRef = useRef<number>()
 
+  const safeValue = typeof value === "number" && !isNaN(value) ? value : 0
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -64,14 +66,14 @@ export function AnimatedCounter({
 
       // Easing function for smooth animation
       const easeOutQuart = 1 - Math.pow(1 - progress, 4)
-      const currentCount = Math.floor(easeOutQuart * value)
+      const currentCount = Math.floor(easeOutQuart * safeValue)
 
       setCount(currentCount)
 
       if (progress < 1) {
         frameRef.current = requestAnimationFrame(startAnimation)
       } else {
-        setCount(value) // Ensure we end with the exact value
+        setCount(safeValue) // Ensure we end with the exact value
       }
     }
 
@@ -84,13 +86,24 @@ export function AnimatedCounter({
         cancelAnimationFrame(frameRef.current)
       }
     }
-  }, [isVisible, value, duration])
+  }, [isVisible, safeValue, duration])
 
-  const formatNumber = (num: number) => {
-    if (formatAsUnits) {
-      return num.toLocaleString()
+  const formatNumber = (num: number | null | undefined) => {
+    // Handle null, undefined, or NaN values
+    if (num == null || isNaN(num)) {
+      return "0"
     }
-    return num.toLocaleString(undefined, {
+
+    // Ensure num is a valid number
+    const validNum = Number(num)
+    if (isNaN(validNum)) {
+      return "0"
+    }
+
+    if (formatAsUnits) {
+      return validNum.toLocaleString()
+    }
+    return validNum.toLocaleString(undefined, {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     })

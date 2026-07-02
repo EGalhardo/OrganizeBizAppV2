@@ -1,13 +1,18 @@
+"use client"
+
 import { Home, BarChart3, FileText, Target, LogOut } from "lucide-react"
 import Link from "next/link"
 import { LogoutDialog } from "@/components/dialogs/logout-dialog" // Import the LogoutDialog
 import { Button } from "@/components/ui/button" // Ensure Button is imported if used within LogoutDialog's trigger
+import { useAuth } from "@/hooks/use-auth"
 
 interface SidebarProps {
   activeTab: string
 }
 
 export function Sidebar({ activeTab }: SidebarProps) {
+  const { user, isAuthenticated } = useAuth()
+
   const tabs = [
     { id: "inicio", label: "Início", icon: Home, href: "/inicio" }, // Alterado de "/" para "/inicio"
     { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
@@ -56,11 +61,13 @@ export function Sidebar({ activeTab }: SidebarProps) {
       <div className="p-4 border-t mt-auto">
         <div className="flex items-center gap-3 px-4 py-4 hover:bg-gray-50 hover:scale-105 rounded-lg transition-all duration-200 cursor-pointer w-full">
           <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
-            <span className="text-sm font-medium">U</span>
+            <span className="text-sm font-medium">
+              {isAuthenticated && user?.email ? user.email.charAt(0).toUpperCase() : "U"}
+            </span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm truncate">Usuário</p>
-            <p className="text-xs text-gray-500 truncate">Offline</p>
+            <p className="font-medium text-sm truncate">{isAuthenticated && user?.email ? user.email : "Usuário"}</p>
+            <p className="text-xs text-gray-500 truncate">{isAuthenticated ? "Online" : "Offline"}</p>
           </div>
         </div>
         {/* Logout Dialog Trigger */}
