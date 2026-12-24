@@ -1,0 +1,58 @@
+import type { Meta } from "./types"
+
+// Dados simulados para demonstração (movidos de app/metas/page.tsx para
+// serem partilhados entre a página de Metas e o contexto de módulos).
+export const metasIniciais: Meta[] = [
+  {
+    id: "1",
+    modulo: "Caixa",
+    tipo: "Receita",
+    periodo: "Mensal",
+    titulo: "Receita Mensal",
+    descricao: "Atingir Kz 50.000 em receitas mensais",
+    valorMeta: 50000,
+    valorAtual: 35000,
+    dataInicio: new Date("2024-01-01"),
+    dataFim: new Date("2024-01-31"),
+    status: "Ativa",
+  },
+  {
+    id: "2",
+    modulo: "Caixa",
+    tipo: "Despesa",
+    periodo: "Mensal",
+    titulo: "Redução de Despesas",
+    descricao: "Manter despesas abaixo de Kz 15.000",
+    valorMeta: 15000,
+    valorAtual: 12500,
+    dataInicio: new Date("2024-01-01"),
+    dataFim: new Date("2024-01-31"),
+    status: "Ativa",
+  },
+  {
+    id: "3",
+    modulo: "Estoque",
+    tipo: "TotalStock",
+    periodo: "Mensal",
+    titulo: "Rotatividade de Estoque",
+    descricao: "Aumentar rotatividade para 85%",
+    valorMeta: 85,
+    valorAtual: 72,
+    dataInicio: new Date("2024-01-01"),
+    dataFim: new Date("2024-02-15"),
+    status: "Ativa",
+  },
+  {
+    id: "4",
+    modulo: "Clientes",
+    tipo: "Total",
+    periodo: "Mensal",
+    titulo: "Novos Clientes",
+    descricao: "Cadastrar 50 novos clientes",
+    valorMeta: 50,
+    valorAtual: 32,
+    dataInicio: new Date("2024-01-01"),
+    dataFim: new Date("2024-01-31"),
+    status: "Ativa",
+  },
+]

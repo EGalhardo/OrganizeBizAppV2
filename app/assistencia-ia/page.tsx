@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -19,6 +19,10 @@ interface Message {
 }
 
 export default function AssistenciaIAPage() {
+  const [montado, setMontado] = useState(false)
+  useEffect(() => {
+    setMontado(true)
+  }, [])
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -131,7 +135,7 @@ export default function AssistenciaIAPage() {
                               message.sender === "ai" ? "text-gray-500" : "text-blue-100"
                             }`}
                           >
-                            {message.timestamp.toLocaleTimeString("pt-BR", {
+                            {montado && message.timestamp.toLocaleTimeString("pt-BR", {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}

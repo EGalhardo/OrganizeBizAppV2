@@ -68,7 +68,7 @@ export function OrcamentoViewDialog({ isOpen, onClose, orcamento }: OrcamentoVie
               <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
                 <Calendar className="h-4 w-4" /> Data de Criação
               </p>
-              <p className="text-lg font-semibold">{orcamento.dataCriacao.toLocaleDateString()}</p>
+              <p className="text-lg font-semibold">{orcamento.dataCriacao.toLocaleDateString("pt-AO")}</p>
             </div>
           </div>
 
@@ -77,13 +77,13 @@ export function OrcamentoViewDialog({ isOpen, onClose, orcamento }: OrcamentoVie
               <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
                 <Calendar className="h-4 w-4" /> Validade
               </p>
-              <p className="text-lg font-semibold">{orcamento.validade.toLocaleDateString()}</p>
+              <p className="text-lg font-semibold">{orcamento.validade.toLocaleDateString("pt-AO")}</p>
             </div>
             <div>
               <p className="text-sm font-medium text-gray-500 flex items-center gap-1">
                 <DollarSign className="h-4 w-4" /> Total
               </p>
-              <p className="text-lg font-semibold text-green-600">Kz{orcamento.total.toLocaleString()}</p>
+              <p className="text-lg font-semibold text-green-600">Kz{orcamento.total.toLocaleString("pt-AO")}</p>
             </div>
           </div>
 
@@ -99,8 +99,8 @@ export function OrcamentoViewDialog({ isOpen, onClose, orcamento }: OrcamentoVie
                   <div key={item.id} className="flex justify-between items-center text-sm bg-gray-50 p-2 rounded-md">
                     <span className="font-medium">{item.nome}</span>
                     <span>
-                      {item.quantidade} x Kz{item.preco.toLocaleString()} ={" "}
-                      <span className="font-semibold">Kz{item.total.toLocaleString()}</span>
+                      {item.quantidade} x Kz{item.preco.toLocaleString("pt-AO")} ={" "}
+                      <span className="font-semibold">Kz{item.total.toLocaleString("pt-AO")}</span>
                     </span>
                   </div>
                 ))}
@@ -113,11 +113,11 @@ export function OrcamentoViewDialog({ isOpen, onClose, orcamento }: OrcamentoVie
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <p className="text-sm font-medium text-gray-500">Subtotal</p>
-              <p className="text-lg font-semibold">Kz{orcamento.subtotal.toLocaleString()}</p>
+              <p className="text-lg font-semibold">Kz{orcamento.subtotal.toLocaleString("pt-AO")}</p>
             </div>
             <div>
               <p className="text-sm font-medium text-gray-500">Desconto</p>
-              <p className="text-lg font-semibold text-red-500">- Kz{orcamento.desconto.toLocaleString()}</p>
+              <p className="text-lg font-semibold text-red-500">- Kz{orcamento.desconto.toLocaleString("pt-AO")}</p>
             </div>
           </div>
 

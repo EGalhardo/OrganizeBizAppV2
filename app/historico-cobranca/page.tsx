@@ -11,6 +11,10 @@ import { useState, useEffect } from "react" // Ensure useEffect is imported
 import { InvoicePreviewDialog } from "@/components/dialogs/invoice-preview-dialog"
 import { Input } from "@/components/ui/input"
 
+// Os ficheiros de fatura (/public/invoices/*.pdf) ainda não existem no projeto.
+// Passar a true quando os PDFs forem adicionados para ativar o download.
+const FATURAS_PDF_DISPONIVEIS = false
+
 export default function HistoricoCobrancaPage() {
   const [isInvoicePreviewOpen, setIsInvoicePreviewOpen] = useState(false)
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null)
@@ -111,7 +115,7 @@ export default function HistoricoCobrancaPage() {
           <Sidebar activeTab="configuracao" />
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+        <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <Card className="mb-6 hover:shadow-lg transition-shadow duration-200">
             <CardHeader>
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
@@ -154,11 +158,24 @@ export default function HistoricoCobrancaPage() {
                           <Badge className="bg-green-500 hover:bg-green-600 text-white">{record.status}</Badge>
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-center">
-                          <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
-                            <a href={record.invoiceUrl} download aria-label={`Baixar fatura ${record.id}`}>
-                              <Download className="h-4 w-4 text-blue-600" />
-                            </a>
-                          </Button>
+                          {FATURAS_PDF_DISPONIVEIS ? (
+                            <Button variant="ghost" size="icon" asChild onClick={(e) => e.stopPropagation()}>
+                              <a href={record.invoiceUrl} download aria-label={`Baixar fatura ${record.id}`}>
+                                <Download className="h-4 w-4 text-blue-600" />
+                              </a>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled
+                              title="Fatura PDF ainda não disponível"
+                              aria-label={`Fatura ${record.id} indisponível`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Download className="h-4 w-4 text-gray-300" />
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}

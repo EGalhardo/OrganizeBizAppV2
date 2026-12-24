@@ -104,7 +104,7 @@ export default function RendimentoMensalPage() {
           <Sidebar activeTab="" /> {/* No specific active tab for this page in the current sidebar structure */}
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+        <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2 mb-6">
             {" "}
             {/* Stacks on small, 2 columns on medium/large */}

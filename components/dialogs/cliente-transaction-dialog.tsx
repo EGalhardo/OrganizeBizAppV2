@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -50,8 +50,8 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
       nome: formData.nome,
       quantidade: Number.parseInt(formData.quantidade),
       valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
-      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
+      metodoPagamento: formData.metodoPagamento as ClienteTransaction["metodoPagamento"],
+      statusPagamento: formData.statusPagamento as "Pago" | "Não Pago" | "Devedor",
       entidadeDevedora: formData.entidadeDevedora,
       anexo: formData.anexo || undefined,
     })
@@ -88,6 +88,7 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Registrar Transação - Cliente</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-purple-500 to-pink-600 p-6 text-white relative overflow-hidden">
@@ -273,6 +274,12 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-red-500 rounded-full"></div>
                           Não Pago
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="Devedor" className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          Devedor
                         </div>
                       </SelectItem>
                     </SelectContent>

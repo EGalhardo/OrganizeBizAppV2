@@ -97,7 +97,7 @@ export function AnimatedCounter({
   }
 
   return (
-    <span ref={countRef} className={className}>
+    <span ref={countRef} className={className} suppressHydrationWarning>
       {prefix}
       {formatNumber(count)}
       {suffix}

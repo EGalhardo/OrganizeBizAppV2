@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -93,7 +93,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
       nome: formData.nome,
       quantidade: Number.parseInt(formData.quantidade),
       valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
+      metodoPagamento: formData.metodoPagamento as PagamentoTransaction["metodoPagamento"],
       statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
       entidadeDevedora: formData.entidadeDevedora,
       anexo: formData.anexo || undefined,
@@ -131,6 +131,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Registrar Pagamento</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-teal-500 to-cyan-600 p-6 text-white relative overflow-hidden">
@@ -316,6 +317,18 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                           Digital
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="Multicaixa Express" className="hover:bg-indigo-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                          Multicaixa Express
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="Banco Digital" className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                          Banco Digital
                         </div>
                       </SelectItem>
                     </SelectContent>

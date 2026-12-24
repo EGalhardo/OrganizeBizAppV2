@@ -263,8 +263,8 @@ export function OrcamentoEditDialog({ isOpen, onClose, orcamento, onSave }: Orca
           <Separator className="my-4" />
 
           <div className="grid grid-cols-2 gap-4 text-lg font-semibold">
-            <div>Subtotal: Kz{editedOrcamento.subtotal.toLocaleString()}</div>
-            <div>Total: Kz{editedOrcamento.total.toLocaleString()}</div>
+            <div>Subtotal: Kz{editedOrcamento.subtotal.toLocaleString("pt-AO")}</div>
+            <div>Total: Kz{editedOrcamento.total.toLocaleString("pt-AO")}</div>
           </div>
         </div>
         <DialogFooter>

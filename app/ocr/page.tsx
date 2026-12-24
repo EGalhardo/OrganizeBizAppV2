@@ -247,7 +247,7 @@ export default function OCRPage() {
       <TopHeader title="Configurações de OCR" />
       <div className="flex flex-1">
         {!isMobile && <Sidebar />}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">
+        <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8 bg-white rounded-lg shadow-sm">
           <div className="max-w-6xl mx-auto w-full">
             <div className="mb-8">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
@@ -306,7 +306,7 @@ export default function OCRPage() {
                       </Badge>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm">
                       <Download className="h-4 w-4 mr-2" />
                       Exportar Configurações

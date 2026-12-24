@@ -331,13 +331,13 @@ export default function AnalisePage() {
                 <CardContent className="p-6">
                   <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                     <TabsList
-                      className="grid w-full grid-cols-3 mb-6 bg-[#2563eb]" // Applied background color
+                      className="grid w-full grid-cols-3 mb-6 bg-[#2563eb] h-auto" // Applied background color
                     >
                       {config.tabs.map((tab) => (
                         <TabsTrigger
                           key={tab}
                           value={tab}
-                          className="text-white data-[state=active]:bg-white/20 data-[state=active]:text-white" // Applied text and active state colors
+                          className="text-white data-[state=active]:bg-white/20 data-[state=active]:text-white px-1 sm:px-3 text-xs sm:text-sm whitespace-nowrap" // Applied text and active state colors
                         >
                           {config.tabLabels[tab as keyof typeof config.tabLabels]}
                         </TabsTrigger>
@@ -1277,7 +1277,7 @@ export default function AnalisePage() {
                                           <p className="font-medium text-gray-800">{transferencia.destino}</p>
                                           <p className="text-sm text-gray-500">{transferencia.data}</p>
                                         </div>
-                                        <div classNameName="flex items-center gap-2">
+                                        <div className="flex items-center gap-2">
                                           <div className="text-right">
                                             <p className="font-bold text-emerald-600">
                                               <AnimatedCounter value={transferencia.valor} prefix="Kz " />

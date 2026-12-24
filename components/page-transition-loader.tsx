@@ -14,10 +14,10 @@ export function PageTransitionLoader() {
 
     handleStart()
 
-    // O loader será exibido por 3 segundos
+    // O loader é exibido durante um curto período em cada navegação (antes eram 3 s fixos)
     const timer = setTimeout(() => {
       handleComplete()
-    }, 3000) // Duração fixa de 3 segundos
+    }, 800)
 
     return () => {
       clearTimeout(timer)

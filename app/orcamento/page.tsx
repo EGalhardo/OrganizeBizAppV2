@@ -251,7 +251,7 @@ export default function OrcamentoPage() {
                   <DollarSign className="h-4 w-4 text-white" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">Kz{valorTotal.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">Kz{valorTotal.toLocaleString("pt-AO")}</div>
                 </CardContent>
               </Card>
               <Card className="bg-purple-600 text-white">
@@ -322,14 +322,14 @@ export default function OrcamentoPage() {
                         <p className="text-gray-500 text-sm">Valor Total</p>
                         <p className="font-bold text-xl flex items-center gap-1">
                           <DollarSign className="h-5 w-5 text-green-600" />
-                          Kz{orcamento.total.toLocaleString()}
+                          Kz{orcamento.total.toLocaleString("pt-AO")}
                         </p>
                       </div>
                       <div className="flex flex-col space-y-1">
                         <p className="text-gray-500 text-sm">Validade</p>
                         <p className="font-medium flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          {orcamento.validade.toLocaleDateString()}
+                          {orcamento.validade.toLocaleDateString("pt-AO")}
                         </p>
                       </div>
                     </div>
@@ -342,7 +342,7 @@ export default function OrcamentoPage() {
                         <div className="flex justify-between items-center text-sm bg-gray-50 p-2 rounded">
                           <span className="text-gray-700 font-medium truncate mr-2">{orcamento.itens[0].nome}</span>
                           <span className="font-semibold text-green-600 whitespace-nowrap">
-                            Kz{orcamento.itens[0].total.toLocaleString()}
+                            Kz{orcamento.itens[0].total.toLocaleString("pt-AO")}
                           </span>
                         </div>
                       )}

@@ -96,8 +96,8 @@ export default function OnboardingPage() {
     if (currentStep < onboardingSteps.length - 1) {
       setCurrentStep(currentStep + 1)
     } else {
-      console.log("Onboarding completo! Redirecionando para /login...")
-      router.push("/login")
+      console.log("Onboarding completo! Redirecionando para /inicio...")
+      router.push("/inicio")
     }
   }
 

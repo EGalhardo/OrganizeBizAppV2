@@ -120,7 +120,7 @@ export default function LinkDiretosPage() {
           <div className="hidden sm:block min-w-0">
             <p className="text-xs sm:text-sm font-semibold text-gray-800 truncate">Usuário</p>
             <p className="text-xs text-gray-500 -mt-0.5 flex items-center gap-1">
-              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-gray-400 rounded-full"></div>
+              <span className="inline-block w-1.5 h-1.5 sm:w-2 sm:h-2 bg-gray-400 rounded-full"></span>
               <span className="truncate">Offline</span>
             </p>
           </div>

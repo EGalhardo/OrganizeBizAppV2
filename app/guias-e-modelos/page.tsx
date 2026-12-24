@@ -104,7 +104,7 @@ export default function GuiasEModelosPage() {
           <div className="hidden sm:block">
             <p className="text-sm font-semibold text-gray-800">Usuário</p>
             <p className="text-xs text-gray-500 -mt-0.5 flex items-center gap-1">
-              <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+              <span className="inline-block w-2 h-2 bg-gray-400 rounded-full"></span>
               Offline
             </p>
           </div>
@@ -118,7 +118,7 @@ export default function GuiasEModelosPage() {
         </div>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+        <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <div className="space-y-6">
             {/* Header Principal */}
             <Card className="bg-gradient-to-r from-blue-600 to-blue-700 border-0 shadow-lg">

@@ -61,7 +61,7 @@ export default function TrabalhadorPage() {
     cargo: "",
     departamento: "",
     dataAdmissao: "",
-    status: "ativo" as const,
+    status: "ativo" as Trabalhador["status"],
     permissoes: [] as string[],
   })
 

@@ -2,14 +2,14 @@ import { Home, BarChart3, FileText, Target } from "lucide-react"
 import Link from "next/link"
 
 interface BottomNavProps {
-  activeTab: string
+  activeTab?: string
 }
 
 export function BottomNav({ activeTab }: BottomNavProps) {
   const tabs = [
     { id: "inicio", label: "Início", icon: Home, href: "/inicio" },
     { id: "analise", label: "Análise", icon: BarChart3, href: "/analise" },
-    { id: "relatorio", label: "Relatório", icon: FileText, href: "/relatorio" },
+    { id: "relatorio", label: "Relatórios", icon: FileText, href: "/relatorio" },
     { id: "metas", label: "Metas", icon: Target, href: "/metas" },
   ]
 

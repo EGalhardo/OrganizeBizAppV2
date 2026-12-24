@@ -2,13 +2,14 @@
 
 import type React from "react"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Upload, X, Package, Target, Hash, FileText, CheckCircle, Camera } from "lucide-react"
 import type { EstoqueTransaction } from "@/lib/types"
+import { useModules } from "@/contexts/modules-context"
 
 interface EstoqueTransactionDialogProps {
   open: boolean
@@ -26,11 +27,22 @@ const produtos = [
 ]
 
 export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: EstoqueTransactionDialogProps) {
+  const { estoqueItems } = useModules()
+
+  // Produtos disponíveis: os cadastrados no módulo Estoque + a lista padrão (sem duplicados)
+  const produtosDisponiveis = [
+    ...estoqueItems.map((item) => ({ nome: item.nome, preco: item.precoUnitario })),
+    ...produtos.filter((p) => !estoqueItems.some((item) => item.nome === p.nome)),
+  ]
+
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
     quantidade: "",
     valorTotal: "",
+    cliente: "",
+    metodoPagamento: "",
+    vendaAPrazo: false,
     anexo: "",
   })
 
@@ -39,7 +51,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
 
   useEffect(() => {
     if (formData.nome && formData.quantidade) {
-      const produtoSelecionado = produtos.find((produto) => produto.nome === formData.nome)
+      const produtoSelecionado = produtosDisponiveis.find((produto) => produto.nome === formData.nome)
       if (produtoSelecionado) {
         const quantidade = Number.parseInt(formData.quantidade) || 0
         const valorCalculado = produtoSelecionado.preco * quantidade
@@ -60,6 +72,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       nome: formData.nome,
       quantidade: Number.parseInt(formData.quantidade),
       valorTotal: Number.parseFloat(formData.valorTotal),
+      cliente: formData.cliente || undefined,
+      metodoPagamento: (formData.metodoPagamento || undefined) as EstoqueTransaction["metodoPagamento"],
+      vendaAPrazo: formData.vendaAPrazo || undefined,
       anexo: formData.anexo || undefined,
     })
 
@@ -69,6 +84,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       nome: "",
       quantidade: "",
       valorTotal: "",
+      cliente: "",
+      metodoPagamento: "",
+      vendaAPrazo: false,
       anexo: "",
     })
 
@@ -81,6 +99,9 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
       nome: "",
       quantidade: "",
       valorTotal: "",
+      cliente: "",
+      metodoPagamento: "",
+      vendaAPrazo: false,
       anexo: "",
     })
     onOpenChange(false)
@@ -89,6 +110,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Registrar Movimentação - Estoque</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-white relative overflow-hidden">
@@ -152,7 +174,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       <SelectValue placeholder="Selecione o produto" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {produtos.map((produto) => (
+                      {produtosDisponiveis.map((produto) => (
                         <SelectItem
                           key={produto.nome}
                           value={produto.nome}
@@ -204,6 +226,60 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       Kz
                     </div>
                   </div>
+                </div>
+
+                {/* Cliente (opcional — usado nas integrações de venda) */}
+                <div className="space-y-3">
+                  <Label htmlFor="cliente" className="text-sm font-semibold text-gray-800">
+                    Cliente (opcional)
+                  </Label>
+                  <Input
+                    id="cliente"
+                    value={formData.cliente}
+                    onChange={(e) => setFormData({ ...formData, cliente: e.target.value })}
+                    placeholder="Nome do cliente, se aplicável"
+                    className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
+                {/* Forma de Pagamento (opcional) */}
+                <div className="space-y-3">
+                  <Label htmlFor="metodoPagamento" className="text-sm font-semibold text-gray-800">
+                    Forma de Pagamento (opcional)
+                  </Label>
+                  <Select
+                    value={formData.metodoPagamento}
+                    onValueChange={(value) => setFormData({ ...formData, metodoPagamento: value })}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione a forma de pagamento" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-2 shadow-xl">
+                      <SelectItem value="Dinheiro" className="hover:bg-yellow-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        Dinheiro
+                      </SelectItem>
+                      <SelectItem value="Cartão" className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        Cartão
+                      </SelectItem>
+                      <SelectItem value="Digital" className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        Digital
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Venda a prazo (usado na integração com Clientes) */}
+                <div className="md:col-span-2 flex items-center gap-3">
+                  <input
+                    id="vendaAPrazo"
+                    type="checkbox"
+                    checked={formData.vendaAPrazo}
+                    onChange={(e) => setFormData({ ...formData, vendaAPrazo: e.target.checked })}
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="vendaAPrazo" className="text-sm font-semibold text-gray-800 cursor-pointer">
+                    Venda a prazo (registar como Devedor no módulo Clientes)
+                  </Label>
                 </div>
 
                 {/* Anexo */}

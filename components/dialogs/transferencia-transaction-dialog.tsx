@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -25,6 +25,10 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
     metodoPagamento: "",
     statusPagamento: "",
     entidadeDevedora: "Empresa", // Set default value to "Empresa"
+    contaOrigem: "",
+    contaDestino: "",
+    dataTransferencia: "",
+    motivo: "",
     anexo: "",
   })
 
@@ -55,9 +59,13 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       nome: formData.nome,
       quantidade: Number.parseInt(formData.quantidade),
       valorTotal: Number.parseFloat(formData.valorTotal),
-      metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
+      metodoPagamento: formData.metodoPagamento as TransferenciaTransaction["metodoPagamento"],
       statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
       entidadeDevedora: formData.entidadeDevedora,
+      contaOrigem: formData.contaOrigem || undefined,
+      contaDestino: formData.contaDestino || undefined,
+      dataTransferencia: formData.dataTransferencia || undefined,
+      motivo: formData.motivo || undefined,
       anexo: formData.anexo || undefined,
     })
 
@@ -70,6 +78,10 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "Empresa", // Set default value to "Empresa"
+      contaOrigem: "",
+      contaDestino: "",
+      dataTransferencia: "",
+      motivo: "",
       anexo: "",
     })
 
@@ -85,6 +97,10 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "Empresa", // Set default value to "Empresa"
+      contaOrigem: "",
+      contaDestino: "",
+      dataTransferencia: "",
+      motivo: "",
       anexo: "",
     })
     onOpenChange(false)
@@ -93,6 +109,7 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Registrar Transferência</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 p-6 text-white relative overflow-hidden">
@@ -268,6 +285,18 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                           Digital
                         </div>
                       </SelectItem>
+                      <SelectItem value="Multicaixa Express" className="hover:bg-indigo-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                          Multicaixa Express
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="Banco Digital" className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                          Banco Digital
+                        </div>
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -319,6 +348,62 @@ export function TransferenciaTransactionDialog({ open, onOpenChange, onSubmit }:
                     value={formData.entidadeDevedora}
                     onChange={(e) => setFormData({ ...formData, entidadeDevedora: e.target.value })}
                     placeholder="Digite a entidade destinatária"
+                    className="h-12 border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
+                {/* Conta de Origem (opcional) */}
+                <div className="space-y-3">
+                  <Label htmlFor="contaOrigem" className="text-sm font-semibold text-gray-800">
+                    Conta de Origem (opcional)
+                  </Label>
+                  <Input
+                    id="contaOrigem"
+                    value={formData.contaOrigem}
+                    onChange={(e) => setFormData({ ...formData, contaOrigem: e.target.value })}
+                    placeholder="Ex.: Caixa, Banco BAI..."
+                    className="h-12 border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
+                {/* Conta de Destino (opcional) */}
+                <div className="space-y-3">
+                  <Label htmlFor="contaDestino" className="text-sm font-semibold text-gray-800">
+                    Conta de Destino (opcional)
+                  </Label>
+                  <Input
+                    id="contaDestino"
+                    value={formData.contaDestino}
+                    onChange={(e) => setFormData({ ...formData, contaDestino: e.target.value })}
+                    placeholder="Ex.: Conta Pessoal, Fornecedor X..."
+                    className="h-12 border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
+                {/* Data da Transferência (opcional) */}
+                <div className="space-y-3">
+                  <Label htmlFor="dataTransferencia" className="text-sm font-semibold text-gray-800">
+                    Data da Transferência (opcional)
+                  </Label>
+                  <Input
+                    id="dataTransferencia"
+                    type="date"
+                    value={formData.dataTransferencia}
+                    onChange={(e) => setFormData({ ...formData, dataTransferencia: e.target.value })}
+                    className="h-12 border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  />
+                </div>
+
+                {/* Motivo / Referência (opcional) */}
+                <div className="space-y-3">
+                  <Label htmlFor="motivo" className="text-sm font-semibold text-gray-800">
+                    Motivo / Referência (opcional)
+                  </Label>
+                  <Input
+                    id="motivo"
+                    value={formData.motivo}
+                    onChange={(e) => setFormData({ ...formData, motivo: e.target.value })}
+                    placeholder="Ex.: pagamento de fornecedor, imposto..."
                     className="h-12 border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                   />
                 </div>

@@ -83,9 +83,7 @@ export default function AfiliadosPage() {
             <Card className="border-[#E6E6E6]">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Link href="#" className="text-blue-600 hover:underline">
-                    Seu Link de Afiliado
-                  </Link>
+                  <span>Seu Link de Afiliado</span>
                   <Info className="h-4 w-4 text-gray-500" />
                 </CardTitle>
                 <CardDescription>Compartilhe este link para começar a ganhar.</CardDescription>

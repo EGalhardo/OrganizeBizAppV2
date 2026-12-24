@@ -12,6 +12,18 @@ import { AnalysisChart } from "@/components/analysis-chart"
 import { ExportDialog } from "@/components/dialogs/export-dialog"
 import { ReportPreviewDialog } from "@/components/dialogs/report-preview-dialog"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { useToast } from "@/hooks/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import {
   TrendingUp,
   TrendingDown,
@@ -24,11 +36,35 @@ import {
   Users,
   Truck,
   ArrowUpDown,
+  History,
+  Trash2,
 } from "lucide-react"
 import { cn } from "@/lib/utils" // Import cn utility
 
 // Removed ReportPeriod type as it's no longer used for the date input
 type Category = "caixa" | "estoque" | "clientes" | "fornecedores" | "transferencias" | "pagamentos"
+
+type FormatoExportacao = "excel" | "pdf" | "csv" | "whatsapp" | "email"
+
+// Entrada do histórico de relatórios gerados/exportados (persistida em localStorage)
+interface RelatorioHistorico {
+  id: string
+  categoria: Category
+  data: string // data do relatório (input type="date")
+  formato: FormatoExportacao
+  geradoEm: string // momento em que foi gerado (ISO)
+}
+
+const HISTORICO_STORAGE_KEY = "organizebiz-relatorios-historico-v1"
+const HISTORICO_LIMITE = 20
+
+const formatoLabels: Record<FormatoExportacao, string> = {
+  excel: "Excel",
+  pdf: "PDF",
+  csv: "CSV",
+  whatsapp: "WhatsApp",
+  email: "Email",
+}
 
 const categoryConfig = {
   caixa: {
@@ -292,15 +328,45 @@ const mockReportData = {
 }
 
 export default function RelatorioPage() {
+  const { toast } = useToast()
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0])
   const [selectedCategory, setSelectedCategory] = useState<Category>("caixa")
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
-  const [selectedFormat, setSelectedFormat] = useState<"excel" | "pdf">("excel")
+  const [selectedFormat, setSelectedFormat] = useState<FormatoExportacao>("excel")
+
+  // Histórico de relatórios gerados (persistido em localStorage)
+  const [historico, setHistorico] = useState<RelatorioHistorico[]>([])
+  const [historicoCarregado, setHistoricoCarregado] = useState(false)
+  const [relatorioParaEliminar, setRelatorioParaEliminar] = useState<RelatorioHistorico | null>(null)
 
   useEffect(() => {
     window.scrollTo(0, 0) // Scroll to top on page load
   }, [])
+
+  // Carregar histórico guardado depois da montagem
+  useEffect(() => {
+    try {
+      const guardado = localStorage.getItem(HISTORICO_STORAGE_KEY)
+      if (guardado) {
+        const dados = JSON.parse(guardado)
+        if (Array.isArray(dados)) setHistorico(dados)
+      }
+    } catch (error) {
+      console.error("Erro ao carregar o histórico de relatórios:", error)
+    }
+    setHistoricoCarregado(true)
+  }, [])
+
+  // Guardar histórico sempre que mudar (só depois de carregar, para não apagar dados)
+  useEffect(() => {
+    if (!historicoCarregado) return
+    try {
+      localStorage.setItem(HISTORICO_STORAGE_KEY, JSON.stringify(historico))
+    } catch (error) {
+      console.error("Erro ao guardar o histórico de relatórios:", error)
+    }
+  }, [historico, historicoCarregado])
 
   // Data now always refers to 'hoje' from mockReportData, as the date input doesn't filter mock data
   const data = mockReportData.hoje[selectedCategory] || mockReportData.hoje.caixa
@@ -309,7 +375,7 @@ export default function RelatorioPage() {
     setExportDialogOpen(true)
   }
 
-  const handleExport = (format: "excel" | "pdf") => {
+  const handleExport = (format: "excel" | "pdf" | "csv" | "whatsapp" | "email") => {
     setSelectedFormat(format)
     setExportDialogOpen(false)
     setPreviewDialogOpen(true)
@@ -327,6 +393,42 @@ export default function RelatorioPage() {
       // Lógica para exportar PDF
       console.log("Exportando para PDF...")
     }
+
+    // Registar no histórico (mais recente primeiro, com limite de entradas)
+    const novaEntrada: RelatorioHistorico = {
+      id: `${Date.now()}`,
+      categoria: selectedCategory,
+      data: selectedDate,
+      formato: selectedFormat,
+      geradoEm: new Date().toISOString(),
+    }
+    setHistorico((prev) => [novaEntrada, ...prev].slice(0, HISTORICO_LIMITE))
+
+    toast({
+      title: "Relatório exportado! 📄",
+      description: `O relatório de ${categoryConfig[selectedCategory].title.replace("Relatório de ", "").toLowerCase()} em formato ${formatoLabels[selectedFormat]} foi gerado e adicionado ao histórico.`,
+      variant: "success",
+    })
+  }
+
+  // Voltar a gerar um relatório a partir do histórico (reabre a pré-visualização)
+  const handleReexportar = (entrada: RelatorioHistorico) => {
+    setSelectedCategory(entrada.categoria)
+    setSelectedDate(entrada.data)
+    setSelectedFormat(entrada.formato)
+    setPreviewDialogOpen(true)
+  }
+
+  // Remover uma entrada do histórico (após confirmação no AlertDialog)
+  const handleEliminarRelatorio = () => {
+    if (!relatorioParaEliminar) return
+    setHistorico((prev) => prev.filter((h) => h.id !== relatorioParaEliminar.id))
+    toast({
+      title: "Registo removido do histórico! ✅",
+      description: `O relatório de ${categoryConfig[relatorioParaEliminar.categoria].title.replace("Relatório de ", "").toLowerCase()} (${formatoLabels[relatorioParaEliminar.formato]}) foi removido.`,
+      variant: "success",
+    })
+    setRelatorioParaEliminar(null)
   }
 
   const getResumoLabels = (category: Category) => {
@@ -480,7 +582,7 @@ export default function RelatorioPage() {
       deposito: "Depósito",
       saque: "Saque",
     }
-    return typeLabels[tipo] || tipo
+    return (typeLabels as Record<string, string>)[tipo] || tipo
   }
 
   return (
@@ -562,7 +664,7 @@ export default function RelatorioPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {Object.entries(data.resumo).map(([key, value], index) => {
                   const labels = getResumoLabels(selectedCategory)
-                  const label = labels[`label${index + 1}`]
+                  const label = (labels as Record<string, string>)[`label${index + 1}`]
                   const icons = [TrendingUp, TrendingDown, DollarSign, FileText]
                   const colors = ["emerald-600", "red-600", "blue-600", "gray-600"]
                   const bgColors = ["emerald-50", "red-50", "blue-50", "gray-50"]
@@ -876,6 +978,106 @@ export default function RelatorioPage() {
                       </div>
                     ))}
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Histórico de Relatórios */}
+              <Card
+                className="shadow-lg border hover:shadow-xl transition-shadow duration-300"
+                style={{ borderColor: "#D1D5DB" }}
+              >
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base sm:text-lg text-gray-800 flex items-center gap-2">
+                    <History className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                    <span className="truncate">Histórico de Relatórios</span>
+                    {historico.length > 0 && (
+                      <Badge variant="secondary" className="ml-2">
+                        {historico.length}
+                      </Badge>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {historico.length === 0 ? (
+                    <p className="text-sm text-gray-500">
+                      Nenhum relatório gerado ainda. Use o botão “Exportar” para gerar relatórios — eles aparecerão
+                      aqui.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {historico.map((entrada) => {
+                        const CategoriaIcon = categoryConfig[entrada.categoria]?.icon || FileText
+                        return (
+                          <div
+                            key={entrada.id}
+                            className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 p-3 rounded-lg border hover:shadow-md transition-all duration-200"
+                            style={{ borderColor: "#D1D5DB" }}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+                                <CategoriaIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="font-medium text-gray-800 truncate text-sm sm:text-base">
+                                  {categoryConfig[entrada.categoria]?.title || entrada.categoria}
+                                </p>
+                                <p className="text-xs sm:text-sm text-gray-500">
+                                  Data do relatório: {entrada.data} • Gerado em:{" "}
+                                  {new Date(entrada.geradoEm).toLocaleString("pt-PT")}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                              <Badge variant="secondary" className="text-xs">
+                                {formatoLabels[entrada.formato] || entrada.formato}
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-blue-500 hover:text-blue-700"
+                                onClick={() => handleReexportar(entrada)}
+                              >
+                                <Download className="w-4 h-4" />
+                                <span className="sr-only">Exportar novamente</span>
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-500 hover:text-red-700"
+                                    onClick={() => setRelatorioParaEliminar(entrada)}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                    <span className="sr-only">Eliminar do histórico</span>
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Eliminar do Histórico</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Tem certeza de que deseja remover este relatório (
+                                      {categoryConfig[entrada.categoria]?.title || entrada.categoria} —{" "}
+                                      {formatoLabels[entrada.formato]}) do histórico? Esta ação não pode ser desfeita.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={handleEliminarRelatorio}
+                                      className="bg-red-500 hover:bg-red-600"
+                                    >
+                                      Eliminar
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

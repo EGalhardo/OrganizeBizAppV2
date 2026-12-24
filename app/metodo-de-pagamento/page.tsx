@@ -78,7 +78,7 @@ export default function MetodoDePagamentoPage() {
           <Sidebar activeTab="configuracao" />
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+        <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
           <Card className="mb-6 border border-[#D1D5DB] hover:shadow-lg transition-shadow duration-200">
             <CardHeader>
               <CardTitle className="text-lg sm:text-xl">Escolha seu Método de Pagamento</CardTitle>

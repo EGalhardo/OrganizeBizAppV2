@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -167,10 +167,21 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
       newErrors.valor = "O valor da meta deve ser um número positivo."
       hasErrors = true
     }
-    if (!formData.prazo || formData.prazo < new Date()) {
-      // Basic date validation
-      newErrors.prazo = "A data limite deve ser válida e no futuro."
+    if (!formData.prazo) {
+      newErrors.prazo = "A data limite é obrigatória."
       hasErrors = true
+    } else {
+      // Compara apenas a data (sem horas): a data de hoje é válida; datas anteriores a hoje não.
+      // Em modo de edição, manter o prazo original da meta também é válido.
+      const hojeInicio = new Date()
+      hojeInicio.setHours(0, 0, 0, 0)
+      const prazoOriginal = meta ? new Date(meta.dataFim) : null
+      if (prazoOriginal) prazoOriginal.setHours(0, 0, 0, 0)
+      const prazoInalterado = prazoOriginal !== null && prazoOriginal.getTime() === new Date(formData.prazo).setHours(0, 0, 0, 0)
+      if (formData.prazo < hojeInicio && !prazoInalterado) {
+        newErrors.prazo = "A data limite deve ser hoje ou uma data futura."
+        hasErrors = true
+      }
     }
 
     if (hasErrors) {
@@ -196,10 +207,6 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
           dataFim: formData.prazo,
         })
       }
-      toast({
-        title: "Sucesso!",
-        description: meta ? "Meta atualizada com sucesso." : "Meta criada com sucesso.",
-      })
       onOpenChange(false)
     } catch (error) {
       console.error("Erro ao salvar meta:", error)
@@ -225,6 +232,7 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">{meta ? "Editar Meta" : "Criar Meta"}</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className={`bg-gradient-to-r ${config.gradient} p-6 text-white relative overflow-hidden`}>
@@ -237,8 +245,10 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
                   <Icon className="w-7 h-7 text-gray-700" />
                 </div>
                 <div className="flex-1">
-                  <h2 className="text-xl font-bold mb-1">{config.title}</h2>
-                  <p className="text-white/90 text-sm">{config.subtitle}</p>
+                  <h2 className="text-xl font-bold mb-1">
+                    {meta ? config.title.replace("Definir", "Editar") : config.title}
+                  </h2>
+                  <p className="text-white/90 text-sm">{meta ? "Atualize os dados da sua meta" : config.subtitle}</p>
                 </div>
               </div>
             </div>
@@ -418,6 +428,7 @@ export function MetaDialog({ open, onOpenChange, onSubmit, modulo, meta }: MetaD
               </Button>
               <Button
                 type="submit"
+                onClick={handleSubmit}
                 className={`flex-1 h-12 bg-gradient-to-r ${config.gradient} hover:opacity-90 text-white rounded-xl font-semibold shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
                 disabled={
                   isLoading ||

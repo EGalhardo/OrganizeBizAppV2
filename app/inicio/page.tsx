@@ -3,13 +3,37 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, TrendingUp, TrendingDown, Users, Package, CreditCard, ArrowUpDown } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import {
+  Plus,
+  TrendingUp,
+  TrendingDown,
+  Users,
+  Package,
+  CreditCard,
+  ArrowUpDown,
+  Trash2,
+  Inbox,
+} from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { BottomNav } from "@/components/bottom-nav"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { VideoTutorials } from "@/components/video-tutorials"
 import { AnimatedCounter } from "@/components/animated-counter"
 import { useToast } from "@/hooks/use-toast"
+import { useModules, type ModuloItem, type ResumoRegisto } from "@/contexts/modules-context"
+import type { ModuloRegisto } from "@/lib/automation"
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 // Import new dialogs
@@ -36,6 +60,16 @@ import type {
   PagamentoTransaction,
   TransferenciaTransaction,
 } from "@/lib/types"
+
+interface RegistoRecente {
+  id: string
+  modulo: ModuloRegisto
+  categoria: "Item" | "Transação"
+  detalhe: string
+  nome: string
+  valor: number
+  data?: string
+}
 
 export default function HomePage() {
   const { toast } = useToast()
@@ -67,27 +101,175 @@ export default function HomePage() {
   const [showPagamentoTransactionDialog, setShowPagamentoTransactionDialog] = useState(false)
   const [showTransferenciaTransactionDialog, setShowTransferenciaTransactionDialog] = useState(false)
 
-  // Estados para armazenar dados
-  const [caixaItems, setCaixaItems] = useState<CaixaItem[]>([])
-  const [caixaTransactions, setCaixaTransactions] = useState<CaixaTransaction[]>([])
-  const [estoqueItems, setEstoqueItems] = useState<EstoqueItem[]>([])
-  const [estoqueTransactions, setEstoqueTransactions] = useState<EstoqueTransaction[]>([])
-  const [clienteItems, setClienteItems] = useState<ClienteItem[]>([])
-  const [clienteTransactions, setClienteTransactions] = useState<ClienteTransaction[]>([])
-  const [fornecedorItems, setFornecedorItems] = useState<FornecedorItem[]>([])
-  const [fornecedorTransactions, setFornecedorTransactions] = useState<FornecedorTransaction[]>([])
-  const [pagamentoTransactions, setPagamentoTransactions] = useState<PagamentoTransaction[]>([])
-  const [transferenciaTransactions, setTransferenciaTransactions] = useState<TransferenciaTransaction[]>([])
+  // Dados partilhados entre módulos (contexto) — com persistência em localStorage
+  const {
+    caixaItems,
+    estoqueItems,
+    clienteItems,
+    fornecedorItems,
+    caixaTransactions,
+    estoqueTransactions,
+    clienteTransactions,
+    fornecedorTransactions,
+    pagamentoTransactions,
+    transferenciaTransactions,
+    addCaixaItem,
+    addEstoqueItem,
+    addClienteItem,
+    addFornecedorItem,
+    registarCaixaTransacao,
+    registarEstoqueTransacao,
+    registarClienteTransacao,
+    registarFornecedorTransacao,
+    registarPagamentoTransacao,
+    registarTransferenciaTransacao,
+    eliminarTransacao,
+    eliminarItem,
+  } = useModules()
+
+  // Feedback das automações (integrações entre módulos e metas atualizadas)
+  const descricaoAutomacao = (resumo: ResumoRegisto, padrao: string) => {
+    const partes = [
+      ...resumo.integracoes,
+      ...(resumo.metasAtualizadas.length > 0 ? [`Metas atualizadas: ${resumo.metasAtualizadas.join(", ")}`] : []),
+    ]
+    return partes.length > 0 ? `Automação aplicada: ${partes.join(" • ")}` : padrao
+  }
 
   // Mostrar toast de boas-vindas na primeira visita
 
+  // ------------------------------------------------------------------
+  // Registos recentes (itens cadastrados + transações) com eliminação
+  // ------------------------------------------------------------------
+  const transacoesRecentes: RegistoRecente[] = [
+    ...caixaTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Caixa" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo,
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+    ...estoqueTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Estoque" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo === "EntradaStock" ? "Entrada de Stock" : "Saída de Stock",
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+    ...clienteTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Clientes" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo,
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+    ...fornecedorTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Fornecedores" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo,
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+    ...pagamentoTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Pagamentos" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo,
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+    ...transferenciaTransactions.map((t) => ({
+      id: t.id,
+      modulo: "Transferencias" as const,
+      categoria: "Transação" as const,
+      detalhe: t.tipo,
+      nome: t.nome,
+      valor: t.valorTotal,
+      data: t.data,
+    })),
+  ].reverse()
+
+  const itensRecentes: RegistoRecente[] = [
+    ...caixaItems.map((i) => ({
+      id: i.id,
+      modulo: "Caixa" as const,
+      categoria: "Item" as const,
+      detalhe: "Item cadastrado",
+      nome: i.nome,
+      valor: i.precoUnitario,
+    })),
+    ...estoqueItems.map((i) => ({
+      id: i.id,
+      modulo: "Estoque" as const,
+      categoria: "Item" as const,
+      detalhe: "Produto cadastrado",
+      nome: i.nome,
+      valor: i.precoUnitario,
+    })),
+    ...clienteItems.map((i) => ({
+      id: i.id,
+      modulo: "Clientes" as const,
+      categoria: "Item" as const,
+      detalhe: "Cliente cadastrado",
+      nome: i.nome,
+      valor: 0,
+    })),
+    ...fornecedorItems.map((i) => ({
+      id: i.id,
+      modulo: "Fornecedores" as const,
+      categoria: "Item" as const,
+      detalhe: "Fornecedor cadastrado",
+      nome: i.nome,
+      valor: 0,
+    })),
+  ].reverse()
+
+  const registosRecentes: RegistoRecente[] = [...transacoesRecentes, ...itensRecentes]
+
+  // Família de um registo: o registo de origem + os registos gerados automaticamente a partir dele
+  const todasTransacoes: { id: string; origemId?: string }[] = [
+    ...caixaTransactions,
+    ...estoqueTransactions,
+    ...clienteTransactions,
+    ...fornecedorTransactions,
+    ...pagamentoTransactions,
+    ...transferenciaTransactions,
+  ]
+  const tamanhoFamilia = (r: RegistoRecente): number => {
+    if (r.categoria !== "Transação") return 1
+    const raiz = todasTransacoes.find((x) => x.id === r.id)?.origemId ?? r.id
+    return todasTransacoes.filter((x) => x.id === raiz || x.origemId === raiz).length
+  }
+
+  const [registoParaEliminar, setRegistoParaEliminar] = useState<RegistoRecente | null>(null)
+
+  const handleEliminarRegisto = () => {
+    if (!registoParaEliminar) return
+    if (registoParaEliminar.categoria === "Transação") {
+      eliminarTransacao(registoParaEliminar.modulo, registoParaEliminar.id)
+    } else {
+      eliminarItem(registoParaEliminar.modulo as ModuloItem, registoParaEliminar.id)
+    }
+    toast({
+      title: "Registo eliminado! ✅",
+      description: `"${registoParaEliminar.nome}" foi removido do módulo ${registoParaEliminar.modulo}.`,
+      variant: "success",
+    })
+    setRegistoParaEliminar(null)
+  }
+
   // Handlers para submissão dos formulários de itens
   const handleCaixaItemSubmit = (data: Omit<CaixaItem, "id">) => {
-    const newItem: CaixaItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setCaixaItems([...caixaItems, newItem])
+    addCaixaItem(data)
     toast({
       title: "Item de caixa adicionado!",
       description: `${data.nome} foi adicionado com sucesso.`, // Corrigido para data.nome
@@ -96,11 +278,7 @@ export default function HomePage() {
   }
 
   const handleEstoqueItemSubmit = (data: Omit<EstoqueItem, "id">) => {
-    const newItem: EstoqueItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setEstoqueItems([...estoqueItems, newItem])
+    addEstoqueItem(data)
     toast({
       title: "Produto adicionado ao estoque!",
       description: `${data.nome} foi adicionado com sucesso.`,
@@ -109,11 +287,7 @@ export default function HomePage() {
   }
 
   const handleClienteItemSubmit = (data: Omit<ClienteItem, "id">) => {
-    const newItem: ClienteItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setClienteItems([...clienteItems, newItem])
+    addClienteItem(data)
     toast({
       title: "Cliente cadastrado!",
       description: `${data.nome} foi cadastrado com sucesso.`,
@@ -122,11 +296,7 @@ export default function HomePage() {
   }
 
   const handleFornecedorItemSubmit = (data: Omit<FornecedorItem, "id">) => {
-    const newItem: FornecedorItem = {
-      ...data,
-      id: Date.now().toString(),
-    }
-    setFornecedorItems([...fornecedorItems, newItem])
+    addFornecedorItem(data)
     toast({
       title: "Fornecedor cadastrado!",
       description: `${data.nome} foi cadastrado com sucesso.`,
@@ -136,85 +306,55 @@ export default function HomePage() {
 
   // Handlers para submissão dos formulários de transações
   const handleCaixaTransactionSubmit = (data: Omit<CaixaTransaction, "id" | "data">) => {
-    const newTransaction: CaixaTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setCaixaTransactions([...caixaTransactions, newTransaction])
+    const resumo = registarCaixaTransacao(data)
     toast({
       title: "Transação registrada!",
-      description: `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+      description: descricaoAutomacao(resumo, `${data.tipo} de Kz ${data.valorTotal.toLocaleString()} foi registrada.`),
       variant: "success",
     })
   }
 
   const handleEstoqueTransactionSubmit = (data: Omit<EstoqueTransaction, "id" | "data">) => {
-    const newTransaction: EstoqueTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setEstoqueTransactions([...estoqueTransactions, newTransaction])
+    const resumo = registarEstoqueTransacao(data)
     toast({
       title: "Movimentação de estoque registrada!",
-      description: `${data.tipo} de ${data.quantidade} unidades foi registrada.`,
+      description: descricaoAutomacao(resumo, `${data.tipo} de ${data.quantidade} unidades foi registrada.`),
       variant: "success",
     })
   }
 
   const handleClienteTransactionSubmit = (data: Omit<ClienteTransaction, "id" | "data">) => {
-    const newTransaction: ClienteTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setClienteTransactions([...clienteTransactions, newTransaction])
+    const resumo = registarClienteTransacao(data)
     toast({
       title: "Transação de cliente registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+      description: descricaoAutomacao(resumo, `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`),
       variant: "success",
     })
   }
 
   const handleFornecedorTransactionSubmit = (data: Omit<FornecedorTransaction, "id" | "data">) => {
-    const newTransaction: FornecedorTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setFornecedorTransactions([...fornecedorTransactions, newTransaction])
+    const resumo = registarFornecedorTransacao(data)
     toast({
       title: "Transação de fornecedor registrada!",
-      description: `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+      description: descricaoAutomacao(resumo, `Transação de Kz ${data.valorTotal.toLocaleString()} foi registrada.`),
       variant: "success",
     })
   }
 
   const handlePagamentoTransactionSubmit = (data: Omit<PagamentoTransaction, "id" | "data">) => {
-    const newTransaction: PagamentoTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setPagamentoTransactions([...pagamentoTransactions, newTransaction])
+    const resumo = registarPagamentoTransacao(data)
     toast({
       title: "Pagamento registrado!",
-      description: `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`,
+      description: descricaoAutomacao(resumo, `Pagamento de Kz ${data.valorTotal.toLocaleString()} via ${data.metodoPagamento} foi registrado.`),
       variant: "success",
     })
   }
 
   const handleTransferenciaTransactionSubmit = (data: Omit<TransferenciaTransaction, "id" | "data">) => {
-    const newTransaction: TransferenciaTransaction = {
-      ...data,
-      id: Date.now().toString(),
-      data: new Date(),
-    }
-    setTransferenciaTransactions([...transferenciaTransactions, newTransaction])
+    const resumo = registarTransferenciaTransacao(data)
     toast({
       title: "Transferência registrada!",
-      description: `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`,
+      description: descricaoAutomacao(resumo, `Transferência de Kz ${data.valorTotal.toLocaleString()} foi registrada.`),
       variant: "success",
     })
   }
@@ -276,7 +416,8 @@ export default function HomePage() {
   const clientesPagos =
     sampleData.clientes.pagos + clienteTransactions.filter((t) => t.statusPagamento === "Pago").length
   const clientesDevedores =
-    sampleData.clientes.devedores + clienteTransactions.filter((t) => t.statusPagamento === "Não Pago").length
+    sampleData.clientes.devedores +
+    clienteTransactions.filter((t) => t.statusPagamento === "Não Pago" || t.statusPagamento === "Devedor").length
   const totalGeralClientes = sampleData.clientes.totalGeral + clienteItems.length
 
   // Fornecedores
@@ -514,7 +655,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50/30 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900/30 flex flex-col">
-      <TopHeader />
+      <TopHeader title="Início" />
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
@@ -525,17 +666,12 @@ export default function HomePage() {
         {/* Main Content */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-8 overflow-y-auto bg-white dark:bg-gray-900">
           <div className="max-w-8xl mx-auto space-y-8">
-            {/* Video Tutorial Section */}
-            <div className="mb-8">
-              <VideoTutorials />
-            </div>
-
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 2xl:grid-cols-5 gap-8">
               {/* Left Column - Balance Card */}
               <div className="2xl:col-span-2">
                 <Card
-                  className="h-full shadow-2xl border-0 text-white overflow-hidden relative min-h-[400px] lg:min-h-[450px]"
+                  className="h-full shadow-2xl border-0 text-white overflow-hidden relative min-h-[280px]"
                   style={{
                     background: "linear-gradient(135deg, #1e40af 0%, #1d4ed8 25%, #2563eb 50%, #3b82f6 100%)",
                   }}
@@ -545,18 +681,18 @@ export default function HomePage() {
                   <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
                   <div className="absolute top-1/2 right-0 w-16 h-16 bg-white/5 rounded-full translate-x-8"></div>
 
-                  <CardContent className="p-8 lg:p-10 h-full flex flex-col justify-center relative z-10">
-                    <div className="text-center mb-8">
-                      <div className="w-20 h-20 lg:w-24 lg:h-24 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm mx-auto mb-6 shadow-lg">
-                        <TrendingUp className="w-10 h-10 lg:w-12 lg:h-12 text-white" />
+                  <CardContent className="p-6 lg:p-8 h-full flex flex-col justify-center relative z-10">
+                    <div className="text-center mb-5">
+                      <div className="w-14 h-14 lg:w-16 lg:h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm mx-auto mb-3 shadow-lg">
+                        <TrendingUp className="w-7 h-7 lg:w-8 lg:h-8 text-white" />
                       </div>
-                      <p className="text-blue-100 text-lg font-medium mb-4">Saldo Atual</p>
-                      <div className="text-4xl lg:text-5xl xl:text-6xl font-bold mb-8 leading-tight">
+                      <p className="text-blue-100 text-base lg:text-lg font-medium mb-2">Saldo Atual</p>
+                      <div className="text-4xl lg:text-5xl xl:text-6xl font-bold mb-5 leading-tight">
                         <AnimatedCounter value={saldoAtual} prefix="Kz " duration={2500} className="text-white" />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 pt-8 border-t border-white/20">
+                    <div className="grid grid-cols-1 gap-4 pt-5 border-t border-white/20">
                       <div className="flex justify-between items-center p-4 bg-white/10 rounded-xl backdrop-blur-sm">
                         <span className="text-blue-100 text-base font-medium">Receitas</span>
                         <span className="text-white font-bold text-lg">
@@ -648,11 +784,11 @@ export default function HomePage() {
                                         value={stat.value}
                                         prefix={stat.prefix || ""}
                                         duration={1800 + statIndex * 200} // Staggered animation
-                                        formatAsUnits={stat.formatAsUnits}
+                                        formatAsUnits={(stat as { formatAsUnits?: boolean }).formatAsUnits}
                                         className={stat.color}
                                       />
                                     ) : (
-                                      `${stat.prefix || ""}${stat.formatAsUnits ? stat.value.toLocaleString() : stat.value}`
+                                      `${stat.prefix || ""}${(stat as { formatAsUnits?: boolean }).formatAsUnits ? stat.value.toLocaleString() : stat.value}`
                                     )}
                                   </span>
                                 </div>
@@ -682,6 +818,98 @@ export default function HomePage() {
                   </div>
                 </TooltipProvider>
               </div>
+            </div>
+
+            {/* Registos Recentes - itens e transações com eliminação */}
+            <Card className="shadow-lg border dark:bg-gray-800" style={{ borderColor: "#E6E6E6" }}>
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
+                  <Inbox className="w-5 h-5 text-blue-600" />
+                  Registos Recentes
+                  {registosRecentes.length > 0 && (
+                    <Badge variant="secondary" className="ml-2">
+                      {registosRecentes.length}
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {registosRecentes.length === 0 ? (
+                  <p className="text-sm text-gray-500">
+                    Ainda nenhum registo. Use os botões “+” e “Registrar” nos cartões acima para criar itens e
+                    transações.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {registosRecentes.slice(0, 12).map((registo) => (
+                      <div
+                        key={`${registo.categoria}-${registo.id}`}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-white/70 dark:bg-gray-700/70"
+                        style={{ borderColor: "#E6E6E6" }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            {registo.modulo}
+                          </Badge>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-gray-800 dark:text-gray-200 truncate">{registo.nome}</p>
+                            <p className="text-xs text-gray-500">
+                              {registo.detalhe}
+                              {registo.data ? ` • ${registo.data}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {registo.valor > 0 && (
+                            <span className="font-bold text-sm text-gray-700 dark:text-gray-300">
+                              Kz {registo.valor.toLocaleString("pt-PT")}
+                            </span>
+                          )}
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-red-500 hover:text-red-700"
+                                onClick={() => setRegistoParaEliminar(registo)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                <span className="sr-only">Eliminar registo</span>
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Eliminar Registo</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza de que deseja eliminar &quot;{registo.nome}&quot; ({registo.detalhe} —{" "}
+                                  {registo.modulo})? Esta ação não pode ser desfeita.
+                                  {tamanhoFamilia(registo) > 1 &&
+                                    " Os registos automáticos gerados a partir deste também serão eliminados."}
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleEliminarRegisto} className="bg-red-500 hover:bg-red-600">
+                                  Eliminar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    ))}
+                    {registosRecentes.length > 12 && (
+                      <p className="text-xs text-gray-500">
+                        A mostrar os 12 registos mais recentes de {registosRecentes.length}.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            {/* Video Tutorial Section - após o conteúdo principal */}
+            <div>
+              <VideoTutorials />
             </div>
           </div>
         </main>

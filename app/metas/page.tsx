@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
@@ -40,9 +40,11 @@ import {
   CheckCircle2,
   Clock,
   Trash2,
+  Pencil,
 } from "lucide-react"
 import type { Meta } from "@/lib/types"
 import { AnimatedCounter } from "@/components/animated-counter"
+import { useModules } from "@/contexts/modules-context"
 
 type Module = "Caixa" | "Estoque" | "Clientes" | "Fornecedores" | "Transferencias" | "Pagamentos"
 
@@ -91,76 +93,12 @@ const moduleConfig = {
   },
 }
 
-// Dados simulados para demonstração
-const mockMetas: Record<Module, Meta[]> = {
-  Caixa: [
-    {
-      id: "1",
-      modulo: "Caixa",
-      tipo: "Receita",
-      periodo: "Mensal",
-      titulo: "Receita Mensal",
-      descricao: "Atingir Kz 50.000 em receitas mensais",
-      valorMeta: 50000,
-      valorAtual: 35000,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-    {
-      id: "2",
-      modulo: "Caixa",
-      tipo: "Despesa",
-      periodo: "Mensal",
-      titulo: "Redução de Despesas",
-      descricao: "Manter despesas abaixo de Kz 15.000",
-      valorMeta: 15000,
-      valorAtual: 12500,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Estoque: [
-    {
-      id: "3",
-      modulo: "Estoque",
-      tipo: "TotalStock",
-      periodo: "Mensal",
-      titulo: "Rotatividade de Estoque",
-      descricao: "Aumentar rotatividade para 85%",
-      valorMeta: 85,
-      valorAtual: 72,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-02-15"),
-      status: "Ativa",
-    },
-  ],
-  Clientes: [
-    {
-      id: "4",
-      modulo: "Clientes",
-      tipo: "Total",
-      periodo: "Mensal",
-      titulo: "Novos Clientes",
-      descricao: "Cadastrar 50 novos clientes",
-      valorMeta: 50,
-      valorAtual: 32,
-      dataInicio: new Date("2024-01-01"),
-      dataFim: new Date("2024-01-31"),
-      status: "Ativa",
-    },
-  ],
-  Fornecedores: [],
-  Transferencias: [],
-  Pagamentos: [],
-}
-
 export default function MetasPage() {
   const { toast } = useToast()
+  const { metas: metasContexto, addMeta, updateMeta, deleteMeta } = useModules()
   const [selectedModule, setSelectedModule] = useState<Module>("Caixa")
   const [showMetaDialog, setShowMetaDialog] = useState(false)
-  const [metas, setMetas] = useState<Record<Module, Meta[]>>(mockMetas)
+  const [metaToEdit, setMetaToEdit] = useState<Meta | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [filteredMetas, setFilteredMetas] = useState<Meta[]>([])
   const [metaToDeleteId, setMetaToDeleteId] = useState<string | null>(null)
@@ -169,11 +107,48 @@ export default function MetasPage() {
     window.scrollTo(0, 0) // Scroll to top on page load
   }, [])
 
+  // Agrupa as metas partilhadas (contexto) por módulo
+  const metas: Record<Module, Meta[]> = useMemo(() => {
+    const agrupado: Record<Module, Meta[]> = {
+      Caixa: [],
+      Estoque: [],
+      Clientes: [],
+      Fornecedores: [],
+      Transferencias: [],
+      Pagamentos: [],
+    }
+    for (const meta of metasContexto) {
+      const chave = (meta.modulo === "Transferencias" ? "Transferencias" : meta.modulo) as Module
+      if (agrupado[chave]) agrupado[chave].push(meta)
+    }
+    return agrupado
+  }, [metasContexto])
+
   const config = moduleConfig[selectedModule]
   const Icon = config.icon
   const currentMetas = metas[selectedModule] || []
 
   const handleMetaSubmit = (data: Omit<Meta, "id" | "valorAtual" | "dataInicio" | "status">) => {
+    // Modo de edição: atualiza a meta existente (preserva id, progresso, início e status)
+    if (metaToEdit) {
+      updateMeta(metaToEdit.id, {
+        modulo: data.modulo,
+        tipo: data.tipo,
+        periodo: data.periodo,
+        titulo: data.titulo,
+        descricao: data.descricao,
+        valorMeta: data.valorMeta,
+        dataFim: data.dataFim,
+      })
+      toast({
+        title: "Meta atualizada com sucesso! ✏️",
+        description: `A meta "${data.titulo}" foi atualizada.`,
+        variant: "success",
+      })
+      setMetaToEdit(null)
+      return
+    }
+
     const newMeta: Meta = {
       ...data,
       id: Date.now().toString(),
@@ -184,10 +159,7 @@ export default function MetasPage() {
       dataFim: data.dataFim, // Ensure dataFim is correctly assigned
     }
 
-    setMetas((prev) => ({
-      ...prev,
-      [selectedModule]: [...(prev[selectedModule] || []), newMeta],
-    }))
+    addMeta(newMeta)
 
     toast({
       title: "Meta criada com sucesso! 🎯",
@@ -198,10 +170,7 @@ export default function MetasPage() {
 
   const handleDeleteMeta = () => {
     if (metaToDeleteId) {
-      setMetas((prev) => ({
-        ...prev,
-        [selectedModule]: (prev[selectedModule] || []).filter((meta) => meta.id !== metaToDeleteId),
-      }))
+      deleteMeta(metaToDeleteId)
       toast({
         title: "Meta eliminada! ✅",
         description: "A meta foi removida com sucesso.",
@@ -211,18 +180,20 @@ export default function MetasPage() {
     }
   }
 
-  const handleSearch = (query: string, filters: any[]) => {
+  const handleSearch = (query: string, filters: Record<string, string[]>) => {
     setSearchQuery(query)
     // Implementar lógica de busca aqui
     const filtered = currentMetas.filter(
       (meta) =>
         meta.titulo.toLowerCase().includes(query.toLowerCase()) ||
-        meta.descricao.toLowerCase().includes(query.toLowerCase()),
+        (meta.descricao ?? "").toLowerCase().includes(query.toLowerCase()),
     )
     setFilteredMetas(filtered)
   }
 
   const calculateProgress = (atual: number, meta: number) => {
+    // Se o valor da meta for zero ou menor, o progresso é zero (evita divisão por zero)
+    if (!meta || meta <= 0) return 0
     return Math.min((atual / meta) * 100, 100)
   }
 
@@ -272,8 +243,8 @@ export default function MetasPage() {
         </div>
 
         {/* Main Content - Fixed Height, No Scroll */}
-        <main className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-16 lg:pb-4 overflow-y-auto overflow-x-hidden">
+        <main className="flex-1 flex flex-col overflow-hidden pb-14 lg:pb-0">
+          <div className="flex-1 px-3 sm:px-4 lg:px-6 py-4 pb-4 overflow-y-auto overflow-x-hidden relative">
             <div className="max-w-7xl mx-auto space-y-6">
               {/* Module Selector */}
               <Card
@@ -360,7 +331,6 @@ export default function MetasPage() {
                       ],
                     },
                   ]}
-                  showDateFilter={true}
                   className="mb-6"
                 />
               )}
@@ -385,7 +355,7 @@ export default function MetasPage() {
                   {displayMetas.length > 0 ? (
                     <div className="space-y-4">
                       {displayMetas.map((meta) => {
-                        const progress = calculateProgress(meta.valorAtual, meta.valorMeta)
+                        const progress = calculateProgress(meta.valorAtual ?? 0, meta.valorMeta)
                         const StatusIcon = getStatusIcon(meta.status)
                         const progressColor = getProgressColor(progress)
 
@@ -395,9 +365,9 @@ export default function MetasPage() {
                             className="border shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer dark:bg-gray-700"
                             style={{ borderColor: "#D1D5DB" }}
                           >
-                            <CardContent className="p-6">
-                              <div className="flex justify-between items-start mb-4">
-                                <div className="flex-1">
+                            <CardContent className="p-4 sm:p-6">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-4">
+                                <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 mb-2">
                                     <h3 className="font-semibold text-gray-800 dark:text-gray-200">{meta.titulo}</h3>
                                     <TooltipProvider>
@@ -416,11 +386,32 @@ export default function MetasPage() {
                                   </p>
                                   <div className="flex items-center gap-2 text-xs text-gray-500">
                                     <Calendar className="w-3 h-3" />
-                                    <span>Prazo: {meta.dataFim.toLocaleDateString()}</span>
+                                    <span>Prazo: {meta.dataFim.toLocaleDateString("pt-AO")}</span>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                                   <Badge className={`${getStatusColor(meta.status)} text-white`}>{meta.status}</Badge>
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="text-blue-500 hover:text-blue-700"
+                                          onClick={() => {
+                                            setMetaToEdit(meta)
+                                            setShowMetaDialog(true)
+                                          }}
+                                        >
+                                          <Pencil className="w-4 h-4" />
+                                          <span className="sr-only">Editar meta</span>
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>Editar meta</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
                                   <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                       <Button
@@ -465,13 +456,13 @@ export default function MetasPage() {
                                     selectedModule === "Pagamentos" ? (
                                       <>
                                         Kz{" "}
-                                        <AnimatedCounter value={meta.valorAtual} duration={1500} formatAsUnits={true} />{" "}
+                                        <AnimatedCounter value={meta.valorAtual ?? 0} duration={1500} formatAsUnits={true} />{" "}
                                         / Kz{" "}
                                         <AnimatedCounter value={meta.valorMeta} duration={1500} formatAsUnits={true} />
                                       </>
                                     ) : (
                                       <>
-                                        <AnimatedCounter value={meta.valorAtual} duration={1500} /> /{" "}
+                                        <AnimatedCounter value={meta.valorAtual ?? 0} duration={1500} /> /{" "}
                                         <AnimatedCounter value={meta.valorMeta} duration={1500} />
                                         {selectedModule === "Estoque" && meta.titulo.includes("Rotatividade")
                                           ? "%"
@@ -554,9 +545,13 @@ export default function MetasPage() {
       {/* Meta Dialog */}
       <MetaDialog
         open={showMetaDialog}
-        onOpenChange={setShowMetaDialog}
+        onOpenChange={(open) => {
+          setShowMetaDialog(open)
+          if (!open) setMetaToEdit(null)
+        }}
         onSubmit={handleMetaSubmit}
         modulo={selectedModule}
+        meta={metaToEdit}
       />
     </div>
   )

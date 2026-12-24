@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -61,10 +61,6 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
         precoUnitario: Number.parseFloat(formData.precoUnitario),
         foto: formData.foto || undefined,
       })
-      toast({
-        title: "Sucesso!",
-        description: "Item adicionado com sucesso.",
-      })
       // Reset form
       setFormData({
         nome: "",
@@ -96,6 +92,7 @@ export function CaixaItemDialog({ open, onOpenChange, onSubmit }: CaixaItemDialo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[420px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Adicionar Item - Caixa</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">

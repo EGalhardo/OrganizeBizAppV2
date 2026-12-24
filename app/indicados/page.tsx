@@ -75,9 +75,9 @@ export default function IndicadosPage() {
           <Sidebar activeTab="" />
         </div>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
-          <div className="grid gap-6">
-            <Card className="hover:shadow-lg transition-shadow duration-200">
+        <main className="min-w-0 flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 lg:pb-6 max-w-4xl mx-auto">
+          <div className="grid gap-6 min-w-0">
+            <Card className="hover:shadow-lg transition-shadow duration-200 min-w-0 overflow-hidden">
               <CardHeader>
                 <CardTitle>Lista de Indicados</CardTitle>
               </CardHeader>

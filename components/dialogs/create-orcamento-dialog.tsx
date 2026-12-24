@@ -85,7 +85,30 @@ Entre em contacto para mais detalhes!
     window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, "_blank")
 
     onSaveOrcamento(clientName, phoneNumber, orcamentoDetails)
-    addOrcamento(clientName, phoneNumber, orcamentoDetails)
+
+    // Constrói o orçamento no formato esperado pelo OrcamentoContext
+    const quantity = orcamentoDetails.quantity
+    const unitPrice = quantity > 0 ? orcamentoDetails.normalPrice / quantity : 0
+    const itemTotal = orcamentoDetails.normalPrice
+    addOrcamento({
+      cliente: clientName,
+      telefone: phoneNumber,
+      dataCriacao: new Date(),
+      validade: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // Validade de 30 dias
+      total: itemTotal,
+      status: "rascunho",
+      itens: [
+        {
+          id: `I${Date.now()}`,
+          nome: orcamentoDetails.productName,
+          quantidade: quantity,
+          preco: unitPrice,
+          total: itemTotal,
+        },
+      ],
+      subtotal: itemTotal,
+      desconto: 0,
+    })
     toast({
       title: "Orçamento enviado!",
       description: "O orçamento foi enviado para o cliente via WhatsApp.",

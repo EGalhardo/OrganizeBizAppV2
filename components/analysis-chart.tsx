@@ -232,7 +232,7 @@ const getDataKeyLabel = (dataKey: string, dataKeys?: any) => {
     entradas: "Entradas",
     saidas: "Saídas",
   }
-  return labels[dataKey] || dataKey
+  return (labels as Record<string, string>)[dataKey] || dataKey
 }
 
 const formatValue = (value: number, dataKey: string) => {
@@ -303,6 +303,11 @@ export function AnalysisChart({
   const [shouldRender, setShouldRender] = useState(false)
   const [containerDimensions, setContainerDimensions] = useState({ width: 0, height: 0 })
   const [retryCount, setRetryCount] = useState(0)
+  // Em ecrãs estreitos os rótulos das pizzas mostram só a percentagem (cabem no gráfico)
+  const compacto = containerDimensions.width > 0 && containerDimensions.width < 480
+  const rotuloPizza = compacto
+    ? ({ percent }: any) => `${Math.round(percent * 100)}%`
+    : ({ name, value }: any) => `${name}: ${value}%`
 
   const handleResize = useCallback(() => {
     try {
@@ -388,7 +393,7 @@ export function AnalysisChart({
             : data || generateComparisonAreaData()
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <AreaChart data={areaData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -417,7 +422,7 @@ export function AnalysisChart({
         } else if (chartStyle === "bar") {
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -433,15 +438,16 @@ export function AnalysisChart({
           const pieData = data || generateComparisonPieData()
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={400} minWidth={700} minHeight={350}>
+              <ResponsiveContainer width="100%" height={400} minWidth={0} minHeight={350}>
                 <PieChart>
                   <Pie
                     data={pieData}
                     cx="50%"
                     cy="50%"
-                    outerRadius={120}
+                    outerRadius={compacto ? "56%" : "62%"}
                     dataKey="value"
-                    label={({ name, value }) => `${name}: ${value}%`}
+                    label={rotuloPizza}
+                    labelLine={!compacto}
                   >
                     {pieData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -458,7 +464,7 @@ export function AnalysisChart({
             : data || generateComparisonLineData()
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <LineChart data={lineData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -492,7 +498,7 @@ export function AnalysisChart({
             : data || generateAreaData(chartColor)
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <AreaChart data={areaData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -512,7 +518,7 @@ export function AnalysisChart({
         } else if (chartStyle === "bar") {
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />
@@ -527,15 +533,16 @@ export function AnalysisChart({
           const pieData = data || generatePieData(chartColor)
           return (
             <div className="flex justify-center overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={400} minWidth={700} minHeight={350}>
+              <ResponsiveContainer width="100%" height={400} minWidth={0} minHeight={350}>
                 <PieChart>
                   <Pie
                     data={pieData}
                     cx="50%"
                     cy="50%"
-                    outerRadius={120}
+                    outerRadius={compacto ? "56%" : "62%"}
                     dataKey="value"
-                    label={({ name, value }) => `${name}: ${value}%`}
+                    label={rotuloPizza}
+                    labelLine={!compacto}
                   >
                     {pieData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -552,7 +559,7 @@ export function AnalysisChart({
             : data || generateLineData(chartColor)
           return (
             <div className="overflow-x-auto lg:overflow-x-visible pb-4">
-              <ResponsiveContainer width="100%" height={300} minWidth={600} minHeight={250}>
+              <ResponsiveContainer width="100%" height={300} minWidth={0} minHeight={250}>
                 <LineChart data={lineData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey={dataKeys?.name || "name"} stroke="#666" />

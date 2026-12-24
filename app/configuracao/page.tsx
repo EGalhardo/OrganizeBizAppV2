@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { TopHeader } from "@/components/top-header"
 import { Sidebar } from "@/components/sidebar"
 import { BottomNav } from "@/components/bottom-nav"
@@ -25,10 +24,8 @@ import {
   CheckCircle,
   AlertCircle,
 } from "lucide-react"
-import { LogoutDialog } from "@/components/dialogs/logout-dialog"
 
 export default function ConfiguracaoPage() {
-  const router = useRouter()
   const [settings, setSettings] = useState({
     alertasSistema: true,
     notificacoesEmail: true,
@@ -55,7 +52,6 @@ export default function ConfiguracaoPage() {
   ])
 
   const [novaRegra, setNovaRegra] = useState({ palavraChave: "", categoria: "" })
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
 
   const handleToggle = (key: string) => {
     setSettings((prev) => ({
@@ -110,17 +106,6 @@ export default function ConfiguracaoPage() {
     console.log("Configurações salvas:", settings, bankingSettings, regrasCategorizacao)
     // Exemplo de feedback ao usuário
     alert("Configurações salvas com sucesso!")
-  }
-
-  const handleLogout = () => {
-    setIsLogoutDialogOpen(true)
-  }
-
-  const confirmLogout = () => {
-    // Implementar a lógica de logout aqui (ex: limpar token, redirecionar)
-    console.log("Usuário deslogado.")
-    setIsLogoutDialogOpen(false)
-    router.push("/login") // Redireciona para a página de login após o logout
   }
 
   return (
@@ -392,7 +377,7 @@ export default function ConfiguracaoPage() {
                       {bankingSettings.ultimaSincronizacao && (
                         <div className="flex items-center gap-2 text-sm text-green-600">
                           <CheckCircle className="w-4 h-4" />
-                          Última sincronização: {bankingSettings.ultimaSincronizacao.toLocaleString()}
+                          Última sincronização: {bankingSettings.ultimaSincronizacao.toLocaleString("pt-AO")}
                         </div>
                       )}
                     </div>
@@ -518,12 +503,6 @@ export default function ConfiguracaoPage() {
       <div className="lg:hidden">
         <BottomNav />
       </div>
-
-      <LogoutDialog
-        isOpen={isLogoutDialogOpen}
-        onClose={() => setIsLogoutDialogOpen(false)}
-        onConfirm={confirmLogout}
-      />
     </div>
   )
 }

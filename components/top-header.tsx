@@ -3,7 +3,6 @@
 import { useState } from "react"
 import {
   Menu,
-  LogOut,
   UserCircle,
   CreditCard,
   Crown,
@@ -42,7 +41,6 @@ import { cn } from "@/lib/utils" // Import cn for conditional class names
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
-import { LogoutDialog } from "./dialogs/logout-dialog" // Import the new LogoutDialog
 import Image from "next/image" // Import the Image component
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar" // Added Avatar imports
 
@@ -51,14 +49,14 @@ interface TopHeaderProps {
   leftContent?: React.ReactNode
   onLeftContentClick?: () => void
   showBackButton?: boolean // New prop to control back button visibility
+  onBackClick?: () => void // Optional custom handler for the back button
 }
 
-export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false }: TopHeaderProps) {
+export function TopHeader({ title, leftContent, onLeftContentClick, showBackButton = false, onBackClick }: TopHeaderProps) {
   const [isVoiceCommandActive, setIsVoiceCommandActive] = useState(false) // Novo estado para o comando de voz
   const { toast } = useToast()
   const isMobile = useIsMobile()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false) // Novo estado para controlar o LogoutDialog
   const router = useRouter()
   const pathname = usePathname() // Get the current pathname
 
@@ -86,12 +84,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
     }
   }
 
-  // Função para lidar com o clique no botão de logout no menu mobile
-  const handleMobileLogoutClick = () => {
-    setIsSheetOpen(false) // Fecha o menu lateral primeiro
-    setIsLogoutDialogOpen(true) // Em seguida, abre o diálogo de logout
-  }
-
   return (
     <TooltipProvider>
       <>
@@ -99,7 +91,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
           {/* Left side */}
           <div className="flex items-center">
             {showBackButton ? ( // Se showBackButton for true, renderiza APENAS o botão de voltar
-              <Button variant="ghost" size="icon" onClick={() => router.back()}>
+              <Button variant="ghost" size="icon" onClick={onBackClick ?? (() => router.back())}>
                 <ArrowLeft className="h-6 w-6" />
                 <span className="sr-only">Voltar</span>
               </Button>
@@ -113,8 +105,9 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0">
                   <div className="w-full max-h-screen overflow-y-auto shadow-xl border-0 bg-white/95 backdrop-blur-sm rounded-xl">
-                    <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white">
-                      <h3 className="text-lg font-bold text-blue-600">Menu Lateral</h3>
+                    <div className="px-4 py-3 border-b bg-gradient-to-r from-blue-50 to-white flex items-center gap-3">
+                      <Image src="/images/logo-financial.png" alt="OrganizeBiz Logo" width={32} height={32} />
+                      <h3 className="text-lg font-bold text-blue-600">OrganizeBiz</h3>
                     </div>
                     <div className="text-gray-700 font-semibold px-4 py-3 text-base">Conta & Perfil</div>
                     <div className="bg-gray-100 h-[1px] w-full" />
@@ -369,15 +362,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                       </div>
                     </div>
 
-                    <div className="bg-gray-100 h-[1px] w-full mt-4" />
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                      onClick={handleMobileLogoutClick}
-                    >
-                      <LogOut className="mr-3 h-4 w-4" />
-                      <span>Sair</span>
-                    </Button>
                   </div>
                 </SheetContent>
               </Sheet>
@@ -393,11 +377,11 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                           className="h-10 w-10 hover:bg-blue-50 hover:text-blue-600 hover:scale-110 transition-all duration-200 rounded-xl shadow-sm"
                         >
                           <Menu className="h-5 w-5" />
-                          <span className="sr-only">Abrir menu</span>
+                          <span className="sr-only">Abrir todas as páginas</span>
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Menu principal - Acesse todas as funcionalidades</p>
+                        <p>Todas as páginas</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>
@@ -762,15 +746,6 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     </div>
                   </div>
 
-                  <DropdownMenuSeparator className="bg-gray-100 mt-4" />
-                  <DropdownMenuItem
-                    className="text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors duration-200 cursor-pointer px-4 py-3 rounded-lg mx-2"
-                    onSelect={(e) => e.preventDefault()}
-                    onClick={() => setIsLogoutDialogOpen(true)}
-                  >
-                    <LogOut className="mr-3 h-4 w-4" />
-                    <span>Sair</span>
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -825,13 +800,9 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                   ED
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white">
-                5
-              </div>
             </Link>
           </div>
         </header>
-        <LogoutDialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen} />
       </>
     </TooltipProvider>
   )

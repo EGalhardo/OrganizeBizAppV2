@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,6 +21,7 @@ import {
   Scan,
 } from "lucide-react"
 import type { CaixaTransaction } from "@/lib/types"
+import { useModules } from "@/contexts/modules-context"
 import { useToast } from "@/hooks/use-toast"
 
 interface CaixaTransactionDialogProps {
@@ -38,6 +39,16 @@ const pratos = [
 ]
 
 export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTransactionDialogProps) {
+  const { estoqueItems } = useModules()
+
+  // Nome do registo: pratos da lista + produtos cadastrados no Estoque (permite a integração Caixa → Estoque)
+  const opcoesNome = [
+    ...pratos,
+    ...estoqueItems
+      .filter((item) => !pratos.some((prato) => prato.nome === item.nome))
+      .map((item) => ({ nome: item.nome, preco: item.precoUnitario })),
+  ]
+
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -46,6 +57,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     metodoPagamento: "",
     statusPagamento: "",
     entidadeDevedora: "",
+    categoria: "Caixa",
     anexo: "",
   })
 
@@ -75,7 +87,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
 
   useEffect(() => {
     if (formData.nome && formData.quantidade) {
-      const pratoSelecionado = pratos.find((prato) => prato.nome === formData.nome)
+      const pratoSelecionado = opcoesNome.find((prato) => prato.nome === formData.nome)
       if (pratoSelecionado) {
         const quantidade = Number.parseInt(formData.quantidade) || 0
         const valorCalculado = pratoSelecionado.preco * quantidade
@@ -141,14 +153,11 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
         nome: formData.nome,
         quantidade: Number.parseInt(formData.quantidade),
         valorTotal: Number.parseFloat(formData.valorTotal),
-        metodoPagamento: formData.metodoPagamento as "Dinheiro" | "Cartão" | "Digital",
+        metodoPagamento: formData.metodoPagamento as CaixaTransaction["metodoPagamento"],
         statusPagamento: formData.statusPagamento as "Pago" | "Não Pago",
         entidadeDevedora: formData.entidadeDevedora,
+        categoria: formData.categoria || "Caixa",
         anexo: formData.anexo || undefined,
-      })
-      toast({
-        title: "Sucesso!",
-        description: "Transação registrada com sucesso.",
       })
       // Reset form
       setFormData({
@@ -159,6 +168,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
         metodoPagamento: "",
         statusPagamento: "",
         entidadeDevedora: "",
+        categoria: "Caixa",
         anexo: "",
       })
       onOpenChange(false)
@@ -183,6 +193,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
       metodoPagamento: "",
       statusPagamento: "",
       entidadeDevedora: "",
+      categoria: "Caixa",
       anexo: "",
     })
     onOpenChange(false)
@@ -191,6 +202,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
+        <DialogTitle className="sr-only">Registrar Transação - Caixa</DialogTitle>
         <div className="flex flex-col max-h-[90vh]">
           {/* Header com Gradient */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white relative overflow-hidden">
@@ -252,7 +264,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       <SelectValue placeholder="Selecione o prato" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {pratos.map((prato) => (
+                      {opcoesNome.map((prato) => (
                         <SelectItem
                           key={prato.nome}
                           value={prato.nome}
@@ -381,6 +393,30 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     </SelectContent>
                   </Select>
                   {errors.statusPagamento && <p className="text-red-500 text-sm mt-1">{errors.statusPagamento}</p>}
+                </div>
+
+                {/* Categoria */}
+                <div className="md:col-span-2 space-y-3">
+                  <Label htmlFor="categoria" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    Categoria
+                  </Label>
+                  <Select
+                    value={formData.categoria}
+                    onValueChange={(value) => setFormData({ ...formData, categoria: value })}
+                  >
+                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                      <SelectValue placeholder="Selecione a categoria" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Caixa" className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        Caixa
+                      </SelectItem>
+                      <SelectItem value="Venda a prazo" className="hover:bg-amber-50 rounded-lg mx-1 my-0.5 cursor-pointer">
+                        Venda a prazo
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Entidade Devedora */}

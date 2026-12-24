@@ -94,8 +94,8 @@ export default function ServicosElectronicosPage() {
           <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6">
             <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Serviços Electrónicos</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {services.map((service, index) => (
-                <Link href={service.href} key={index} className="block" target="_blank" rel="noopener noreferrer">
+              {services.map((service, index) => {
+                const cartao = (
                   <Card className="flex flex-col items-center justify-center p-4 text-center bg-[#2e70f0] text-white hover:bg-blue-700 transition-colors h-full aspect-square">
                     <CardContent className="p-0 flex flex-col items-center justify-center flex-grow min-h-[180px]">
                       <service.icon className="h-8 w-8 mb-2 text-white" />
@@ -103,8 +103,18 @@ export default function ServicosElectronicosPage() {
                       <CardDescription className="text-sm text-white opacity-90">{service.description}</CardDescription>
                     </CardContent>
                   </Card>
-                </Link>
-              ))}
+                )
+                // Serviços sem destino (href "#") não abrem link vazio
+                return service.href === "#" ? (
+                  <div key={index} className="block opacity-70 cursor-not-allowed" aria-disabled="true">
+                    {cartao}
+                  </div>
+                ) : (
+                  <Link href={service.href} key={index} className="block" target="_blank" rel="noopener noreferrer">
+                    {cartao}
+                  </Link>
+                )
+              })}
             </div>
           </div>
         </main>

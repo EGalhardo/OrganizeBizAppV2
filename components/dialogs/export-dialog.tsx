@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { FileSpreadsheet, FileText, X, Download, CheckCircle, Table, MessageCircle, Mail } from "lucide-react"
 
@@ -122,6 +122,7 @@ export function ExportDialog({ open, onOpenChange, onExport }: ExportDialogProps
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-[600px] md:max-w-[700px] lg:max-w-[800px] p-0 overflow-hidden border-0 shadow-2xl mx-auto">
+        <DialogTitle className="sr-only">Exportar Relatório</DialogTitle>
         <div className="flex flex-col max-h-[95vh] sm:max-h-[90vh]">
           {/* Header com Gradient - Responsive */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 sm:p-6 text-white relative overflow-hidden">

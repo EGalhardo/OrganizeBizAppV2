@@ -4,18 +4,21 @@ export interface OrcamentoItem {
   id: string
   nome: string
   quantidade: number
-  precoUnitario: number
+  preco: number
   total: number
 }
 
 export interface Orcamento {
   id: string
   cliente: string
-  data: string
-  validade: string
-  status: "Pendente" | "Aprovado" | "Rejeitado"
-  itens: OrcamentoItem[]
+  telefone?: string
+  dataCriacao: Date
+  validade: Date
   total: number
+  status: "rascunho" | "enviado" | "aprovado" | "rejeitado" | "expirado"
+  itens: OrcamentoItem[]
+  subtotal: number
+  desconto: number
   observacoes?: string
 }
 
@@ -64,17 +67,29 @@ export interface CaixaItem {
   foto?: string
 }
 
+// Método/Forma de pagamento suportado pelos módulos
+export type MetodoPagamento =
+  | "Dinheiro"
+  | "Cartão"
+  | "Digital"
+  | "Transferência Interna"
+  | "Multicaixa Express"
+  | "Banco Digital"
+
 // Corrigido para refletir o que CaixaTransactionDialog coleta
 export interface CaixaTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
   tipo: "Receita" | "Despesa"
   nome: string
   quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  statusPagamento: "Pago" | "Não Pago"
+  metodoPagamento: MetodoPagamento
+  statusPagamento: "Pago" | "Não Pago" | "Efetuada" | "Recebida" | "Devedor"
   entidadeDevedora: string
+  categoria?: string
   anexo?: string
 }
 
@@ -88,12 +103,18 @@ export interface EstoqueItem {
 
 // Corrigido para refletir o que EstoqueTransactionDialog coleta
 export interface EstoqueTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
   tipo: "EntradaStock" | "SaidaStock"
   nome: string
   quantidade: number
   valorTotal: number
+  cliente?: string
+  metodoPagamento?: MetodoPagamento
+  vendaAPrazo?: boolean
+  categoria?: string
   anexo?: string
 }
 
@@ -108,15 +129,18 @@ export interface ClienteItem {
 
 // Adicionado para refletir o que ClienteTransactionDialog coleta
 export interface ClienteTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
   tipo: "Venda" | "Pagamento" | "Devolução"
   nome: string
   quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  statusPagamento: "Pago" | "Não Pago"
+  metodoPagamento: MetodoPagamento
+  statusPagamento: "Pago" | "Não Pago" | "Devedor"
   entidadeDevedora: string
+  categoria?: string
   anexo?: string
 }
 
@@ -131,48 +155,58 @@ export interface FornecedorItem {
 
 // Adicionado para refletir o que FornecedorTransactionDialog coleta
 export interface FornecedorTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
   tipo: "Compra" | "Pagamento"
   nome: string
   quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  metodoPagamento: MetodoPagamento
   statusPagamento: "Pago" | "Não Pago"
   entidadeDevedora: string
+  categoria?: string
   anexo?: string
 }
 
 // Adicionado para refletir o que PagamentoTransactionDialog coleta
 export interface PagamentoTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
-  tipo: "Cliente" | "Fornecedor"
+  tipo: string
   nome: string
+  descricao?: string
   quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
+  metodoPagamento: MetodoPagamento
   statusPagamento: "Pago" | "Não Pago"
   entidadeDevedora: string
+  categoria?: string
   anexo?: string
 }
 
 // Adicionado para refletir o que TransferenciaTransactionDialog coleta
 export interface TransferenciaTransaction {
+  origemId?: string // id do registo de origem (quando gerado automaticamente)
+  metasIds?: string[] // metas atualizadas por este registo
   id: string
   data: string
-  tipo:
-    | "Depósito na Conta"
-    | "Conta Banco-Caixa"
-    | "Conta Empresa-Salários"
-    | "Aplicação Financeira"
-    | "Empréstimo-Trabalhador"
+  tipo: string
   nome: string
   quantidade: number
   valorTotal: number
-  metodoPagamento: "Dinheiro" | "Cartão" | "Digital"
-  statusPagamento: "Pago" | "Não Pago"
+  metodoPagamento: MetodoPagamento
+  statusPagamento: "Pago" | "Não Pago" | "Feita"
   entidadeDevedora: string
+  operacaoBancaria?: string
+  contaOrigem?: string
+  contaDestino?: string
+  dataTransferencia?: string
+  motivo?: string
+  categoria?: string
   anexo?: string
 }
 
@@ -196,13 +230,12 @@ export interface Agendamento {
 }
 
 export interface TarefaAgendada {
-  id: string
-  titulo: string
-  descricao: string
-  data: string
-  hora: string
-  status: "Pendente" | "Concluída" | "Cancelada"
-  prioridade: "Baixa" | "Média" | "Alta"
+  id: number
+  employee: string
+  department: string
+  time: string
+  description: string
+  priority: "high" | "medium" | "low"
 }
 
 export interface Meta {
@@ -248,8 +281,9 @@ export type Message = {
   id: string
   sender: string
   subject: string
-  body: string
+  content: string
   date: string
+  time: string
   read: boolean
 }
 

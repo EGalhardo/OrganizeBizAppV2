@@ -31,7 +31,7 @@ interface ReportPreviewDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   category: string
-  format: "excel" | "pdf"
+  format: "excel" | "pdf" | "csv" | "whatsapp" | "email"
   onConfirmExport: () => void
   reportData: any // Pass the specific report data for the selected category
   reportDate: string // Add reportDate prop
@@ -329,7 +329,7 @@ export function ReportPreviewDialog({
                               <AnimatedCounter value={value} prefix="Kz " duration={1000} />
                             ) : (
                               <AnimatedCounter
-                                value={value}
+                                value={Number(value)}
                                 suffix={category === "estoque" ? " unidades" : ""}
                                 formatAsUnits
                                 duration={1000}
