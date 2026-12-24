@@ -666,6 +666,10 @@ export default function HomePage() {
         {/* Main Content */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-8 overflow-y-auto bg-white dark:bg-gray-900">
           <div className="max-w-8xl mx-auto space-y-8">
+            {/* Tutoriais em Vídeo - primeiro elemento da área de conteúdo */}
+            <div>
+              <VideoTutorials />
+            </div>
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 2xl:grid-cols-5 gap-8">
               {/* Left Column - Balance Card */}
@@ -907,10 +911,6 @@ export default function HomePage() {
                 )}
               </CardContent>
             </Card>
-            {/* Video Tutorial Section - após o conteúdo principal */}
-            <div>
-              <VideoTutorials />
-            </div>
           </div>
         </main>
       </div>
