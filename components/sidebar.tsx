@@ -16,7 +16,7 @@ export function Sidebar({ activeTab }: SidebarProps) {
   ]
 
   return (
-    <aside className="hidden sm:flex w-64 md:w-64 lg:w-72 xl:w-72 bg-white border-r h-full sticky top-0 flex-col">
+    <aside className="hidden sm:flex w-64 md:w-64 lg:w-72 xl:w-72 bg-white border-r sticky top-16 h-[calc(100vh-4rem)] flex-col">
       <div className="p-6 border-b hover:bg-gray-50 transition-colors duration-200">
         <h2 className="text-xl font-bold text-blue-600 hover:text-blue-700 transition-colors duration-200">
           OrganizeBiz
