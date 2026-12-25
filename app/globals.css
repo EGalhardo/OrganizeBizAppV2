@@ -222,3 +222,20 @@
 .dark header.bg-white {
   background-color: #091124 !important;
 }
+
+/* ===== Modo claro: uma única cor de fundo (branco) em toda a aplicação =====
+   Fundos cinzentos neutros passam a branco; as bordas mantêm a separação visual.
+   Não afeta o modo escuro (ver regras .dark acima). */
+:root:not(.dark) .bg-gray-50,
+:root:not(.dark) .bg-gray-50\/50,
+:root:not(.dark) .bg-gray-100,
+:root:not(.dark) .bg-slate-50,
+:root:not(.dark) .bg-slate-50\/50,
+:root:not(.dark) .bg-slate-100 {
+  background-color: #ffffff !important;
+}
+:root:not(.dark) .hover\:bg-gray-50:hover,
+:root:not(.dark) .hover\:bg-gray-100:hover,
+:root:not(.dark) .hover\:bg-gray-50\/80:hover {
+  background-color: #f9fafb !important;
+}
