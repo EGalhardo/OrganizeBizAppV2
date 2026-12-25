@@ -338,3 +338,21 @@
 .dark .text-rose-700, .dark .text-rose-800, .dark .text-rose-900 {
   color: #fda4af !important;
 }
+
+/* ===== Menus (hambúrguer e "Todas as páginas") no modo escuro ===== */
+.dark [class*="bg-white/95"] {
+  background-color: rgba(9, 17, 36, 0.97) !important;
+}
+.dark [class*="from-blue-50"] {
+  background-image: none !important;
+  background-color: #091124 !important;
+}
+.dark .hover\:bg-blue-50:hover {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+}
+.dark .hover\:text-blue-600:hover {
+  color: #93c5fd !important;
+}
+.dark .text-blue-600 {
+  color: #93c5fd !important;
+}
