@@ -326,64 +326,42 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                     <User className="w-4 h-4" />
                     Entidade Devedora
                   </Label>
-                  <Select
-                    value={formData.entidadeDevedora}
-                    onValueChange={(value) => setFormData({ ...formData, entidadeDevedora: value })}
-                  >
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o cliente" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {clienteItems.map((item) => (
-                        <SelectItem
-                          key={`item-${item.id}`}
-                          value={item.nome}
-                          className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                            {item.nome}
-                          </div>
-                        </SelectItem>
-                      ))}
-                      <SelectItem
-                        value="João Pedro (Cliente)"
-                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select
+                        value={formData.entidadeDevedora}
+                        onValueChange={(value) => setFormData({ ...formData, entidadeDevedora: value })}
                       >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          João Pedro (Cliente)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="Afonso Nuno (Cliente)"
-                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          Afonso Nuno (Cliente)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="Patrícia Alves (Cliente)"
-                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          Patrícia Alves (Cliente)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="Carla Afonso (Cliente)"
-                        className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          Carla Afonso (Cliente)
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                        <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                          <SelectValue placeholder="Selecione o cliente" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-2 shadow-xl">
+                          {clienteItems.length === 0 && (
+                            <div className="px-3 py-2 text-sm text-gray-500">Nenhum cliente adicionado. Adicione um cliente no Início.</div>
+                          )}
+                          {clienteItems.map((item) => (
+                            <SelectItem
+                              key={`item-${item.id}`}
+                              value={item.nome}
+                              className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                {item.nome}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.entidadeDevedora}
+                      itens={clienteItems}
+                      onRemover={(id) => eliminarItem("Clientes", id)}
+                      onLimpar={() => setFormData({ ...formData, entidadeDevedora: "" })}
+                      titulo="cliente"
+                    />
+                  </div>
                 </div>
 
                 {/* Anexo */}
