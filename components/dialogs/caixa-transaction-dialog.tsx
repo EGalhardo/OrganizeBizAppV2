@@ -1,6 +1,6 @@
 "use client"
 
-import { RemoverItemButton } from "@/components/remover-item-button"
+import { RemoverItemButton, useRemocaoOpcao } from "@/components/remover-item-button"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -206,6 +206,13 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
     onOpenChange(false)
   }
 
+  const remocao = useRemocaoOpcao({
+    itens: caixaItems,
+    onRemover: (id) => eliminarItem("Caixa", id),
+    onLimpar: (n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f)),
+    titulo: "produto",
+  })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
@@ -282,6 +289,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                                                 <div className="flex items-center justify-between w-full">
                                                   <span>{prato.nome}</span>
                                                   <span className="text-emerald-600 font-semibold ml-2">Kz {prato.preco}</span>
+                                                {remocao.lixeira(prato.nome)}
                                                 </div>
                                               </SelectItem>
                                             ))}
@@ -292,7 +300,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                       nome={formData.nome}
                       itens={caixaItems}
                       onRemover={(id) => eliminarItem("Caixa", id)}
-                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      onLimpar={(n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f))}
                       titulo="produto"
                     />
                   </div>
@@ -575,6 +583,7 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
           </div>
         </div>
       </DialogContent>
+      {remocao.modal}
     </Dialog>
   )
 }

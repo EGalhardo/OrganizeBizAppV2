@@ -170,3 +170,9 @@
 .animate-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+
+/* Lixeira de cada opção do dropdown: não deve aparecer no gatilho do Select */
+[role="combobox"] [data-lixeira-opcao] {
+  display: none !important;
+}

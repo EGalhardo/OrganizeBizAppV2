@@ -1,6 +1,6 @@
 "use client"
 
-import { RemoverItemButton } from "@/components/remover-item-button"
+import { RemoverItemButton, useRemocaoOpcao } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -87,6 +87,18 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
     })
     onOpenChange(false)
   }
+
+  const remocao = useRemocaoOpcao({
+    itens: clienteItems,
+    onRemover: (id) => eliminarItem("Clientes", id),
+    onLimpar: (n) =>
+      setFormData((f) => ({
+        ...f,
+        nome: f.nome === n ? "" : f.nome,
+        entidadeDevedora: f.entidadeDevedora === n ? "" : f.entidadeDevedora,
+      })),
+    titulo: "cliente",
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,6 +194,7 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                               <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                                 {item.nome}
+                              {remocao.lixeira(item.nome)}
                               </div>
                             </SelectItem>
                           ))}
@@ -192,7 +205,7 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                       nome={formData.nome}
                       itens={clienteItems}
                       onRemover={(id) => eliminarItem("Clientes", id)}
-                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      onLimpar={(n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f))}
                       titulo="cliente"
                     />
                   </div>
@@ -348,6 +361,7 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                               <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                                 {item.nome}
+                              {remocao.lixeira(item.nome)}
                               </div>
                             </SelectItem>
                           ))}
@@ -481,6 +495,7 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
           </div>
         </div>
       </DialogContent>
+      {remocao.modal}
     </Dialog>
   )
 }

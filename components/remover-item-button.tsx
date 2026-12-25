@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,8 +22,8 @@ interface RemoverItemButtonProps {
   itens: { id: string; nome: string }[]
   /** Remove o item do módulo */
   onRemover: (id: string) => void
-  /** Limpa a seleção do campo depois de remover */
-  onLimpar: () => void
+  /** Limpa a seleção do campo depois de remover (recebe o nome removido) */
+  onLimpar: (nome: string) => void
   /** Designação mostrada ao utilizador: "produto", "cliente" ou "fornecedor" */
   titulo?: string
 }
@@ -64,7 +65,7 @@ export function RemoverItemButton({ nome, itens, onRemover, onLimpar, titulo = "
             onClick={() => {
               if (item) {
                 onRemover(item.id)
-                onLimpar()
+                onLimpar(item.nome)
               }
             }}
           >
@@ -74,4 +75,74 @@ export function RemoverItemButton({ nome, itens, onRemover, onLimpar, titulo = "
       </AlertDialogContent>
     </AlertDialog>
   )
+}
+
+interface RemocaoOpcaoProps {
+  itens: { id: string; nome: string }[]
+  onRemover: (id: string) => void
+  onLimpar: (nome: string) => void
+  titulo?: string
+}
+
+/**
+ * Lixeira dentro de cada opção do dropdown. Usa um único diálogo de confirmação por campo.
+ * Uso: {remocao.lixeira(nome)} dentro de SelectItem e {remocao.modal} no fim do diálogo.
+ * A lixeira só aparece para itens cadastrados no módulo. A classe data-lixeira-opcao
+ * é escondida no gatilho do Select (ver app/globals.css).
+ */
+export function useRemocaoOpcao({ itens, onRemover, onLimpar, titulo = "produto" }: RemocaoOpcaoProps) {
+  const [alvo, setAlvo] = useState<{ id: string; nome: string } | null>(null)
+
+  const lixeira = (nome: string) => {
+    const item = itens.find((i) => i.nome === nome)
+    if (!item) return null
+    return (
+      <button
+        type="button"
+        data-lixeira-opcao=""
+        aria-label={`Remover ${titulo} ${item.nome}`}
+        title={`Remover ${titulo} "${item.nome}"`}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setAlvo(item)
+        }}
+        className="ml-auto shrink-0 p-1.5 rounded-md text-red-500 hover:bg-red-50 hover:text-red-700"
+      >
+        <Trash2 className="w-4 h-4" />
+      </button>
+    )
+  }
+
+  const modal = (
+    <AlertDialog open={!!alvo} onOpenChange={(aberto) => { if (!aberto) setAlvo(null) }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remover {titulo}</AlertDialogTitle>
+          <AlertDialogDescription>
+            Tem certeza de que deseja remover &quot;{alvo?.nome}&quot;? Os registos já feitos com este {titulo} são mantidos.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-red-500 hover:bg-red-600"
+            onClick={() => {
+              if (alvo) {
+                onRemover(alvo.id)
+                onLimpar(alvo.nome)
+              }
+              setAlvo(null)
+            }}
+          >
+            Remover
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+
+  return { lixeira, modal }
 }

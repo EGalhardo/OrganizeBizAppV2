@@ -1,6 +1,6 @@
 "use client"
 
-import { RemoverItemButton } from "@/components/remover-item-button"
+import { RemoverItemButton, useRemocaoOpcao } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -150,6 +150,13 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     onOpenChange(false)
   }
 
+  const remocao = useRemocaoOpcao({
+    itens: itensDoTipo,
+    onRemover: (id) => eliminarItem(moduloDoTipo, id),
+    onLimpar: (n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f)),
+    titulo: formData.tipo === "Fornecedor" ? "fornecedor" : "cliente",
+  })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
@@ -260,7 +267,8 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                             <div className="flex items-center gap-2">
                               <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
                               {option}
-                            </div>
+                            {remocao.lixeira(option)}
+                              </div>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -270,7 +278,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                       nome={formData.nome}
                       itens={itensDoTipo}
                       onRemover={(id) => eliminarItem(moduloDoTipo, id)}
-                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      onLimpar={(n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f))}
                       titulo={formData.tipo === "Fornecedor" ? "fornecedor" : "cliente"}
                     />
                   </div>
@@ -537,6 +545,7 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
           </div>
         </div>
       </DialogContent>
+      {remocao.modal}
     </Dialog>
   )
 }

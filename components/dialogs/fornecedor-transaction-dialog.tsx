@@ -1,6 +1,6 @@
 "use client"
 
-import { RemoverItemButton } from "@/components/remover-item-button"
+import { RemoverItemButton, useRemocaoOpcao } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -88,6 +88,13 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
     onOpenChange(false)
   }
 
+  const remocao = useRemocaoOpcao({
+    itens: fornecedorItems,
+    onRemover: (id) => eliminarItem("Fornecedores", id),
+    onLimpar: (n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f)),
+    titulo: "fornecedor",
+  })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
@@ -173,6 +180,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                               <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
                                 {item.nome}
+                              {remocao.lixeira(item.nome)}
                               </div>
                             </SelectItem>
                           ))}
@@ -183,7 +191,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                       nome={formData.nome}
                       itens={fornecedorItems}
                       onRemover={(id) => eliminarItem("Fornecedores", id)}
-                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      onLimpar={(n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f))}
                       titulo="fornecedor"
                     />
                   </div>
@@ -452,6 +460,7 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
           </div>
         </div>
       </DialogContent>
+      {remocao.modal}
     </Dialog>
   )
 }

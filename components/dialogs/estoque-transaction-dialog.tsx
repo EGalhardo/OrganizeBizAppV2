@@ -1,6 +1,6 @@
 "use client"
 
-import { RemoverItemButton } from "@/components/remover-item-button"
+import { RemoverItemButton, useRemocaoOpcao } from "@/components/remover-item-button"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -108,6 +108,13 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
     onOpenChange(false)
   }
 
+  const remocao = useRemocaoOpcao({
+    itens: estoqueItems,
+    onRemover: (id) => eliminarItem("Estoque", id),
+    onLimpar: (n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f)),
+    titulo: "produto",
+  })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-[500px] p-0 overflow-hidden border-0 shadow-2xl">
@@ -186,6 +193,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                                                 <div className="flex items-center justify-between w-full">
                                                   <span>{produto.nome}</span>
                                                   <span className="text-blue-600 font-semibold ml-2">Kz {produto.preco}</span>
+                                                {remocao.lixeira(produto.nome)}
                                                 </div>
                                               </SelectItem>
                                             ))}
@@ -196,7 +204,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                       nome={formData.nome}
                       itens={estoqueItems}
                       onRemover={(id) => eliminarItem("Estoque", id)}
-                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      onLimpar={(n) => setFormData((f) => (f.nome === n ? { ...f, nome: "" } : f))}
                       titulo="produto"
                     />
                   </div>
@@ -412,6 +420,7 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
           </div>
         </div>
       </DialogContent>
+      {remocao.modal}
     </Dialog>
   )
 }
