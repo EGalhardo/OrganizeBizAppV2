@@ -1,5 +1,6 @@
 "use client"
 
+import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -17,6 +18,7 @@ interface FornecedorTransactionDialogProps {
 }
 
 export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: FornecedorTransactionDialogProps) {
+  const { fornecedorItems } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -153,6 +155,18 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                       <SelectValue placeholder="Selecione o fornecedor" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {fornecedorItems.map((item) => (
+                        <SelectItem
+                          key={`item-${item.id}`}
+                          value={item.nome}
+                          className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                            {item.nome}
+                          </div>
+                        </SelectItem>
+                      ))}
                       <SelectItem
                         value="UN (Fornecedor)"
                         className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"

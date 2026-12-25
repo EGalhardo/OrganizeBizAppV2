@@ -1,5 +1,6 @@
 "use client"
 
+import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -17,6 +18,7 @@ interface PagamentoTransactionDialogProps {
 }
 
 export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: PagamentoTransactionDialogProps) {
+  const { clienteItems, fornecedorItems } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -34,9 +36,25 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
   const getNomeOptions = () => {
     switch (formData.tipo) {
       case "Fornecedor":
-        return ["UN (Fornecedor)", "FTR (Fornecedor)", "NCR (Fornecedor)", "HTC (Fornecedor)"]
+        return [
+          ...new Set([
+            ...fornecedorItems.map((i) => i.nome),
+            "UN (Fornecedor)",
+            "FTR (Fornecedor)",
+            "NCR (Fornecedor)",
+            "HTC (Fornecedor)",
+          ]),
+        ]
       case "Cliente":
-        return ["João Pedro (Cliente)", "Afonso Nuno (Cliente)", "Patrícia Alves (Cliente)", "Carla Afonso (Cliente)"]
+        return [
+          ...new Set([
+            ...clienteItems.map((i) => i.nome),
+            "João Pedro (Cliente)",
+            "Afonso Nuno (Cliente)",
+            "Patrícia Alves (Cliente)",
+            "Carla Afonso (Cliente)",
+          ]),
+        ]
       case "Trabalhador":
         return [
           "Ana Lopes (RH)",

@@ -1,5 +1,6 @@
 "use client"
 
+import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -17,6 +18,7 @@ interface ClienteTransactionDialogProps {
 }
 
 export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: ClienteTransactionDialogProps) {
+  const { clienteItems } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -303,6 +305,18 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                       <SelectValue placeholder="Selecione o cliente" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
+                      {clienteItems.map((item) => (
+                        <SelectItem
+                          key={`item-${item.id}`}
+                          value={item.nome}
+                          className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                            {item.nome}
+                          </div>
+                        </SelectItem>
+                      ))}
                       <SelectItem
                         value="João Pedro (Cliente)"
                         className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"

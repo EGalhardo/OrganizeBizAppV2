@@ -39,13 +39,19 @@ const pratos = [
 ]
 
 export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTransactionDialogProps) {
-  const { estoqueItems } = useModules()
+  const { estoqueItems, caixaItems } = useModules()
 
   // Nome do registo: pratos da lista + produtos cadastrados no Estoque (permite a integração Caixa → Estoque)
   const opcoesNome = [
     ...pratos,
-    ...estoqueItems
+    ...caixaItems
       .filter((item) => !pratos.some((prato) => prato.nome === item.nome))
+      .map((item) => ({ nome: item.nome, preco: item.precoUnitario })),
+    ...estoqueItems
+      .filter(
+        (item) =>
+          !pratos.some((prato) => prato.nome === item.nome) && !caixaItems.some((c) => c.nome === item.nome),
+      )
       .map((item) => ({ nome: item.nome, preco: item.precoUnitario })),
   ]
 
@@ -257,11 +263,11 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                 <div className="space-y-3">
                   <Label htmlFor="nome" className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                     <FileText className="w-4 h-4" />
-                    Prato
+                    Produto
                   </Label>
                   <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
                     <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o prato" />
+                      <SelectValue placeholder="Selecione o produto" />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-2 shadow-xl">
                       {opcoesNome.map((prato) => (
