@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { OrcamentoProvider } from "@/contexts/orcamento-context"
 import { ModulesProvider } from "@/contexts/modules-context"
+import { ThemeProvider } from "@/components/theme-provider"
 
 export const metadata: Metadata = {
   title: "OrganizeBiz App",
@@ -128,6 +129,7 @@ export default function RootLayout({
             `,
           }}
         />
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
         <TooltipProvider>
           <OrcamentoProvider>
             <ModulesProvider>
@@ -137,6 +139,7 @@ export default function RootLayout({
             </ModulesProvider>
           </OrcamentoProvider>
         </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -43,6 +43,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useRouter, usePathname } from "next/navigation" // Import useRouter and usePathname
 import Image from "next/image" // Import the Image component
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar" // Added Avatar imports
+import { ThemeToggle } from "@/components/theme-toggle"
 
 interface TopHeaderProps {
   title?: string
@@ -87,7 +88,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
   return (
     <TooltipProvider>
       <>
-        <header className="bg-white border-b border-gray-200/60 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
+        <header className="bg-white dark:bg-[#091124] border-b border-gray-200/60 dark:border-[#263455] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-50 shadow-sm backdrop-blur-md">
           {/* Left side */}
           <div className="flex items-center">
             {showBackButton ? ( // Se showBackButton for true, renderiza APENAS o botão de voltar
@@ -754,7 +755,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
           <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center justify-center">
             <div className="flex items-center justify-center hover:scale-105 transition-transform duration-300 cursor-pointer px-4 py-2 rounded-xl hover:bg-white/50 backdrop-blur-sm">
               {title ? (
-                <h1 className="text-xl sm:text-2xl font-bold text-blue-600">{title}</h1>
+                <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{title}</h1>
               ) : (
                 <>
                   <Image
@@ -764,7 +765,7 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
                     height={40}
                     className="mr-3 hidden lg:block"
                   />
-                  <h1 className="text-xl lg:text-2xl font-bold text-blue-600 tracking-wide">OrganizeBiz</h1>
+                  <h1 className="text-xl lg:text-2xl font-bold text-blue-600 dark:text-blue-400 tracking-wide">OrganizeBiz</h1>
                 </>
               )}
             </div>
@@ -790,9 +791,11 @@ export function TopHeader({ title, leftContent, onLeftContentClick, showBackButt
               </Tooltip>
             </div>
 
+            <ThemeToggle />
+
             <Link
               href="/mensagens"
-              className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
+              className="flex items-center gap-3 max-w-[200px] hover:bg-gray-50/80 dark:hover:bg-white/5 hover:scale-105 rounded-xl p-2 transition-all duration-200 cursor-pointer shadow-sm relative"
             >
               <Avatar className="w-9 h-9">
                 <AvatarImage src="/images/edlasio-profile.jpg" alt="Edlasio Profile" />
