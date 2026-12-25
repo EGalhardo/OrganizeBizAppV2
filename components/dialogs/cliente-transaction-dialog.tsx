@@ -1,5 +1,6 @@
 "use client"
 
+import { RemoverItemButton } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -18,7 +19,7 @@ interface ClienteTransactionDialogProps {
 }
 
 export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: ClienteTransactionDialogProps) {
-  const { clienteItems } = useModules()
+  const { clienteItems, eliminarItem } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -159,14 +160,42 @@ export function ClienteTransactionDialog({ open, onOpenChange, onSubmit }: Clien
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Input
-                    id="nome"
-                    value={formData.nome}
-                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                    placeholder="Digite o nome"
-                    required
-                    className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
-                  />
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                        <SelectTrigger
+                          id="nome"
+                          className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                        >
+                          <SelectValue placeholder="Selecione o cliente" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-2 shadow-xl">
+                          {clienteItems.length === 0 && (
+                            <div className="px-3 py-2 text-sm text-gray-500">Nenhum cliente adicionado. Use o botão + do Início.</div>
+                          )}
+                          {clienteItems.map((item) => (
+                            <SelectItem
+                              key={item.id}
+                              value={item.nome}
+                              className="hover:bg-purple-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                {item.nome}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.nome}
+                      itens={clienteItems}
+                      onRemover={(id) => eliminarItem("Clientes", id)}
+                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      titulo="cliente"
+                    />
+                  </div>
                 </div>
 
                 {/* Quantidade */}

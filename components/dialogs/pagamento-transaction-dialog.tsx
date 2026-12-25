@@ -1,5 +1,6 @@
 "use client"
 
+import { RemoverItemButton } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -18,7 +19,7 @@ interface PagamentoTransactionDialogProps {
 }
 
 export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: PagamentoTransactionDialogProps) {
-  const { clienteItems, fornecedorItems } = useModules()
+  const { clienteItems, fornecedorItems, eliminarItem } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -29,6 +30,9 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
     entidadeDevedora: "Empresa",
     anexo: "",
   })
+  // Itens cadastrados que correspondem ao tipo escolhido (só estes podem ser removidos aqui)
+  const itensDoTipo = formData.tipo === "Cliente" ? clienteItems : formData.tipo === "Fornecedor" ? fornecedorItems : []
+  const moduloDoTipo = formData.tipo === "Fornecedor" ? "Fornecedores" : "Clientes"
 
   const [ocrEnabled, setOcrEnabled] = useState(false)
   const [showCamera, setShowCamera] = useState(false)
@@ -236,29 +240,40 @@ export function PagamentoTransactionDialog({ open, onOpenChange, onSubmit }: Pag
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Select
-                    value={formData.nome}
-                    onValueChange={(value) => setFormData({ ...formData, nome: value })}
-                    disabled={!formData.tipo}
-                  >
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder={formData.tipo ? "Selecione uma opção" : "Primeiro selecione o tipo"} />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {getNomeOptions().map((option) => (
-                        <SelectItem
-                          key={option}
-                          value={option}
-                          className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
-                            {option}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+<div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                                        <Select
+                      value={formData.nome}
+                      onValueChange={(value) => setFormData({ ...formData, nome: value })}
+                      disabled={!formData.tipo}
+                    >
+                      <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-teal-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                        <SelectValue placeholder={formData.tipo ? "Selecione uma opção" : "Primeiro selecione o tipo"} />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border-2 shadow-xl">
+                        {getNomeOptions().map((option) => (
+                          <SelectItem
+                            key={option}
+                            value={option}
+                            className="hover:bg-teal-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 bg-teal-500 rounded-full"></div>
+                              {option}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.nome}
+                      itens={itensDoTipo}
+                      onRemover={(id) => eliminarItem(moduloDoTipo, id)}
+                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      titulo={formData.tipo === "Fornecedor" ? "fornecedor" : "cliente"}
+                    />
+                  </div>
                 </div>
 
                 {/* Quantidade */}

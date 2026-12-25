@@ -1,5 +1,6 @@
 "use client"
 
+import { RemoverItemButton } from "@/components/remover-item-button"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -27,7 +28,7 @@ const produtos = [
 ]
 
 export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: EstoqueTransactionDialogProps) {
-  const { estoqueItems } = useModules()
+  const { estoqueItems, eliminarItem } = useModules()
 
   // Produtos disponíveis: os cadastrados no módulo Estoque + a lista padrão (sem duplicados)
   const produtosDisponiveis = [
@@ -169,25 +170,36 @@ export function EstoqueTransactionDialog({ open, onOpenChange, onSubmit }: Estoq
                     <FileText className="w-4 h-4" />
                     Produto
                   </Label>
-                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o produto" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {produtosDisponiveis.map((produto) => (
-                        <SelectItem
-                          key={produto.nome}
-                          value={produto.nome}
-                          className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between w-full">
-                            <span>{produto.nome}</span>
-                            <span className="text-blue-600 font-semibold ml-2">Kz {produto.preco}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                                          <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                                            <SelectValue placeholder="Selecione o produto" />
+                                          </SelectTrigger>
+                                          <SelectContent className="rounded-xl border-2 shadow-xl">
+                                            {produtosDisponiveis.map((produto) => (
+                                              <SelectItem
+                                                key={produto.nome}
+                                                value={produto.nome}
+                                                className="hover:bg-blue-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                                              >
+                                                <div className="flex items-center justify-between w-full">
+                                                  <span>{produto.nome}</span>
+                                                  <span className="text-blue-600 font-semibold ml-2">Kz {produto.preco}</span>
+                                                </div>
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.nome}
+                      itens={estoqueItems}
+                      onRemover={(id) => eliminarItem("Estoque", id)}
+                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      titulo="produto"
+                    />
+                  </div>
                 </div>
 
                 {/* Quantidade */}

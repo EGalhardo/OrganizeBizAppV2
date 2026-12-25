@@ -1,5 +1,6 @@
 "use client"
 
+import { RemoverItemButton } from "@/components/remover-item-button"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -39,7 +40,7 @@ const pratos = [
 ]
 
 export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTransactionDialogProps) {
-  const { estoqueItems, caixaItems } = useModules()
+  const { estoqueItems, caixaItems, eliminarItem } = useModules()
 
   // Nome do registo: pratos da lista + produtos cadastrados no Estoque (permite a integração Caixa → Estoque)
   const opcoesNome = [
@@ -265,25 +266,36 @@ export function CaixaTransactionDialog({ open, onOpenChange, onSubmit }: CaixaTr
                     <FileText className="w-4 h-4" />
                     Produto
                   </Label>
-                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o produto" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {opcoesNome.map((prato) => (
-                        <SelectItem
-                          key={prato.nome}
-                          value={prato.nome}
-                          className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between w-full">
-                            <span>{prato.nome}</span>
-                            <span className="text-emerald-600 font-semibold ml-2">Kz {prato.preco}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                                          <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-emerald-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                                            <SelectValue placeholder="Selecione o produto" />
+                                          </SelectTrigger>
+                                          <SelectContent className="rounded-xl border-2 shadow-xl">
+                                            {opcoesNome.map((prato) => (
+                                              <SelectItem
+                                                key={prato.nome}
+                                                value={prato.nome}
+                                                className="hover:bg-emerald-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                                              >
+                                                <div className="flex items-center justify-between w-full">
+                                                  <span>{prato.nome}</span>
+                                                  <span className="text-emerald-600 font-semibold ml-2">Kz {prato.preco}</span>
+                                                </div>
+                                              </SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.nome}
+                      itens={caixaItems}
+                      onRemover={(id) => eliminarItem("Caixa", id)}
+                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      titulo="produto"
+                    />
+                  </div>
                   {errors.nome && <p className="text-red-500 text-sm mt-1">{errors.nome}</p>}
                 </div>
 

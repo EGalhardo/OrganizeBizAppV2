@@ -1,5 +1,6 @@
 "use client"
 
+import { RemoverItemButton } from "@/components/remover-item-button"
 import { useModules } from "@/contexts/modules-context"
 import type React from "react"
 import { useState } from "react"
@@ -18,7 +19,7 @@ interface FornecedorTransactionDialogProps {
 }
 
 export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: FornecedorTransactionDialogProps) {
-  const { fornecedorItems } = useModules()
+  const { fornecedorItems, eliminarItem } = useModules()
   const [formData, setFormData] = useState({
     tipo: "",
     nome: "",
@@ -150,61 +151,42 @@ export function FornecedorTransactionDialog({ open, onOpenChange, onSubmit }: Fo
                     <FileText className="w-4 h-4" />
                     Nome
                   </Label>
-                  <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
-                    <SelectTrigger className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                      <SelectValue placeholder="Selecione o fornecedor" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-2 shadow-xl">
-                      {fornecedorItems.map((item) => (
-                        <SelectItem
-                          key={`item-${item.id}`}
-                          value={item.nome}
-                          className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                  <div className="flex gap-2">
+                    <div className="flex-1 min-w-0">
+                      <Select value={formData.nome} onValueChange={(value) => setFormData({ ...formData, nome: value })}>
+                        <SelectTrigger
+                          id="nome"
+                          className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-0 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors"
                         >
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                            {item.nome}
-                          </div>
-                        </SelectItem>
-                      ))}
-                      <SelectItem
-                        value="UN (Fornecedor)"
-                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                          UN (Fornecedor)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="FTR (Fornecedor)"
-                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                          FTR (Fornecedor)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="NCR (Fornecedor)"
-                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                          NCR (Fornecedor)
-                        </div>
-                      </SelectItem>
-                      <SelectItem
-                        value="HTC (Fornecedor)"
-                        className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                          HTC (Fornecedor)
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                          <SelectValue placeholder="Selecione o fornecedor" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-2 shadow-xl">
+                          {fornecedorItems.length === 0 && (
+                            <div className="px-3 py-2 text-sm text-gray-500">Nenhum fornecedor adicionado. Use o botão + do Início.</div>
+                          )}
+                          {fornecedorItems.map((item) => (
+                            <SelectItem
+                              key={item.id}
+                              value={item.nome}
+                              className="hover:bg-orange-50 rounded-lg mx-1 my-0.5 cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                                {item.nome}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <RemoverItemButton
+                      nome={formData.nome}
+                      itens={fornecedorItems}
+                      onRemover={(id) => eliminarItem("Fornecedores", id)}
+                      onLimpar={() => setFormData({ ...formData, nome: "" })}
+                      titulo="fornecedor"
+                    />
+                  </div>
                 </div>
 
                 {/* Quantidade */}
